@@ -79,6 +79,13 @@ object NoticeControls {
         return due
     }
 
+    /** [n], as [takeDue] gave it, never went out: it is due again while its time has not passed. */
+    @Synchronized
+    fun notSent(n: Notice) {
+        notices = notices.map { if (it.name == n.name && it.at == n.at) it.copy(lastRun = n.lastRun) else it }
+        save()
+    }
+
     /** The day whose showing is being asked for now: tomorrow when its ask time is before midnight. */
     private fun showDay(n: Notice, now: LocalDateTime): LocalDate {
         val tomorrow = now.toLocalDate().plusDays(1)

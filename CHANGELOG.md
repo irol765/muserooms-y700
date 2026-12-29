@@ -87,6 +87,8 @@ All notable changes to this fork are recorded here. The format follows
 - "Let Muse do it" in the browser is a switch that shows whether Muse may work the page, and is on when the browser opens. It looked off then, and after 45 idle seconds, though Muse could act. While it
   is off Muse can neither read the page nor open another one, which turned it on again.
 - `browser.read` never gives what is in a password field. A field without an `aria-label` was labelled with its value. Fields for passwords shown as plain text, by their name or `autocomplete`, count too.
+- After Muse's VM rested, a scheduled notice wakes it also when it only did not answer, asks for the link again while it wakes, and is tried again within its hour when it could not be sent; it was
+  marked as sent before that. A conversation that woke the VM also has the link for commands connect at once, not minutes later.
 
 ## [0.5.0] - 2026-12-30
 

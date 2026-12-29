@@ -1805,6 +1805,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                                 sessJob.cancel()
                                 return null
                             }
+                            // The conversation woke the VM: the link for commands need not wait out its rest.
+                            if (connectedVmId() == null) gadgetService?.retryNow()
                             return candidate to stopDef
                         } catch (e: CancellationException) {
                             stopDef.complete(Unit)
@@ -2384,7 +2386,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         val pairing = st.loadPairing() ?: return
         fun readyLink() = activeControlLink.get()?.takeIf { it.ownerKey == pairing.pairingId && it.session.isReadyAndOpen }
         if (readyLink() == null) {
-            val sleeping = state.value.suspendedVmId
+            // It can rest without the server's list saying so: then it only does not answer.
+            val sleeping = state.value.suspendedVmId ?: lastVm?.takeIf { it.first == pairing.pairingId && state.value.linkResting }?.second
             if (sleeping != null) {
                 Log.i(TAG, "Waking the VM for notice ${n.name}")
                 runCatching { st.wake(pairing, sleeping) }
@@ -2393,12 +2396,16 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         }
         val until = SystemClock.elapsedRealtime() + 4 * 60_000L
         var link = readyLink()
+        var looks = 0
         while (link == null && SystemClock.elapsedRealtime() < until) {
             delay(3_000L)
+            // Waking takes a while, and a link that found the VM asleep waits minutes before it looks again.
+            if (++looks % 5 == 0 && state.value.linkResting) gadgetService?.retryNow()
             link = readyLink()
         }
         if (link == null) {
             Log.w(TAG, "Notice ${n.name} not sent: no link to Muse")
+            NoticeControls.notSent(n)
             return
         }
         val chat = NoticeControls.chat()
@@ -2637,6 +2644,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             }
             is ServiceEvent.VmChosen -> {
                 clearWifiWarning()
+                lastVm = owner to event.vmId
                 _state.update { s ->
                     val seen = s.observeVm(owner, event.vmId, event.suspended)
                     if (event.suspended && st.matchesPairing(owner)) seen.copy(linkConnected = false) else seen
@@ -2669,6 +2677,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
     }
 
     @Volatile private var lastWaitReason: WaitReason? = null
+    /** The owner and the VM the link chose last. */
+    @Volatile private var lastVm: Pair<String, String>? = null
 
     private fun onServiceWaiting(reason: WaitReason) {
         if (networkKickPending && (reason == WaitReason.RETRY || reason == WaitReason.OFFLINE)) {
