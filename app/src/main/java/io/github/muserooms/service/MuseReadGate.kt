@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** What of the owner's phone Muse may read only when the owner says yes. It goes to Muse's servers then. */
+/** What of the owner's phone and surroundings Muse may read only when the owner says yes. It goes to Muse's servers then. */
 enum class MuseReads(internal val key: String, internal val refusal: String) {
     /** The notifications kept on the device. */
     NOTICES("muse_reads", "The owner said no to reading the iPhone's notifications this time. Do not ask again unless they ask you to."),
@@ -15,8 +15,10 @@ enum class MuseReads(internal val key: String, internal val refusal: String) {
     CALLS("muse_reads_calls", "The owner said no to looking in the iPhone's call history this time. Do not ask again unless they ask you to."),
     /** The phone's contacts, as Bluetooth copied them here. */
     CONTACTS("muse_reads_contacts", "The owner said no to looking in the iPhone's contacts this time. Do not ask again unless they ask you to."),
-    /** Whether the owner is near the Echo Show, going by their phone. */
+    /** Whether the owner is near the Echo Show, going by their phone: now and over the last day. */
     NEARBY("muse_reads_nearby", "The owner said no to telling whether they are nearby this time. Do not ask again unless they ask you to."),
+    /** The light around the Echo Show and its screen's brightness: now and over the last day. */
+    LIGHT("muse_reads_light", "The owner said no to telling the light this time. Do not ask again unless they ask you to."),
     /** The recording of a phone call taken here. */
     RECORDINGS("muse_reads_recordings", "The owner said no to sending the recording of the call this time. Do not ask again unless they ask you to."),
 }

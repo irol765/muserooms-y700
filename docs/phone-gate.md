@@ -31,7 +31,7 @@ So while connected, the sound of music or video on your device may come out of t
 
 When the device you set is an iPhone, the Echo Show shows the iPhone's incoming calls and notifications. This works whenever a device is set, with the switch on or off. With an Android device, nothing changes.
 
-To use it, turn on "Share System Notifications" for the Echo Show on the iPhone: Settings > Bluetooth > ⓘ next to the Echo Show. MuseRooms receives the iPhone's notifications (Apple Notification Center Service) over the same Bluetooth connection as its sound, so they come also while the iPhone's screen is off. Only when that does not work does it use Bluetooth LE. The iPhone's Bluetooth settings list the Echo Show once, but while it receives them, Notification Center (for example the Batteries widget) may list it twice: once for audio and once for notifications.
+To use it, turn on "Share System Notifications" for the Echo Show on the iPhone: Settings > Bluetooth > ⓘ next to the Echo Show. MuseRooms receives the iPhone's notifications (Apple Notification Center Service) over the same Bluetooth connection as its sound, so they come also while the iPhone's screen is off. While the iPhone is connected over Bluetooth LE too, they come over that. The iPhone's Bluetooth settings list the Echo Show once, but while it receives them, Notification Center (for example the Batteries widget) may list it twice: once for audio and once for notifications.
 
 ### Incoming calls
 
@@ -85,7 +85,7 @@ On an Echo Show that has the iPhone's contacts (see [Incoming calls](#incoming-c
 
 ### Are you nearby?
 
-You can ask Muse things like "am I nearby?" (`phone.nearby`). The screen asks you first, as for the history, with its own "Always allow". Muse gets one of these, going by your iPhone, after about 5 seconds:
+You can ask Muse things like "am I nearby?" (`phone.nearby`). The screen asks you first, as for the history, with its own "Always allow". Muse gets one of these, going by your iPhone, in 5 to 15 seconds:
 
 - Right beside: within about 1 m.
 - Nearby: within about 5 m, about the same room. It may be right beside.
@@ -97,6 +97,19 @@ Muse also gets the strength of the Bluetooth signal in dBm, which all this comes
 Muse uses this to judge whether you are near, also without being asked: as a hint in a conversation, or before it speaks or calls out to you on its own. It can do so only after you allow it on the screen. What it makes of it is up to you and Muse: tell it, for example, "talk to me only when I'm near". It is asked not to write in the chat where you are.
 
 To go back to being asked, press "Revoke" on "Whether you are nearby" in "Muse access".
+
+### Light and nearness, now and over a day
+
+The Echo Show also measures the light around it, the brightness of its screen and whether you are near, every 10 minutes, and keeps the last 24 hours. The record stays on the Echo Show, encrypted. "Record light and nearness" under "Phone" in the settings turns it off, which also deletes what was kept. It is on at first.
+
+Muse gets this only after you allow it on the screen. The light and whether you are nearby are asked about separately, each with its own "Always allow", which covers the values of the moment and the record:
+
+| | Now | The last 24 hours |
+|---|---|---|
+| Light | `light.now` | `light.log` |
+| Whether you are nearby | `phone.nearby` | `phone.nearby_log` |
+
+The values of the moment work with the record off too. To go back to being asked, press "Revoke" on each in "Muse access".
 
 ### Call recordings and summaries
 

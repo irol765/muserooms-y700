@@ -115,6 +115,7 @@
     <string name="call_record">録音</string>
     <string name="call_record_on">録音中</string>
     <string name="settings_row_record_calls">通話の自動録音</string>
+    <string name="settings_row_sensor_log">明るさと近さを記録</string>
     <string name="voice_title">声の録音</string>
     <string name="voice_phrase">「<xliff:g id="phrase" example="ねえミューズ">%1$s</xliff:g>」</string>
     <string name="voice_near">Echo Showの前で、いつもの声で繰り返し話してください</string>
@@ -196,6 +197,7 @@
     <string name="dialog_muse_access_calls">発着信履歴</string>
     <string name="dialog_muse_access_contacts">連絡先</string>
     <string name="dialog_muse_access_nearby">近くにいるか</string>
+    <string name="dialog_muse_access_light">明るさ</string>
     <string name="dialog_muse_access_ask">毎回確認</string>
     <string name="dialog_muse_access_always">今後も許可</string>
     <string name="dialog_muse_access_undo">取り消す</string>
@@ -214,7 +216,11 @@
     <string name="dialog_muse_contacts_title">Museが連絡先にアクセスしようとしています</string>
     <string name="dialog_muse_contacts_lead">「<xliff:g id="name" example="Smith">%1$s</xliff:g>」に一致する名前と電話番号をMuseに送信します。</string>
     <string name="dialog_muse_nearby_title">Museが、近くにいるかを確認しようとしています</string>
-    <string name="dialog_muse_nearby_lead">iPhoneの電波から推定した距離と、電波の強さをMuseに送信します。</string>
+    <string name="dialog_muse_nearby_lead">iPhoneの電波から推定した距離と、電波の強さをMuseに送信します。\n\n「今後も許可」を選ぶと、過去24時間の記録も送信できるようになります。</string>
+    <string name="dialog_muse_nearby_lead_log">iPhoneの電波から推定した距離と、電波の強さの、過去24時間の記録をMuseに送信します。\n\n「今後も許可」を選ぶと、現在の値も送信できるようになります。</string>
+    <string name="dialog_muse_light_title">Museが、明るさを確認しようとしています</string>
+    <string name="dialog_muse_light_lead">周囲と画面の明るさをMuseに送信します。\n\n「今後も許可」を選ぶと、過去24時間の記録も送信できるようになります。</string>
+    <string name="dialog_muse_light_lead_log">周囲と画面の明るさの、過去24時間の記録をMuseに送信します。\n\n「今後も許可」を選ぶと、現在の値も送信できるようになります。</string>
     <string name="dialog_phone_notices_none_yet">通知はまだありません。通知を受信したアプリがここに表示されます。</string>
     <string name="dialog_phone_notices_heading_show">表示</string>
     <string name="dialog_phone_notices_heading_apps">アプリ別表示</string>

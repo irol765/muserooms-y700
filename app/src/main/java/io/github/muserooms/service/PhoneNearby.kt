@@ -19,14 +19,30 @@ internal object PhoneNearby {
         if (MuseRoomsRuntime.phoneAddress() == null)
             throw CommandFailure("unavailable", "No phone is set on this Echo Show. The owner sets it in 設定, スマホ連携.")
         MuseReadGate.pass(MuseReads.NEARBY)
+        return look().let { answer(it.found, it.connected) }
+    }
+
+    /** The answer to phone.nearby_log. */
+    suspend fun log(): JSONObject = Sensors.tell(MuseReads.NEARBY, SensorLog.NEARBY)
+
+    /** What was measured: [found] is null when the signal could not be read. */
+    internal data class Look(val found: Nearness.Found?, val connected: Boolean) {
+        /** In the word phone.nearby uses. */
+        val owner: String get() = found?.place?.name?.lowercase() ?: if (connected) "unknown" else "away"
+    }
+
+    /** Measures, in about 5 s, or some more when the iPhone has to be called first. For the device itself: Muse goes through the owner's yes. */
+    internal suspend fun look(): Look {
+        if (!MuseRoomsRuntime.phoneConnected()) return Look(null, false)
         return measuring.withLock {
+            MuseRoomsRuntime.reachPhone()
             val readings = mutableListOf<Int>()
             for (i in 1..Nearness.READINGS) {
                 // Without its signal there is nothing to wait for.
                 readings += MuseRoomsRuntime.phoneSignal() ?: break
                 if (i < Nearness.READINGS) delay(APART_MS)
             }
-            answer(nearness.of(readings, SystemClock.elapsedRealtime()), MuseRoomsRuntime.phoneConnected())
+            Look(nearness.of(readings, SystemClock.elapsedRealtime()), MuseRoomsRuntime.phoneConnected())
         }
     }
 

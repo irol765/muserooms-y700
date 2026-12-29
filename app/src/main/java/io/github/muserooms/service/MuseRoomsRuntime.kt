@@ -562,6 +562,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         NoticeControls.load(ctx)
         QuickActions.forget()
         PhoneNotices.forgetOwner()
+        Sensors.forget()
         CallSummary.recordings(ctx).clear()
         setRecordCalls(false)
         VoiceRecorder.enrollment.end()
@@ -694,9 +695,11 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             phoneQuiet = callPrefs()?.let { prefs ->
                 PhoneQuiet(PhoneQuietSpeaker(ctx, prefs)) { ms, step -> main.postDelayed(step, ms) }.also { it.recover() }
             }
-            signal = PhoneSignal(ctx)
+            signal = PhoneSignal(ctx,
+                busy = { echoPhone?.line?.inCall == true || BluetoothMusic.state.value.let { it.active && it.playback == "playing" } },
+                onLink = { ancs?.onLeLink() })
             ancs = AncsClient(ctx, ::onPhoneCalls, PhoneNotices::add, PhoneNotices::remove, { n -> main.post { journal.seen(n) } },
-                wantsNews = PhoneNotices::wanted)
+                wantsNews = PhoneNotices::wanted, leUp = { signal?.up == true })
             val prefs = callPrefs()
             val address = prefs?.getString("phone_address", null)
             // Before the switch existed, setting a device turned the gate on.
@@ -706,6 +709,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             _state.update { it.copy(recordCalls = prefs?.getBoolean("record_calls", false) ?: false) }
         }
         BluetoothMusic.start(ctx)
+        Sensors.start(ctx, scope)
         ensureBackgroundLoops()
     }
 
@@ -1114,6 +1118,9 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
 
     /** How strong the set iPhone's signal is, in dBm; null when it is not connected. */
     internal suspend fun phoneSignal(): Int? = signal?.read()
+
+    /** Makes sure there is a signal to read, if the iPhone answers within a few seconds. */
+    internal suspend fun reachPhone() { signal?.reach() }
 
     /** The iPhone notice link's state and its last events, for dumpsys. */
     fun ancsDump(): List<String> = ancs?.dump().orEmpty() + listOfNotNull(signal?.dump())
@@ -2892,7 +2899,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             NoticeControls.commands(guard = stillPaired) + SpaceControls.commands(stillPaired) +
             BrowserControls.commands(stillPaired) + QuickActions.commands(stillPaired) +
             PhoneCommands.commands(stillPaired, { appContext }) { sendRecording(session, it) } +
-            RecordingCommands.commands(stillPaired, { appContext }) +
+            RecordingCommands.commands(stillPaired, { appContext }) + LightCommands.commands(stillPaired) +
             WakeWordCommands.commands(stillPaired, { appContext }) { path ->
                 val dir = appContext?.cacheDir ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
                 RoomControls.fetch(session, path, WakeWords.MOST_BYTES, dir)

@@ -130,7 +130,7 @@ If you try to start a conversation while the device is away, the edge of the scr
 
 ## iPhone calls and notifications
 
-When the device you set is an iPhone, the Echo Show shows who is calling in the conversation window while it rings, and its notifications over the clock. While it rings, a conversation with Muse waits and the music stops. A dimmed screen lights up while it rings. Turn on "Share System Notifications" for the Echo Show in the iPhone's Bluetooth settings. In the settings, "iPhone notifications" under "Phone" turns notifications off for each app. "Muse access" below it shows what you allowed Muse for the iPhone's notifications, the call history, the contacts and whether you are nearby, and takes it back. For details, see [phone-gate.md](phone-gate.md#iphone-calls-and-notifications).
+When the device you set is an iPhone, the Echo Show shows who is calling in the conversation window while it rings, and its notifications over the clock. While it rings, a conversation with Muse waits and the music stops. A dimmed screen lights up while it rings. Turn on "Share System Notifications" for the Echo Show in the iPhone's Bluetooth settings. In the settings, "iPhone notifications" under "Phone" turns notifications off for each app. "Muse access" below it shows what you allowed Muse for the iPhone's notifications, the call history, the contacts, whether you are nearby and the light, and takes it back. For details, see [phone-gate.md](phone-gate.md#iphone-calls-and-notifications).
 
 An Echo Show 5 (1st generation) can also take the iPhone's calls itself, once it is set up for that. See [Take the iPhone's calls on the Echo Show](https://github.com/muserooms/echo/blob/main/docs/calls.md).
 

@@ -55,6 +55,12 @@ When the device set for the phone switch is an iPhone, MuseRooms receives its no
 - It asks the owner as `phone.notifications` does, with its own "Always allow". It returns `unavailable` when no phone is set.
 - Muse is told that it can use this as a hint in a conversation, and before `sound.speak` and `muserooms.call` on its own. Whether it speaks only when the owner is near is left to Muse and the owner.
 
+## The light, and the log of the last day (`light.now`, `light.log`, `phone.nearby_log`)
+
+- `light.now` measures `light_lux` and `screen_percent`. What could not be read is null.
+- `light.log` returns the same every 10 minutes over the last 24 hours, and `phone.nearby_log` the `owner` and `signal_dbm` of `phone.nearby`, each as `csv` with its `count`. Both return only `logging: false` when the owner turned the log off (`Sensors`, `SensorLog`).
+- They ask the owner as `phone.notifications` does. The light has an "Always allow" of its own (`MuseReads.LIGHT`); `phone.nearby_log` shares the one of `phone.nearby`. The log is written without asking: it stays on the device, encrypted.
+
 ## Call recordings (`phone.recording`)
 
 - `phone.recording` sends the recording of a phone call to the chat that is selected on the device. `call` (optional) is 1 for the latest call, up to 5. Each part of up to 8 minutes is one `POST /chat/stream` with a text item and a file item (`audio/ogg`, Opus). The answer has `result: sent`, `time`, `seconds` and `files`.

@@ -152,11 +152,12 @@ internal object BluetoothMusic {
         val controls = c.transportControls
         when (name) {
             "media.play" -> {
-                if (s.playback == "playing") {
+                if (s.playback == "playing" && !_stopping.value) {
                     // Asked for all the same: the screen shows it.
                     showPlayer()
                     return payload.put("result", "already in requested state")
                 }
+                _stopping.value = false
                 CallVolume.cancelFade()
                 controls.play()
                 expect("playing")
@@ -264,8 +265,8 @@ internal object BluetoothMusic {
     fun togglePlay() {
         val c = controller ?: return
         orders++
-        if (_state.value.playback == "playing") pause(c)
-        else { _voicePaused.value = false; CallVolume.cancelFade(); c.transportControls.play(); expect("playing") }
+        if (_state.value.playback == "playing" && !_stopping.value) pause(c)
+        else { _voicePaused.value = false; _stopping.value = false; CallVolume.cancelFade(); c.transportControls.play(); expect("playing") }
     }
 
     private fun stop(c: MediaController) {
@@ -283,8 +284,13 @@ internal object BluetoothMusic {
         }
     }
 
+    private val _stopping = MutableStateFlow(false)
+    /** The music was told to stop here, until it plays again: the room follows at once, while the sound still fades. */
+    val stopping: StateFlow<Boolean> = _stopping
+
     /** Fades the music out, as a sudden silence startles. */
     private fun pause(c: MediaController) {
+        _stopping.value = true
         val ctx = context ?: return stop(c)
         // Its sound goes on after the screen says paused.
         CallVolume.fadeOut(ctx, { sound?.streaming ?: (_state.value.playback == "playing") }) { stop(c) }
@@ -328,6 +334,7 @@ internal object BluetoothMusic {
     /** Said even if the phone seems to play already: its last word can be from before the call. */
     fun resumeAfterPhone() {
         if (!_state.value.active) return
+        _stopping.value = false
         CallVolume.cancelFade()
         val play = {
             controller?.transportControls?.play()
@@ -586,7 +593,7 @@ internal object BluetoothMusic {
         val was = _state.value.playback
         _state.update { BluetoothMusicModel.advance(it, next, now) }
         // Played again (from the phone too): the card may come forward again.
-        if (next.playback == "playing" && was != "playing") _voicePaused.value = false
+        if (next.playback == "playing" && was != "playing") { _voicePaused.value = false; _stopping.value = false }
         if (was == "playing" && next.playback != "playing") stoppedAt = now.takeIf { orders == ordersBefore }
         if (next.playback == "playing") ordersBefore = orders
         playsSince = if (next.playback == "playing") playsSince ?: now else null

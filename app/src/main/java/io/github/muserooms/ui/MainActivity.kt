@@ -96,6 +96,7 @@ import io.github.muserooms.service.PhoneCaller
 import io.github.muserooms.service.PhoneNotices
 import io.github.muserooms.service.MuseRoomsService
 import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.service.Sensors
 import io.github.muserooms.service.RoomControls
 import io.github.muserooms.service.SpaceControls
 import io.github.muserooms.service.Widget
@@ -628,6 +629,7 @@ class MainActivity : Activity() {
     private lateinit var phoneRequiredSwitch: android.widget.Switch
     private lateinit var phoneAutoSwitch: android.widget.Switch
     private lateinit var recordCallsSwitch: android.widget.Switch
+    private lateinit var sensorLogSwitch: android.widget.Switch
     private lateinit var quickSwitch: android.widget.Switch
     private lateinit var updateStatus: TextView
     private lateinit var updateButton: TextView
@@ -936,6 +938,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 updateWidget()
             }
         }
+        uiScope.launch { BluetoothMusic.stopping.collect { renderState(MuseRoomsRuntime.state.value) } }
         uiScope.launch {
             var wasPlaying = false
             var lastTrack: String? = null
@@ -3744,6 +3747,9 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         if (MuseRoomsRuntime.echoPhone != null) row(getString(R.string.settings_row_record_calls)).addView(recordCallsSwitch, 90, 60)
         // Which of the iPhone's apps may show their notifications here.
         row(getString(R.string.settings_row_phone_notices)).option(getString(R.string.settings_action_change)) { showPhoneNotices() }
+        // Kept on this device; Muse gets it only with the owner's yes.
+        sensorLogSwitch = museSwitch(getString(R.string.settings_row_sensor_log)) { Sensors.setLogging(it) }
+        row(getString(R.string.settings_row_sensor_log)).addView(sensorLogSwitch, 90, 60)
         // What of the iPhone Muse may see: its notifications, calls and contacts.
         row(getString(R.string.settings_row_muse_access)).option(getString(R.string.settings_action_change)) { showMuseAccess() }
 
@@ -4034,7 +4040,10 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             MuseReads.NOTICES -> getString(R.string.dialog_muse_reads_title) to getString(R.string.dialog_muse_reads_lead)
             MuseReads.CALLS -> getString(R.string.dialog_muse_calls_title) to getString(R.string.dialog_muse_calls_lead)
             MuseReads.CONTACTS -> getString(R.string.dialog_muse_contacts_title) to getString(R.string.dialog_muse_contacts_lead, question.detail)
-            MuseReads.NEARBY -> getString(R.string.dialog_muse_nearby_title) to getString(R.string.dialog_muse_nearby_lead)
+            MuseReads.NEARBY -> getString(R.string.dialog_muse_nearby_title) to
+                getString(if (question.detail == Sensors.LOG) R.string.dialog_muse_nearby_lead_log else R.string.dialog_muse_nearby_lead)
+            MuseReads.LIGHT -> getString(R.string.dialog_muse_light_title) to
+                getString(if (question.detail == Sensors.LOG) R.string.dialog_muse_light_lead_log else R.string.dialog_muse_light_lead)
             MuseReads.RECORDINGS -> getString(R.string.dialog_muse_recording_title) to getString(R.string.dialog_muse_recording_lead, question.detail)
         }
         dialog = ownerQuestion(title, lead,
@@ -4551,6 +4560,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         // Only an Echo Show set up to take the phone's calls has its contacts.
         if (ContactList(this).allowed) access(MuseReads.CONTACTS, R.string.dialog_muse_access_contacts)
         access(MuseReads.NEARBY, R.string.dialog_muse_access_nearby)
+        access(MuseReads.LIGHT, R.string.dialog_muse_access_light)
         if (MuseRoomsRuntime.echoPhone != null) access(MuseReads.RECORDINGS, R.string.dialog_muse_access_recordings)
 
         cl.heading(getString(R.string.dialog_muse_access_heading_kept))
@@ -5125,7 +5135,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         if (lastAppliedDimBrightness != applyLowBrightness) {
             lastAppliedDimBrightness = applyLowBrightness
             val lp = window.attributes
-            lp.screenBrightness = if (applyLowBrightness) 0.10f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            lp.screenBrightness = if (applyLowBrightness) Sensors.RESTING_PERCENT / 100f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
             window.attributes = lp
         }
 
@@ -5215,7 +5225,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         // Muse first thinks or speaks.
         if (!callShown) callTurned = false
         else if (phase == "think" || phase == "speak") callTurned = true
-        val musicPlaying = (BluetoothMusic.state.value.let { it.active && it.playback == "playing" } ||
+        // Stopped from here, it is not a notification's sound: the loop ends as the music fades.
+        val musicPlaying = !BluetoothMusic.stopping.value && (BluetoothMusic.state.value.let { it.active && it.playback == "playing" } ||
             SystemClock.elapsedRealtime() - musicStoppedAt < MUSIC_LOOP_GRACE_MS) && !musicHidden()
         val loopPhase = (if (!callTurned && (phase == "connect" || phase == "listen")) "idle" else phase).let {
             when {
@@ -5520,6 +5531,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         phoneRequiredSwitch.isChecked = st.phoneRequired
         phoneAutoSwitch.isChecked = st.phoneAutoConnect
         recordCallsSwitch.isChecked = st.recordCalls
+        sensorLogSwitch.isChecked = Sensors.logging.value
         quickSwitch.isChecked = QuickActions.enabled.value
         renderUpdate()
         phoneAutoSwitch.alpha = if (st.phoneCanReach) 1f else 0.45f

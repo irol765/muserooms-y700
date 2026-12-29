@@ -186,6 +186,8 @@ internal class AncsClient(
     /** Everything the phone said about a call, to keep. */
     onCallSeen: (PhoneNotice) -> Unit = {},
     wantsNews: () -> Boolean = { false },
+    /** Whether the phone has an LE link now ([PhoneSignal]). */
+    private val leUp: () -> Boolean = { false },
 ) {
     /** Where the link stands, for dumpsys and the watchdogs. */
     enum class Phase(private val text: String) {
@@ -233,6 +235,19 @@ internal class AncsClient(
     /** The set phone and whether it is connected now; from any thread. */
     fun follow(phone: String?, connected: Boolean) { main.post { apply(phone, connected) } }
 
+    /**
+     * The phone's LE link came up or went down; on the main thread. An iPhone gives its notices over one link at a time:
+     * with LE up it closes the other and refuses it from then on. So they move along at once.
+     */
+    fun onLeLink() {
+        if (address == null || unsupported || (gatt != null && overLe == leUp())) return
+        note(if (leUp()) "the phone is on LE; moving there" else "the phone left LE; moving back")
+        close()
+        overLe = false
+        retryMs = FIRST_RETRY_MS
+        open()
+    }
+
     private fun apply(phone: String?, connected: Boolean) {
         val target = phone?.uppercase()?.takeIf { connected }
         if (target == address && gatt != null) return
@@ -250,10 +265,12 @@ internal class AncsClient(
     private fun open() {
         val addr = address ?: return
         val device = try { BluetoothAdapter.getDefaultAdapter()?.getRemoteDevice(addr) } catch (_: Exception) { null } ?: return
+        if (leUp()) overLe = true
         note(if (overLe) "connecting over LE" else "connecting"); status = Phase.CONNECTING
         // An iPhone answers on LE only now and then, mostly while it is used. Its notices are also there over the link that
-        // carries its sound (BR/EDR), which is up by now: that first, and LE for a phone that does not offer them there.
-        gatt = device.connectGatt(context.applicationContext, overLe, callback,
+        // carries its sound (BR/EDR), which is up by now: that first, unless LE is up, and LE for a phone that does not
+        // offer them there.
+        gatt = device.connectGatt(context.applicationContext, overLe && !leUp(), callback,
             if (overLe) BluetoothDevice.TRANSPORT_LE else BluetoothDevice.TRANSPORT_BREDR)
         main.removeCallbacks(stuck)
         main.postDelayed(stuck, if (overLe) LE_WAIT_MS else CLASSIC_WAIT_MS)

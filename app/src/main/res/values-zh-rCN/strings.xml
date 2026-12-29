@@ -115,6 +115,7 @@
     <string name="call_record">录音</string>
     <string name="call_record_on">录音中</string>
     <string name="settings_row_record_calls">自动通话录音</string>
+    <string name="settings_row_sensor_log">记录亮度和距离</string>
     <string name="voice_title">录制声音</string>
     <string name="voice_phrase">“<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>”</string>
     <string name="voice_near">请在 Echo Show 前，用平常的声音重复说</string>
@@ -196,6 +197,7 @@
     <string name="dialog_muse_access_calls">通话记录</string>
     <string name="dialog_muse_access_contacts">通讯录</string>
     <string name="dialog_muse_access_nearby">你是否在附近</string>
+    <string name="dialog_muse_access_light">亮度</string>
     <string name="dialog_muse_access_ask">每次询问</string>
     <string name="dialog_muse_access_always">始终允许</string>
     <string name="dialog_muse_access_undo">撤销</string>
@@ -214,7 +216,11 @@
     <string name="dialog_muse_contacts_title">Muse 想访问你的通讯录</string>
     <string name="dialog_muse_contacts_lead">与“<xliff:g id="name" example="Smith">%1$s</xliff:g>”匹配的姓名和电话号码将发送给 Muse。</string>
     <string name="dialog_muse_nearby_title">Muse 想知道你是否在附近</string>
-    <string name="dialog_muse_nearby_lead">会将根据 iPhone 信号估算的距离和信号强度发送给 Muse。</string>
+    <string name="dialog_muse_nearby_lead">会将根据 iPhone 信号估算的距离和信号强度发送给 Muse。\n\n选择“始终允许”后，Muse 也可以获取过去 24 小时的记录。</string>
+    <string name="dialog_muse_nearby_lead_log">会将过去 24 小时根据 iPhone 信号估算的距离和信号强度的记录发送给 Muse。\n\n选择“始终允许”后，Muse 也可以获取当前的数值。</string>
+    <string name="dialog_muse_light_title">Muse 想查看亮度</string>
+    <string name="dialog_muse_light_lead">会将周围和屏幕的亮度发送给 Muse。\n\n选择“始终允许”后，Muse 也可以获取过去 24 小时的记录。</string>
+    <string name="dialog_muse_light_lead_log">会将过去 24 小时周围和屏幕亮度的记录发送给 Muse。\n\n选择“始终允许”后，Muse 也可以获取当前的数值。</string>
     <string name="dialog_phone_notices_none_yet">还没有通知。App 发送通知后会显示在这里。</string>
     <string name="dialog_phone_notices_heading_show">显示</string>
     <string name="dialog_phone_notices_heading_apps">App</string>

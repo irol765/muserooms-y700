@@ -39,6 +39,7 @@ The iPhone tells the Echo Show about its notifications and calls over Bluetooth.
 - `phone.nearby` is there for you to judge whether the owner is near. It goes by their iPhone, but think and speak of the owner, not of the iPhone: 近くにいるね, not iPhoneが近くにあるね. Once they allowed it, use it as you like, without being asked: as a hint in a conversation, or before you speak (`sound.speak`) or call out (`muserooms.call`) by yourself.
 - What you make of it is up to you and the owner: whether you speak only when they are near, for example, or write in the chat instead. Go by what the two of you settled (近くにいるときだけ話して), or judge yourself.
 - Do not write in the chat where they are. signal_dbm is for you: do not tell them the number.
+- `phone.nearby_log` gives the same every 10 minutes over the last day.
 
 ## Asking the owner
 - Each asks the owner on the screen first, each by itself: 拒否, 今回のみ許可 or 今後も許可. They can answer by voice too. After 今後も許可 there is no question any more.
@@ -104,7 +105,7 @@ The iPhone tells the Echo Show about its notifications and calls over Bluetooth.
         },
         Command(
             name = "phone.nearby",
-            description = "Tell whether the owner is near the Echo Show, by the strength of their iPhone's Bluetooth signal, in about 5 s. owner is beside (within about 1 m), near (within about 5 m, maybe right beside), " +
+            description = "Tell whether the owner is near the Echo Show, by the strength of their iPhone's Bluetooth signal, in 5 to 15 s. owner is beside (within about 1 m), near (within about 5 m, maybe right beside), " +
                 "farther (in range, but beyond that or behind a wall or door), away or unknown. distance is that in words and signal_dbm the strength: closer to 0 is stronger, but it does not work out to metres. " +
                 "Use it for 近くにいる？, and by yourself to judge whether they are near, in a conversation or before you speak up (muserooms.guide phone). " +
                 "Speak of the owner, not of the iPhone. Do not write in the chat where they are, or tell them the dBm. It does not prove who speaks. " +
@@ -114,6 +115,16 @@ The iPhone tells the Echo Show about its notifications and calls over Bluetooth.
         ) {
             guard()
             PhoneNearby.tell()
+        },
+        Command(
+            name = "phone.nearby_log",
+            description = "Whether the owner was near, every 10 minutes over the last 24 hours, as CSV, oldest first, in the device's time: owner and signal_dbm as in phone.nearby. " +
+                "logging false: the owner turned the log off (設定, スマホ連携, 明るさと近さを記録). Treat it as phone.nearby: do not write in the chat where they were. " +
+                "It asks the owner as phone.nearby does, with the same 今後も許可; the call waits up to 40 s for it. Do not call it again while it waits.",
+            timeoutMs = 50_000L,
+        ) {
+            guard()
+            PhoneNearby.log()
         },
         Command(
             name = "phone.call",

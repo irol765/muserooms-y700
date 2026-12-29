@@ -13,9 +13,16 @@ All notable changes to this fork are recorded here. The format follows
   `ACTION_PHONE --es op signal` logs the readings.
 - Muse may use it as a hint in a conversation, and check it before it speaks on its own (`sound.speak`, `muserooms.call`). Whether it speaks only when the owner is near is left to
   Muse and the owner (`PhoneCommands.GUIDE`).
+- The light and the screen's brightness (`light.now`), and a log of them (`light.log`) and of whether the owner was near (`phone.nearby_log`),
+  every 10 minutes over the last 24 hours. The log is on by default, with a switch in the settings, and stays on the device, encrypted
+  (`Sensors`, `SensorLog`). Muse gets the light only with the owner's yes (`MuseReads.LIGHT`), the nearness with that of `phone.nearby`.
 - The iPhone's notifications come over the link of its sound (ANCS over BR/EDR), and over BLE only when that does not work. An iPhone
   answers on BLE only now and then, so after an update or a lost link they could stay away until it was used (`AncsClient`). The signal's
-  strength has a BLE link of its own (`PhoneSignal`), and is unknown until the iPhone answers there.
+  strength has a BLE link of its own (`PhoneSignal`), and is unknown until the iPhone answers there. Waiting for it listens for only about 2%
+  of the time, so once a minute, and when Muse asks, it listens for half of the time for 8 seconds; not once a minute during a call or music.
+  With BLE up the iPhone closes ANCS over BR/EDR and refuses it, so the notifications move to the link that is up (`AncsClient.onLeLink`).
+- The room leaves the music loop as soon as the music is told to stop here, by voice, by Muse or on the card. It waited 4 seconds more, which is
+  only meant for the short stop of a notification's sound (`BluetoothMusic.stopping`).
 - The iPhone's notifications come back after the iPhone restarts. The Bluetooth stack kept the old table of its services, and the iPhone
   refused the subscription with error 3, which was taken for "Share System Notifications" being off. The services are now read afresh once.
 
