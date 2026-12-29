@@ -17,6 +17,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed: a phone call could not be seen or answered on the Echo Show while the browser or the settings were open. They close now when a call comes.
 - Fixed: an update of the app could start during a phone call and cut it off. It now waits for the call to end.
 - When Muse calls and your answer could be a yes or a no, the Echo Show no longer decides for you. The edge of the screen glows yellow and it asks again. <!-- muserooms.call -->
+- When Muse calls, the card shows its avatar. <!-- muserooms.call -->
 
 ## 0.5.0 - 2026-12-30
 

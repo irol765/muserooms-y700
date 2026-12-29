@@ -2507,7 +2507,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             MuseRoomsRuntime.setResting(false)
         }
         callerPhoto.follow(st.callFace?.caller ?: CallOut.card.value?.callee?.let { PhoneCaller(it.name, number = it.number) })
-        look?.let { ringCard.show(it, callerPhoto.bitmap) }
+        look?.let { ringCard.show(it, if (it.icon == CallLook.Icon.MUSE) loadedStillBitmap else callerPhoto.bitmap) }
         ringCard.removeCallbacks(callTick)
         (st.callFace as? CallFace.Talking)?.let {
             ringCard.postDelayed(callTick, 1_000L - (SystemClock.elapsedRealtime() - it.since) % 1_000L)
@@ -5620,6 +5620,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         }
         uiScope.launch {
             val bitmap = withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(path) }.getOrNull() }
+            // The call card shows it small.
+            bitmap?.setHasMipMap(true)
             if (loadedStillKey != key) return@launch
             loadedStillBitmap = bitmap
             renderState(MuseRoomsRuntime.state.value)
