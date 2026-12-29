@@ -54,6 +54,8 @@ All notable changes to this fork are recorded here. The format follows
 - A voice Muse sent (`sound.speak`, `muserooms.call`) stops when the owner's phone rings or a call starts, and none begins during a call
   (`busy`). Muse's own call then ends as `no_answer`, with the phone given as the reason.
 - The call card follows the owner to a second call and back: name, number, photo and time (`CallFaces`). It kept those of the first one.
+- The settings, the passcode pad and open questions close when nobody touches the screen for the resting time (15 minutes at the latest), and the
+  Echo Show can rest then (`IdleScreen`). Open settings kept it awake, and unlocked, for good. A page that plays sound is no longer dimmed or closed.
 
 ## [0.5.0] - 2026-12-30
 
