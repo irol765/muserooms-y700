@@ -26,6 +26,8 @@ All notable changes to this fork are recorded here. The format follows
   only meant for the short stop of a notification's sound (`BluetoothMusic.stopping`).
 - The iPhone's notifications come back after the iPhone restarts. The Bluetooth stack kept the old table of its services, and the iPhone
   refused the subscription with error 3, which was taken for "Share System Notifications" being off. The services are now read afresh once.
+- Muse Gadget SDK v0.9.0, which follows the official SDK of 2026-12-29: in a video call, a picture whose last packet was lost no longer mixes with
+  the next one.
 
 ## [0.5.0] - 2026-12-30
 

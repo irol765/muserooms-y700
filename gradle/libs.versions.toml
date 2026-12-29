@@ -4,7 +4,7 @@
 
 [versions]
 androidGradlePlugin = "9.5.3"
-museGadget = "v0.8.2"
+museGadget = "v0.9.0"
 coroutines = "1.11.0"
 junit = "4.13.2"
 json = "20240303"
