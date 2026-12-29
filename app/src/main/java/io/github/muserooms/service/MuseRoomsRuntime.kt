@@ -604,6 +604,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         QuickActions.forget()
         PhoneNotices.forgetOwner()
         Sensors.forget()
+        // A call being recorded now: the tape stops here, and what it has is kept, for a day like any other.
+        echoPhone?.recording = false
         CallSummary.recordings(ctx).clear()
         setRecordCalls(false)
         VoiceRecorder.enrollment.end()

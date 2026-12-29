@@ -15,6 +15,9 @@ internal class CallRecordings(
 ) {
     data class Recording(val startedAt: Long, val seconds: Int, val parts: List<File>)
 
+    /** When the call that is being recorded now began; null when none is. */
+    private var recording: Long? = null
+
     private class Part(val file: File, val startedAt: Long, val number: Int, val seconds: Int)
 
     /** Newest first. */
@@ -25,6 +28,13 @@ internal class CallRecordings(
             Recording(at, parts.sumOf { it.seconds }, parts.sortedBy { it.number }.map { it.file })
         }.sortedByDescending { it.startedAt }
     }
+
+    /** A call that began at [startedAt] is being recorded, until [ended]. */
+    @Synchronized
+    fun began(startedAt: Long) { recording = startedAt }
+
+    @Synchronized
+    fun ended(startedAt: Long) { if (recording == startedAt) recording = null }
 
     @Synchronized
     fun save(startedAt: Long, part: Int, seconds: Int, ogg: ByteArray) {
@@ -43,7 +53,10 @@ internal class CallRecordings(
     fun delete(startedAt: Long): Boolean = parts().filter { it.startedAt == startedAt }.map { it.file.delete() }.any { it }
 
     @Synchronized
-    fun clear() { dir.listFiles()?.forEach { it.delete() } }
+    fun clear() {
+        val now = recording
+        dir.listFiles()?.filter { now == null || !it.name.startsWith("$now-") }?.forEach { it.delete() }
+    }
 
     /** Deletes what is too old or too many. */
     @Synchronized
