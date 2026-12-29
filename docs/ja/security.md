@@ -112,7 +112,7 @@ adb shell am broadcast -n io.github.muserooms/io.github.muserooms.service.AdminC
 
 ## iPhoneの通知
 
-設定した端末がiPhoneで、「システム通知を共有」がオンのとき、iPhoneの通知と着信をBluetooth LEで受け取ります（[phone-gate.md](phone-gate.md#iphoneの着信と通知)）。
+設定した端末がiPhoneで、「システム通知を共有」がオンのとき、iPhoneの通知と着信をBluetoothで受け取ります（[phone-gate.md](phone-gate.md#iphoneの着信と通知)）。
 
 - 受け取ったものは、記録として端末に残します。残すのは、アプリ、タイトル、サブタイトル、本文（500バイトまで）、時刻です。電話では、番号（分かるとき）、出たかどうか、通話時間も残します。7日間、500件まで残します。設定の「スマホ連携」→「Museのアクセス許可」の「削除」で消せます。Museとのペアリングを解除したときも消えます。
 - 通知がMuseに渡るのは、Museが求め（`phone.notifications`）、画面か声で許可したとき（その回だけ、または今後も）だけです。Museに渡った内容は、会話で話したことと同じようにMuseに残ります。

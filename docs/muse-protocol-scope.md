@@ -51,7 +51,7 @@ When the device set for the phone switch is an iPhone, MuseRooms receives its no
 
 ## Whether the owner is nearby (`phone.nearby`)
 
-- `phone.nearby` returns `owner`, going by their iPhone: `beside`, `near`, `farther`, `away` (not connected) or `unknown` (connected, but the signal cannot be read). The first three come with `distance`, in words, and `signal_dbm`; the others with a `note`. It reads the strength (RSSI) of the BLE link that carries the notifications 5 times in about 4 seconds and takes the median, with -50 and -72 dBm as the edges (`Nearness`).
+- `phone.nearby` returns `owner`, going by their iPhone: `beside`, `near`, `farther`, `away` (not connected) or `unknown` (connected, but the signal cannot be read). The first three come with `distance`, in words, and `signal_dbm`; the others with a `note`. It reads the strength (RSSI) of a BLE link kept for this 5 times in about 4 seconds and takes the median, with -50 and -72 dBm as the edges (`Nearness`).
 - It asks the owner as `phone.notifications` does, with its own "Always allow". It returns `unavailable` when no phone is set.
 - Muse is told that it can use this as a hint in a conversation, and before `sound.speak` and `muserooms.call` on its own. Whether it speaks only when the owner is near is left to Muse and the owner.
 

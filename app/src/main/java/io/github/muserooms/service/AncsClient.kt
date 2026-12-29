@@ -13,8 +13,6 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import java.util.UUID
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Apple Notification Center Service: what an iPhone tells a paired accessory about its notifications.
@@ -174,7 +172,7 @@ internal data class PhoneNotice(
 )
 
 /**
- * Keeps a BLE link to the set phone while it is connected, and reports what an iPhone says: its calls
+ * Keeps a link to the set phone while it is connected, and reports what an iPhone says: its calls
  * ([onCalls], at each change), and, while [wantsNews], each new notification
  * ([onNews]) and its removal ([onGone]); [AncsRouter] decides what they mean. A phone without ANCS
  * (an Android phone) is asked again now and then. Names and messages never go to the log.
@@ -232,26 +230,6 @@ internal class AncsClient(
     /** Lines for the service's dumpsys. */
     fun dump(): List<String> = listOf("ancs $status") + synchronized(events) { events.map { "  ancs $it" } }
 
-    /** Who waits for the strength of the phone's signal; main thread only. */
-    private val signalAsks = mutableListOf<CompletableDeferred<Int?>>()
-
-    /** How strong the phone's signal is now, in dBm (nearer is closer to 0); null when it is not connected or does not answer. */
-    suspend fun signal(): Int? {
-        val asked = CompletableDeferred<Int?>()
-        main.post {
-            val g = gatt?.takeIf { status == Phase.READING }
-            signalAsks.add(asked)
-            // One reading answers everyone who waits.
-            if (g == null || (signalAsks.size == 1 && !g.readRemoteRssi())) tellSignal(null)
-        }
-        return try { withTimeoutOrNull(SIGNAL_WAIT_MS) { asked.await() } } finally { main.post { signalAsks.remove(asked) } }
-    }
-
-    private fun tellSignal(dbm: Int?) {
-        signalAsks.forEach { it.complete(dbm) }
-        signalAsks.clear()
-    }
-
     /** The set phone and whether it is connected now; from any thread. */
     fun follow(phone: String?, connected: Boolean) { main.post { apply(phone, connected) } }
 
@@ -259,6 +237,7 @@ internal class AncsClient(
         val target = phone?.uppercase()?.takeIf { connected }
         if (target == address && gatt != null) return
         if (target != address) unsupported = false
+        overLe = false
         close()
         address = target
         retryMs = FIRST_RETRY_MS
@@ -271,12 +250,13 @@ internal class AncsClient(
     private fun open() {
         val addr = address ?: return
         val device = try { BluetoothAdapter.getDefaultAdapter()?.getRemoteDevice(addr) } catch (_: Exception) { null } ?: return
-        note("connecting"); status = Phase.CONNECTING
-        // A direct call first, which is quick. It can hang with no answer at all on this Bluetooth
-        // stack when the iPhone is not listening on LE; then wait for the phone to show itself instead.
-        gatt = device.connectGatt(context.applicationContext, waitForPhone, callback, BluetoothDevice.TRANSPORT_LE)
+        note(if (overLe) "connecting over LE" else "connecting"); status = Phase.CONNECTING
+        // An iPhone answers on LE only now and then, mostly while it is used. Its notices are also there over the link that
+        // carries its sound (BR/EDR), which is up by now: that first, and LE for a phone that does not offer them there.
+        gatt = device.connectGatt(context.applicationContext, overLe, callback,
+            if (overLe) BluetoothDevice.TRANSPORT_LE else BluetoothDevice.TRANSPORT_BREDR)
         main.removeCallbacks(stuck)
-        main.postDelayed(stuck, if (waitForPhone) CONNECT_WAIT_MS else DIRECT_WAIT_MS)
+        main.postDelayed(stuck, if (overLe) LE_WAIT_MS else CLASSIC_WAIT_MS)
     }
 
     private fun close() {
@@ -298,9 +278,9 @@ internal class AncsClient(
     /** Still not connected after a long while: start over. */
     private val stuck = Runnable {
         if (gatt != null && status == Phase.CONNECTING) {
-            note(if (waitForPhone) "no answer; trying again" else "no answer; waiting for the phone")
+            note("no answer")
             close()
-            waitForPhone = true
+            overLe = !overLe
             open()
         }
     }
@@ -317,12 +297,12 @@ internal class AncsClient(
         if (gatt != null && status != Phase.READING) { note("setup stalled at $status; starting over"); dropped() }
     }
 
-    /** Connect by waiting for the phone to appear, after a direct call went unanswered. */
-    private var waitForPhone = false
+    /** Whether to ask the phone over LE this time, by waiting for it to show itself, instead of over the link of its sound. */
+    private var overLe = false
     /** Whether this link already read its services afresh. */
     private var refreshed = false
     private val retryUnsupported = Runnable {
-        if (address != null && gatt == null && unsupported) { unsupported = false; refreshed = false; open() }
+        if (address != null && gatt == null && unsupported) { unsupported = false; refreshed = false; overLe = false; open() }
     }
 
     /** BluetoothGatt.refresh, hidden in the SDK: drops the cached services so the next read is live. */
@@ -331,6 +311,7 @@ internal class AncsClient(
 
     private fun dropped() {
         close()
+        overLe = false
         status = Phase.RETRY
         if (address == null || unsupported) return
         main.postDelayed(reopen, retryMs)
@@ -388,7 +369,7 @@ internal class AncsClient(
                 if (g != gatt) return@post
                 if (newState == BluetoothProfile.STATE_CONNECTED) {
                     main.removeCallbacks(stuck)
-                    note("connected"); this@AncsClient.status = Phase.CONNECTED; waitForPhone = false
+                    note("connected"); this@AncsClient.status = Phase.CONNECTED
                     // Bigger packets first; the answer does not always come, so read the services anyway soon.
                     if (!g.requestMtu(MTU)) discover(g, "no mtu")
                     else main.postDelayed({ if (g == gatt && !discovering) discover(g, "mtu unanswered") }, MTU_WAIT_MS)
@@ -398,10 +379,6 @@ internal class AncsClient(
                     dropped()
                 }
             }
-        }
-
-        override fun onReadRemoteRssi(g: BluetoothGatt, rssi: Int, status: Int) {
-            main.post { if (g == gatt) tellSignal(rssi.takeIf { status == BluetoothGatt.GATT_SUCCESS }) }
         }
 
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
@@ -420,6 +397,13 @@ internal class AncsClient(
                         refreshed = true
                         note("no notice service; reading services again")
                         main.postDelayed({ if (g == gatt) g.discoverServices() }, 600L)
+                        return@post
+                    }
+                    if (!overLe) {
+                        note("no notice service here; trying LE")
+                        close()
+                        overLe = true
+                        open()
                         return@post
                     }
                     // Not an iPhone, or it shares no notifications yet: try again now and then.
@@ -494,14 +478,13 @@ internal class AncsClient(
         private val DATA_SOURCE = UUID.fromString("22EAC6E9-24D6-4BB5-BE44-B36ACE7C7BFB")
         private val CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         private const val MTU = 185
-        private const val SIGNAL_WAIT_MS = 3_000L
         private const val WRITE_WAIT_MS = 5_000L
         private const val ASK_TRIES = 3
         private const val ASK_RETRY_MS = 500L
         /** A phone that showed no notice service is asked again this often. */
         private const val UNSUPPORTED_RETRY_MS = 600_000L
-        private const val CONNECT_WAIT_MS = 300_000L
-        private const val DIRECT_WAIT_MS = 30_000L
+        private const val LE_WAIT_MS = 300_000L
+        private const val CLASSIC_WAIT_MS = 30_000L
         private const val MTU_WAIT_MS = 3_000L
         private const val SUBSCRIBE_TRIES = 3
         /** ATT "invalid handle": the characteristic is not where the cached table says. */

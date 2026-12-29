@@ -31,7 +31,7 @@ So while connected, the sound of music or video on your device may come out of t
 
 When the device you set is an iPhone, the Echo Show shows the iPhone's incoming calls and notifications. This works whenever a device is set, with the switch on or off. With an Android device, nothing changes.
 
-To use it, turn on "Share System Notifications" for the Echo Show on the iPhone: Settings > Bluetooth > ⓘ next to the Echo Show. MuseRooms receives the iPhone's notifications over Bluetooth LE (Apple Notification Center Service). The iPhone's Bluetooth settings list the Echo Show once, but while it receives them, Notification Center (for example the Batteries widget) may list it twice: once for audio and once for notifications.
+To use it, turn on "Share System Notifications" for the Echo Show on the iPhone: Settings > Bluetooth > ⓘ next to the Echo Show. MuseRooms receives the iPhone's notifications (Apple Notification Center Service) over the same Bluetooth connection as its sound, so they come also while the iPhone's screen is off. Only when that does not work does it use Bluetooth LE. The iPhone's Bluetooth settings list the Echo Show once, but while it receives them, Notification Center (for example the Batteries widget) may list it twice: once for audio and once for notifications.
 
 ### Incoming calls
 
@@ -92,7 +92,7 @@ You can ask Muse things like "am I nearby?" (`phone.nearby`). The screen asks yo
 - Farther away: connected, but beyond that or behind a wall or a door.
 - Away: the iPhone is not connected, as it is out of range or its Bluetooth is off.
 
-Muse also gets the strength of the Bluetooth signal in dBm, which all this comes from. The distances are rough, and there is no direction. Walls, and whatever covers the iPhone, change it: in the same room it can count as farther away, and through a thin wall as nearby. It needs "Share System Notifications" on. When the strength cannot be read, Muse is told only that the iPhone is connected. It goes by the iPhone, so it is wrong about you when you left the iPhone somewhere.
+Muse also gets the strength of the Bluetooth signal in dBm, which all this comes from. The distances are rough, and there is no direction. Walls, and whatever covers the iPhone, change it: in the same room it can count as farther away, and through a thin wall as nearby. It needs "Share System Notifications" on. The strength is read over a Bluetooth LE connection of its own, and an iPhone may not answer there for a while, for example after the Echo Show restarted or the app was updated. Until then Muse is told only that the iPhone is connected. It goes by the iPhone, so it is wrong about you when you left the iPhone somewhere.
 
 Muse uses this to judge whether you are near, also without being asked: as a hint in a conversation, or before it speaks or calls out to you on its own. It can do so only after you allow it on the screen. What it makes of it is up to you and Muse: tell it, for example, "talk to me only when I'm near". It is asked not to write in the chat where you are.
 

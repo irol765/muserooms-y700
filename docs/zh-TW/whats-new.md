@@ -8,7 +8,7 @@
 
 - Muse 可以根據 iPhone 的訊號判斷你是否在 Echo Show 附近。告訴 Muse 之前，螢幕會先問你。 <!-- phone.nearby -->
 - Muse 在交談中，以及主動說話或呼叫你之前，可以以此為參考。如果希望它只在你附近時說話，告訴 Muse 即可。 <!-- phone.nearby, sound.speak, muserooms.call -->
-- 修正了 iPhone 重新啟動後，通知可能不再傳到 Echo Show 的問題。
+- 修正了更新 App 或重新啟動 iPhone 等操作之後，iPhone 的通知可能不再傳到 Echo Show 的問題。
 
 ## 0.5.0 - 2026-12-30
 

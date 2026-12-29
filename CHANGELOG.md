@@ -13,6 +13,9 @@ All notable changes to this fork are recorded here. The format follows
   `ACTION_PHONE --es op signal` logs the readings.
 - Muse may use it as a hint in a conversation, and check it before it speaks on its own (`sound.speak`, `muserooms.call`). Whether it speaks only when the owner is near is left to
   Muse and the owner (`PhoneCommands.GUIDE`).
+- The iPhone's notifications come over the link of its sound (ANCS over BR/EDR), and over BLE only when that does not work. An iPhone
+  answers on BLE only now and then, so after an update or a lost link they could stay away until it was used (`AncsClient`). The signal's
+  strength has a BLE link of its own (`PhoneSignal`), and is unknown until the iPhone answers there.
 - The iPhone's notifications come back after the iPhone restarts. The Bluetooth stack kept the old table of its services, and the iPhone
   refused the subscription with error 3, which was taken for "Share System Notifications" being off. The services are now read afresh once.
 

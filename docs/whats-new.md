@@ -8,7 +8,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 
 - Muse can tell whether you are near the Echo Show, going by your iPhone. The screen asks you before Muse finds out. <!-- phone.nearby -->
 - Muse can use that as a hint in a conversation, and before it speaks or calls out to you. Tell Muse if you want it to talk only when you are near. <!-- phone.nearby, sound.speak, muserooms.call -->
-- Fixed: after the iPhone restarted, its notifications could stop coming to the Echo Show.
+- Fixed: the iPhone's notifications could stop coming to the Echo Show, for example after an update of the app or a restart of the iPhone.
 
 ## 0.5.0 - 2026-12-30
 

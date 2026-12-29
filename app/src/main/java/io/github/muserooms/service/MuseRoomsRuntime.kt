@@ -694,6 +694,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             phoneQuiet = callPrefs()?.let { prefs ->
                 PhoneQuiet(PhoneQuietSpeaker(ctx, prefs)) { ms, step -> main.postDelayed(step, ms) }.also { it.recover() }
             }
+            signal = PhoneSignal(ctx)
             ancs = AncsClient(ctx, ::onPhoneCalls, PhoneNotices::add, PhoneNotices::remove, { n -> main.post { journal.seen(n) } },
                 wantsNews = PhoneNotices::wanted)
             val prefs = callPrefs()
@@ -980,13 +981,15 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
     private val _talkRefused = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val talkRefused: kotlinx.coroutines.flow.SharedFlow<Unit> = _talkRefused
     private var phoneWatcher: PhoneWatcher? = null
-    /** Reads the set iPhone's ringing calls and notifications over BLE (Apple's notification service). */
+    /** Reads the set iPhone's ringing calls and notifications over Bluetooth (Apple's notification service). */
     private var ancs: AncsClient? = null
+    private var signal: PhoneSignal? = null
 
     /** The set phone, as followed by [ancs]: its address while it is connected. */
     private fun followPhone() {
         val (address, connected) = synchronized(phoneGate) { phoneGate.address to phoneGate.connected }
         ancs?.follow(address, connected)
+        signal?.follow(address, connected)
         if (!connected) PhoneNotices.clear()
     }
 
@@ -1110,10 +1113,10 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
     internal fun phoneConnected(): Boolean = synchronized(phoneGate) { phoneGate.connected }
 
     /** How strong the set iPhone's signal is, in dBm; null when it is not connected. */
-    internal suspend fun phoneSignal(): Int? = ancs?.signal()
+    internal suspend fun phoneSignal(): Int? = signal?.read()
 
     /** The iPhone notice link's state and its last events, for dumpsys. */
-    fun ancsDump(): List<String> = ancs?.dump().orEmpty()
+    fun ancsDump(): List<String> = ancs?.dump().orEmpty() + listOfNotNull(signal?.dump())
 
     /** Devices bonded to the Echo Show, for the "talk only while this phone is connected" choice. */
     fun bondedPhones(): List<BondedPhone> = phoneWatcher?.bonded().orEmpty()
