@@ -45,6 +45,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - "Let Muse do it" in the browser is now on when the browser opens. While you have it off, Muse cannot see the page, use it or open another one.
 - A password typed in the browser could reach Muse when it read the page. Fixed.
 - Scheduled notices are no longer skipped when Muse is slow to wake, and Muse can use the screen right after a conversation wakes it.
+- When a check for a new version or an automatic update fails, it is tried again soon, not the next day.
 
 ## 0.5.0 - 2026-12-30
 

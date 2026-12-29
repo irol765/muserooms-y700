@@ -89,6 +89,8 @@ All notable changes to this fork are recorded here. The format follows
 - `browser.read` never gives what is in a password field. A field without an `aria-label` was labelled with its value. Fields for passwords shown as plain text, by their name or `autocomplete`, count too.
 - After Muse's VM rested, a scheduled notice wakes it also when it only did not answer, asks for the link again while it wakes, and is tried again within its hour when it could not be sent; it was
   marked as sent before that. A conversation that woke the VM also has the link for commands connect at once, not minutes later.
+- A failed look for a new version is repeated after 10 minutes, not after six hours, and a failed automatic update within the same hour, not the next day. Muse is told of an update again when the
+  message did not go out.
 
 ## [0.5.0] - 2026-12-30
 
