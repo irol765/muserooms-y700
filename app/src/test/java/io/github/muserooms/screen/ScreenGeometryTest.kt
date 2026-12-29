@@ -125,4 +125,13 @@ class ScreenGeometryTest {
         assertEquals(563, small.designH)
         assertEquals(1536, small.sceneW)
     }
+
+    @Test
+    fun `a window of another size is told, but not one in portrait`() {
+        val g = ScreenGeometry.landscape(2340, 1080, 2.75f)
+        assertTrue(!g.misses(2340, 1080))
+        assertTrue(g.misses(2245, 1080))
+        assertTrue(!g.misses(1080, 2245))
+        assertTrue(!g.misses(0, 0))
+    }
 }

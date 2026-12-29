@@ -369,9 +369,11 @@ class RoomView @JvmOverloads constructor(
             val bh = d.intrinsicHeight.toFloat()
             if (bw > 0f && bh > 0f && width > 0) {
                 val s = maxOf(width / bw, height / bh)
+                // On a wide phone the empty room ends before Muse is at its place: it stops there, and only Muse goes on.
+                val x = ((width - bw * s) / 2f + pan).coerceIn(minOf(0f, width - bw * s), 0f)
                 backdrop.imageMatrix = Matrix().apply {
                     setScale(s, s)
-                    postTranslate((width - bw * s) / 2f + pan, (height - bh * s) / 2f)
+                    postTranslate(x, (height - bh * s) / 2f)
                 }
             }
         }
@@ -497,6 +499,14 @@ class RoomView @JvmOverloads constructor(
         stopPlayer()
         refresh()
     }
+
+    /** Hides the round avatar of a room without a scene, while something else shows Muse. */
+    fun setFrameHidden(on: Boolean) {
+        if (frameHidden == on) return
+        frameHidden = on
+        circle.animate().alpha(if (on) 0f else 1f).setDuration(280L).start()
+    }
+    private var frameHidden = false
 
     private fun placeCircle() {
         val lp = circle.layoutParams as LayoutParams

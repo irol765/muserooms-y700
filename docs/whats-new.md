@@ -34,6 +34,8 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - The "New version" notice no longer hides behind a widget.
 - The history of notifications and calls, and the log of light and nearness, are no longer lost after an unlucky restart or a power cut.
 - The conversation card, widgets and notifications now have matching rounded corners.
+- The conversation screen no longer falls apart on a phone: its right side was cut off, and a button's words did not fit.
+- In a video call, words no longer lie over the captions, and without a room the avatar no longer shows twice.
 
 ## 0.5.0 - 2026-12-30
 

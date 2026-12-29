@@ -7,6 +7,7 @@ import io.github.muserooms.phone.ContactList
 import io.github.muserooms.phone.ContactPhotos
 import io.github.muserooms.R
 import io.github.muserooms.screen.ScreenGeometry
+import io.github.muserooms.screen.fitScreenGeometry
 import io.github.muserooms.screen.readScreenGeometry
 import android.app.Activity
 import android.app.AlertDialog
@@ -604,7 +605,6 @@ class MainActivity : Activity() {
     private lateinit var captionScrollView: ScrollView
     private lateinit var captionTextView: TextView
     private lateinit var jumpLatestBtn: TextView
-    private lateinit var callMode: TextView
 
     private var loadedStillKey: String? = null
     private var loadedStillBitmap: Bitmap? = null
@@ -746,6 +746,8 @@ while(s>16&&t.scrollHeight>document.body.clientHeight-44){s-=1;t.style.fontSize=
         // The widget card moves as the talk card does, so the two sides of a swipe match.
         /** The corners of every glass card: they stand side by side. */
         private const val CARD_RADIUS = 22f
+        /** Bars that come and go change the window for a moment. */
+        private const val FIT_SCREEN_MS = 700L
         private const val NOTICE_MAX_W = 840
         private const val SIDE_CARD_SHIFT_PX = 60f
         private const val SIDE_CARD_IN_DELAY_MS = 120L
@@ -1223,6 +1225,12 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         super.onDestroy()
     }
 
+    /** Once the window has settled at a size the layout was not made for: makes it anew, for that size. */
+    private val fitScreen = Runnable {
+        val bars = rootFrame.rootWindowInsets?.isVisible(WindowInsets.Type.systemBars()) ?: true
+        if (!isDestroyed && !bars && fitScreenGeometry(this, rootFrame.width, rootFrame.height)) recreate()
+    }
+
     private fun applyImmersiveFullscreen() {
         window.insetsController?.let { ctrl ->
             ctrl.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
@@ -1256,6 +1264,10 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
 
     private fun buildLayout() {
         rootFrame = FrameLayout(this).apply {
+            addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                v.removeCallbacks(fitScreen)
+                if (geo.misses(v.width, v.height)) v.postDelayed(fitScreen, FIT_SCREEN_MS)
+            }
             setBackgroundColor(0xFF11172E.toInt())
         }
         // Tapping anywhere on the scene (outside the buttons) starts a call.
@@ -3346,12 +3358,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         // The mirror of the conversation card about the centre line.
         place(callWidget, geo.designW - glassX - glassW, glassY, glassW, glassH)
         // Only Muse's mark, at the top left on Muse's side; the right column is all captions.
-        callMode = label("", 17).apply {
-            setTextColor(0xFFB4C1DF.toInt())
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            maxLines = 1
-        }
-        place(callMode, glassX + 22, 28, 200, 54)
         val orb = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             gradientType = GradientDrawable.RADIAL_GRADIENT
@@ -3491,7 +3497,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         place(captionScrollView, glassX + 24, glassY, glassW - 48, 40 - glassY + glassH - 70)  // 24 units in from both sides; ends above the hang-up button
         jumpLatestBtn = TextView(context).apply {
             text = getString(R.string.call_jump_latest)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            // In the canvas's units like every label: it is scaled to the screen with it.
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, 17f)
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
@@ -5309,6 +5316,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         // Settings cover the whole screen; the scene need not decode underneath.
         room.setActive(resumed && roomShown && !liveCall && !museShown && settingsOverlay.visibility != View.VISIBLE)
         room.setCall(callShown)
+        // The video call has a round frame of its own.
+        room.setFrameHidden(liveCall && callShown)
         // The panorama slides so Muse stands clear of what is on screen: left of the captions
         // in a call, right of a widget on the home screen. RoomControls.brief tells Muse these zones.
         room.setRestShift(when {
@@ -5503,11 +5512,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     private fun renderCall(st: MuseRoomsUiState) {
         // The home screen's hints (how to get a room, tap to talk) are not for a call.
         talk.fadeTo(false, rise = 8f)
-        callMode.text = when {
-            !st.videoCallEnabled -> ""
-            st.liveVideoActive -> getString(R.string.call_mode_video_live)
-            else -> getString(R.string.call_mode_video)
-        }
         val countdown = st.callPhase == CallPhase.LISTENING && st.hangupSeconds > 0
         callHeaderText.setTextColor(if (countdown) 0xFFFFB648.toInt() else mint)
         callHeaderText.text = when {
