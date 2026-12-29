@@ -744,6 +744,8 @@ while(s>16&&t.scrollHeight>document.body.clientHeight-44){s-=1;t.style.fontSize=
         private const val CARD_SLIDE_PX = 140
         private const val CARD_SLIDE_MS = 600L
         // The widget card moves as the talk card does, so the two sides of a swipe match.
+        /** The corners of every glass card: they stand side by side. */
+        private const val CARD_RADIUS = 22f
         private const val NOTICE_MAX_W = 840
         private const val SIDE_CARD_SHIFT_PX = 60f
         private const val SIDE_CARD_IN_DELAY_MS = 120L
@@ -1317,7 +1319,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         // One window for the talk card and the call's card, under both layers' contents: it follows
         // whichever is up, so a call started from the talk card keeps the same window.
         val cardLayer = FrameLayout(this)
-        cardGlass = FrameLayout(this).frosted(30f, 0x8C10162A.toInt()).apply {
+        cardGlass = FrameLayout(this).frosted(CARD_RADIUS, 0x8C10162A.toInt()).apply {
             visibility = View.GONE
         }
         cardLayer.place(cardGlass, glassX, glassY, glassW, glassH)
@@ -1690,7 +1692,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         addView(talk, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, 52,
             Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM).apply { bottomMargin = 28 })
         // A widget Muse made sits under the small clock; Muse moves over on the scene to make room.
-        widgetCard = FrameLayout(context).frosted(22f, WIDGET_GLASS_TINT).apply { visibility = View.GONE }
+        widgetCard = FrameLayout(context).frosted(CARD_RADIUS, WIDGET_GLASS_TINT).apply { visibility = View.GONE }
         widgetImage = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
         widgetCard.addView(widgetImage, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         geo.widgetBox(full = false).let { place(widgetCard, it.x, it.y, it.w, it.h) }
@@ -2575,7 +2577,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
 
     /** One notice: the app's icon (or its initial), the title, the first line of the message, and "now". */
     private fun buildNoticeCard(n: PhoneNotice, icon: Bitmap?): FrameLayout {
-        val card = FrameLayout(this).frosted(18f, NOTICE_GLASS_TINT)
+        val card = FrameLayout(this).frosted(CARD_RADIUS, NOTICE_GLASS_TINT)
         val row = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding((NOTICE_H - 44) / 2, 0, 20, 0)
@@ -3337,7 +3339,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 updateCallWidget(true)
             }
             visibility = View.GONE
-            frosted(22f, WIDGET_GLASS_TINT)
+            frosted(CARD_RADIUS, WIDGET_GLASS_TINT)
         }
         callWidgetImage = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
         callWidget.addView(callWidgetImage, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
