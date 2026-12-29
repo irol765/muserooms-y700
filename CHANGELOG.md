@@ -80,6 +80,8 @@ All notable changes to this fork are recorded here. The format follows
 - The warning that the wake word is paused, as the end of a conversation could not be confirmed, stays for as long as it is. Connecting again, which the app does by itself to send the end, and
   another conversation took it away early.
 - "Answer" on Muse's call opens the conversation also when the call that listened for the answer closes slowly. It gave up after 3 seconds, while a closing call may hold the next one back for 8.
+- A conversation does not close when Muse runs a command such as the volume for something said later. Only the first words after the wake word can be a quick action, but the window for them stayed
+  open for 10 seconds.
 
 ## [0.5.0] - 2026-12-30
 
