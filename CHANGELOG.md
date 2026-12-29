@@ -41,6 +41,7 @@ All notable changes to this fork are recorded here. The format follows
 - The answer to Muse's call is a yes, a no, or neither (`OwnerAsk.museCallAnswer`). A yes word anywhere used to start the conversation ("もういいよ",
   "Tokyo"). Now the yes has to begin the answer, and words that say neither turn the frame yellow and are asked for again, up to twice. `muserooms.call`
   returns `unclear` when it stays so.
+- The words to say or press in a dialog are bold, without quotation marks.
 
 ## [0.5.0] - 2026-12-30
 

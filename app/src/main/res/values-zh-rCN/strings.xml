@@ -187,7 +187,7 @@
     <string name="notice_now">现在</string>
     <string name="settings_row_phone_notices">iPhone 通知</string>
     <string name="dialog_phone_notices_all">显示通知</string>
-    <string name="dialog_owner_ask_voice">也可以说“允许一次”、“始终允许”或“拒绝”。</string>
+    <string name="dialog_owner_ask_voice">也可以说 <b>允许一次</b>、<b>始终允许</b> 或 <b>拒绝</b>。</string>
     <string name="dialog_owner_ask_deny">拒绝</string>
     <string name="dialog_owner_ask_once">允许一次</string>
     <string name="dialog_owner_ask_always">始终允许</string>
@@ -216,11 +216,11 @@
     <string name="dialog_muse_contacts_title">Muse 想访问你的通讯录</string>
     <string name="dialog_muse_contacts_lead">与“<xliff:g id="name" example="Smith">%1$s</xliff:g>”匹配的姓名和电话号码将发送给 Muse。</string>
     <string name="dialog_muse_nearby_title">Muse 想知道你是否在附近</string>
-    <string name="dialog_muse_nearby_lead">会将根据 iPhone 信号估算的距离和信号强度发送给 Muse。\n\n选择“始终允许”后，Muse 也可以获取过去 24 小时的记录。</string>
-    <string name="dialog_muse_nearby_lead_log">会将过去 24 小时根据 iPhone 信号估算的距离和信号强度的记录发送给 Muse。\n\n选择“始终允许”后，Muse 也可以获取当前的数值。</string>
+    <string name="dialog_muse_nearby_lead">会将根据 iPhone 信号估算的距离和信号强度发送给 Muse。\n\n选择 <b>始终允许</b> 后，Muse 也可以获取过去 24 小时的记录。</string>
+    <string name="dialog_muse_nearby_lead_log">会将过去 24 小时根据 iPhone 信号估算的距离和信号强度的记录发送给 Muse。\n\n选择 <b>始终允许</b> 后，Muse 也可以获取当前的数值。</string>
     <string name="dialog_muse_light_title">Muse 想查看亮度</string>
-    <string name="dialog_muse_light_lead">会将周围和屏幕的亮度发送给 Muse。\n\n选择“始终允许”后，Muse 也可以获取过去 24 小时的记录。</string>
-    <string name="dialog_muse_light_lead_log">会将过去 24 小时周围和屏幕亮度的记录发送给 Muse。\n\n选择“始终允许”后，Muse 也可以获取当前的数值。</string>
+    <string name="dialog_muse_light_lead">会将周围和屏幕的亮度发送给 Muse。\n\n选择 <b>始终允许</b> 后，Muse 也可以获取过去 24 小时的记录。</string>
+    <string name="dialog_muse_light_lead_log">会将过去 24 小时周围和屏幕亮度的记录发送给 Muse。\n\n选择 <b>始终允许</b> 后，Muse 也可以获取当前的数值。</string>
     <string name="dialog_phone_notices_none_yet">还没有通知。App 发送通知后会显示在这里。</string>
     <string name="dialog_phone_notices_heading_show">显示</string>
     <string name="dialog_phone_notices_heading_apps">App</string>
@@ -332,7 +332,7 @@
     <string name="settings_row_widget_hosts">小组件网络访问</string>
     <string name="dialog_widget_hosts_title">允许此小组件访问网络？</string>
     <string name="dialog_widget_hosts_lead">小组件“<xliff:g id="widget" example="weather">%1$s</xliff:g>”想连接到：</string>
-    <string name="dialog_widget_hosts_note">仅此小组件可以连接。“允许一次”的有效期到 Muse 重新制作此小组件为止。可在“设置”›“小组件网络访问”中更改。</string>
+    <string name="dialog_widget_hosts_note">仅此小组件可以连接。<b>允许一次</b> 的有效期到 Muse 重新制作此小组件为止。可在“设置”›“小组件网络访问”中更改。</string>
     <string name="dialog_widget_hosts_none">没有需要访问网络的小组件。</string>
     <string name="dialog_widget_hosts_list_lead">小组件只能连接你开启的网站。每个小组件需单独设置。</string>
     <string name="setup_step_of">第 <xliff:g id="step" example="1">%1$d</xliff:g> 步，共 <xliff:g id="total" example="4">%2$d</xliff:g> 步</string>
@@ -347,7 +347,7 @@
     <string name="setup_token_help_title">从电脑发送</string>
     <string name="setup_token_help">用 USB 连接电脑，然后运行设置指南中的命令：\ngithub.com/muserooms/echo</string>
     <string name="setup_pair_title">连接 Muse App</string>
-    <string name="setup_pair_lead">轻点“开始”，然后在手机的 Muse App 中添加此设备。</string>
+    <string name="setup_pair_lead">轻点 <b>开始</b>，然后在手机的 Muse App 中添加此设备。</string>
     <string name="setup_pair_repair">无法读取已保存的配对。重新配对后将替换原有配对。</string>
     <string name="setup_pair_open">等待配对（<xliff:g id="minutes" example="1">%1$d</xliff:g>:<xliff:g id="seconds" example="30">%2$02d</xliff:g>）</string>
     <string name="setup_pair_start">开始</string>
@@ -366,7 +366,7 @@
     <string name="setup_done_lead">现在可以和 Muse 交谈了。</string>
     <string name="setup_done_start">开始使用</string>
     <string name="setup_done_help_title">使用方法</string>
-    <string name="setup_done_help">• 说“Hey Muse”开始交谈。\n• 说“再见”结束交谈。\n• 轻点左上角的 Muse 标志打开设置。</string>
+    <string name="setup_done_help">• 说 <b>Hey Muse</b> 开始交谈。\n• 说 <b>再见</b> 结束交谈。\n• 轻点左上角的 Muse 标志打开设置。</string>
     <string name="setup_new_header">新增设置</string>
     <string name="setup_done_update_title">新增设置已完成</string>
     <string name="settings_row_quick">快捷操作</string>

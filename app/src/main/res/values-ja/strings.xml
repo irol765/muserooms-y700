@@ -187,7 +187,7 @@
     <string name="notice_now">今</string>
     <string name="settings_row_phone_notices">iPhone通知</string>
     <string name="dialog_phone_notices_all">通知を表示する</string>
-    <string name="dialog_owner_ask_voice">音声でも「許可」「今後も許可」「拒否」と回答できます。</string>
+    <string name="dialog_owner_ask_voice">音声でも <b>許可</b>、<b>今後も許可</b>、<b>拒否</b> と回答できます。</string>
     <string name="dialog_owner_ask_deny">拒否</string>
     <string name="dialog_owner_ask_once">今回のみ許可</string>
     <string name="dialog_owner_ask_always">今後も許可</string>
@@ -216,11 +216,11 @@
     <string name="dialog_muse_contacts_title">Museが連絡先にアクセスしようとしています</string>
     <string name="dialog_muse_contacts_lead">「<xliff:g id="name" example="Smith">%1$s</xliff:g>」に一致する名前と電話番号をMuseに送信します。</string>
     <string name="dialog_muse_nearby_title">Museが、近くにいるかを確認しようとしています</string>
-    <string name="dialog_muse_nearby_lead">iPhoneの電波から推定した距離と、電波の強さをMuseに送信します。\n\n「今後も許可」を選ぶと、過去24時間の記録も送信できるようになります。</string>
-    <string name="dialog_muse_nearby_lead_log">iPhoneの電波から推定した距離と、電波の強さの、過去24時間の記録をMuseに送信します。\n\n「今後も許可」を選ぶと、現在の値も送信できるようになります。</string>
+    <string name="dialog_muse_nearby_lead">iPhoneの電波から推定した距離と、電波の強さをMuseに送信します。\n\n<b>今後も許可</b> を選ぶと、過去24時間の記録も送信できるようになります。</string>
+    <string name="dialog_muse_nearby_lead_log">iPhoneの電波から推定した距離と、電波の強さの、過去24時間の記録をMuseに送信します。\n\n<b>今後も許可</b> を選ぶと、現在の値も送信できるようになります。</string>
     <string name="dialog_muse_light_title">Museが、明るさを確認しようとしています</string>
-    <string name="dialog_muse_light_lead">周囲と画面の明るさをMuseに送信します。\n\n「今後も許可」を選ぶと、過去24時間の記録も送信できるようになります。</string>
-    <string name="dialog_muse_light_lead_log">周囲と画面の明るさの、過去24時間の記録をMuseに送信します。\n\n「今後も許可」を選ぶと、現在の値も送信できるようになります。</string>
+    <string name="dialog_muse_light_lead">周囲と画面の明るさをMuseに送信します。\n\n<b>今後も許可</b> を選ぶと、過去24時間の記録も送信できるようになります。</string>
+    <string name="dialog_muse_light_lead_log">周囲と画面の明るさの、過去24時間の記録をMuseに送信します。\n\n<b>今後も許可</b> を選ぶと、現在の値も送信できるようになります。</string>
     <string name="dialog_phone_notices_none_yet">通知はまだありません。通知を受信したアプリがここに表示されます。</string>
     <string name="dialog_phone_notices_heading_show">表示</string>
     <string name="dialog_phone_notices_heading_apps">アプリ別表示</string>
@@ -332,7 +332,7 @@
     <string name="settings_row_widget_hosts">ウィジェット通信先</string>
     <string name="dialog_widget_hosts_title">ウィジェットの通信を許可しますか？</string>
     <string name="dialog_widget_hosts_lead">ウィジェット「<xliff:g id="widget" example="weather">%1$s</xliff:g>」が次の通信先に接続しようとしています。</string>
-    <string name="dialog_widget_hosts_note">許可した通信先には、このウィジェットのみ接続できます。「今回のみ許可」は、Museがウィジェットを作り直すまで有効です。設定の「ウィジェット通信先」で変更できます。</string>
+    <string name="dialog_widget_hosts_note">許可した通信先には、このウィジェットのみ接続できます。<b>今回のみ許可</b> は、Museがウィジェットを作り直すまで有効です。設定の「ウィジェット通信先」で変更できます。</string>
     <string name="dialog_widget_hosts_none">通信の許可が必要なウィジェットはありません。</string>
     <string name="dialog_widget_hosts_list_lead">オンにした通信先にのみ接続できます。ウィジェットごとに設定します。</string>
     <string name="setup_step_of">ステップ <xliff:g id="step" example="1">%1$d</xliff:g> / <xliff:g id="total" example="4">%2$d</xliff:g></string>
@@ -347,7 +347,7 @@
     <string name="setup_token_help_title">パソコンから登録する場合</string>
     <string name="setup_token_help">USBで接続し、次のページに記載されたコマンドを実行します。\ngithub.com/muserooms/echo</string>
     <string name="setup_pair_title">Museアプリと接続</string>
-    <string name="setup_pair_lead">「開始」をタップしてから、スマホのMuseアプリでこの端末を追加してください。</string>
+    <string name="setup_pair_lead"><b>開始</b> をタップしてから、スマホのMuseアプリでこの端末を追加してください。</string>
     <string name="setup_pair_repair">保存されたペアリング情報を読み込めませんでした。再度ペアリングすると、新しい情報に置き換わります。</string>
     <string name="setup_pair_open">ペアリング待機中（残り<xliff:g id="minutes" example="1">%1$d</xliff:g>:<xliff:g id="seconds" example="30">%2$02d</xliff:g>）</string>
     <string name="setup_pair_start">開始</string>
@@ -366,7 +366,7 @@
     <string name="setup_done_lead">会話を始められます。</string>
     <string name="setup_done_start">はじめる</string>
     <string name="setup_done_help_title">使い方</string>
-    <string name="setup_done_help">・「Hey Muse」と話しかけると、会話を開始します。\n・「バイバイ」または「おしまい」で、会話を終了します。\n・左上のMuseのマークをタップすると、設定を開きます。</string>
+    <string name="setup_done_help">・<b>Hey Muse</b> と話しかけると、会話を開始します。\n・<b>バイバイ</b> または <b>おしまい</b> で、会話を終了します。\n・左上のMuseのマークをタップすると、設定を開きます。</string>
     <string name="setup_new_header">新しい設定</string>
     <string name="setup_done_update_title">新しい設定が完了しました</string>
     <string name="settings_row_quick">クイックアクション</string>

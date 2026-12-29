@@ -1384,7 +1384,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     private val mint = 0xFFF5F5F5.toInt() // Muse accent (dark appearance)
     private val ink = 0xFF141414.toInt()
 
-    private fun label(value: String, size: Int, bold: Boolean = false) = TextView(this).apply {
+    private fun label(value: CharSequence, size: Int, bold: Boolean = false) = TextView(this).apply {
         text = value
         setTextSize(TypedValue.COMPLEX_UNIT_PX, size.toFloat())
         setTextColor(Color.WHITE)
@@ -4009,7 +4009,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         }
         private val w = s(width)
 
-        fun text(value: String, size: Int, color: Int = Color.WHITE, bold: Boolean = false, top: Int = 0): TextView =
+        fun text(value: CharSequence, size: Int, color: Int = Color.WHITE, bold: Boolean = false, top: Int = 0): TextView =
             label(value, s(size), bold).apply {
                 gravity = Gravity.START or Gravity.CENTER_VERTICAL
                 setTextColor(color)
@@ -4080,9 +4080,9 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             MuseReads.CALLS -> getString(R.string.dialog_muse_calls_title) to getString(R.string.dialog_muse_calls_lead)
             MuseReads.CONTACTS -> getString(R.string.dialog_muse_contacts_title) to getString(R.string.dialog_muse_contacts_lead, question.detail)
             MuseReads.NEARBY -> getString(R.string.dialog_muse_nearby_title) to
-                getString(if (question.detail == Sensors.LOG) R.string.dialog_muse_nearby_lead_log else R.string.dialog_muse_nearby_lead)
+                getText(if (question.detail == Sensors.LOG) R.string.dialog_muse_nearby_lead_log else R.string.dialog_muse_nearby_lead)
             MuseReads.LIGHT -> getString(R.string.dialog_muse_light_title) to
-                getString(if (question.detail == Sensors.LOG) R.string.dialog_muse_light_lead_log else R.string.dialog_muse_light_lead)
+                getText(if (question.detail == Sensors.LOG) R.string.dialog_muse_light_lead_log else R.string.dialog_muse_light_lead)
             MuseReads.RECORDINGS -> getString(R.string.dialog_muse_recording_title) to getString(R.string.dialog_muse_recording_lead, question.detail)
         }
         dialog = ownerQuestion(title, lead,
@@ -4129,7 +4129,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
      * a yes said aloud counts only when no PIN is needed then, as anyone in the room can speak.
      */
     private fun ownerQuestion(
-        title: String, lead: String, extra: ((MuseCard) -> View)? = null, onDismiss: () -> Unit = {},
+        title: String, lead: CharSequence, extra: ((MuseCard) -> View)? = null, onDismiss: () -> Unit = {},
         question: Any? = null, onPinCancel: () -> Unit = {}, onAnswer: (OwnerAsk.Answer) -> Unit,
     ): android.app.Dialog {
         if (MuseRoomsRuntime.state.value.resting) MuseRoomsRuntime.setResting(false)
@@ -4153,7 +4153,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         card.text(title, 26, bold = true)
         card.text(lead, 19, 0xD9FFFFFF.toInt(), top = 14)
         extra?.let { card.body.addView(it(card), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = card.s(8) }) }
-        card.text(getString(R.string.dialog_owner_ask_voice), 17, 0x99FFFFFF.toInt(), top = 18)
+        card.text(getText(R.string.dialog_owner_ask_voice), 17, 0x99FFFFFF.toInt(), top = 18)
         card.buttons(
             card.button(getString(R.string.dialog_owner_ask_deny), false) { tap(OwnerAsk.Answer.DENY) },
             card.button(getString(R.string.dialog_owner_ask_once), false) { tap(OwnerAsk.Answer.ONCE) },
@@ -4180,7 +4180,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     hosts.forEach { h -> addView(card.chip(h), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = card.s(10) }) }
-                    addView(label(getString(R.string.dialog_widget_hosts_note), card.s(17)).apply {
+                    addView(label(getText(R.string.dialog_widget_hosts_note), card.s(17)).apply {
                         gravity = Gravity.START; setTextColor(0x99FFFFFF.toInt())
                     }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = card.s(18) })
                 }
@@ -5522,7 +5522,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                     primary(getString(R.string.setup_pair_stop), filled = false) { MuseRoomsRuntime.stopBlePairing() }
                 } else {
                     setupStatus.text = st.pairingStatusText.ifEmpty {
-                        getString(if (st.needsPairingRepair) R.string.setup_pair_repair else R.string.setup_pair_lead)
+                        getText(if (st.needsPairingRepair) R.string.setup_pair_repair else R.string.setup_pair_lead)
                     }
                     primary(getString(R.string.setup_pair_start)) { MuseRoomsRuntime.startBlePairing(force = st.isPaired) }
                 }
@@ -5554,7 +5554,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 primary(getString(R.string.setup_done_start)) { finishSetup() }
                 secondary(null)
                 setupHelpTitle.text = getString(R.string.setup_done_help_title)
-                setupHelp.text = getString(R.string.setup_done_help)
+                setupHelp.text = getText(R.string.setup_done_help)
             }
         }
     }

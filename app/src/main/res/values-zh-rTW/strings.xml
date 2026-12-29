@@ -187,7 +187,7 @@
     <string name="notice_now">現在</string>
     <string name="settings_row_phone_notices">iPhone 通知</string>
     <string name="dialog_phone_notices_all">顯示通知</string>
-    <string name="dialog_owner_ask_voice">也可以說「允許一次」、「一律允許」或「拒絕」。</string>
+    <string name="dialog_owner_ask_voice">也可以說 <b>允許一次</b>、<b>一律允許</b> 或 <b>拒絕</b>。</string>
     <string name="dialog_owner_ask_deny">拒絕</string>
     <string name="dialog_owner_ask_once">允許一次</string>
     <string name="dialog_owner_ask_always">一律允許</string>
@@ -216,11 +216,11 @@
     <string name="dialog_muse_contacts_title">Muse 想要取用你的聯絡人</string>
     <string name="dialog_muse_contacts_lead">與「<xliff:g id="name" example="Smith">%1$s</xliff:g>」相符的姓名和電話號碼將傳送給 Muse。</string>
     <string name="dialog_muse_nearby_title">Muse 想知道你是否在附近</string>
-    <string name="dialog_muse_nearby_lead">會將根據 iPhone 訊號估算的距離和訊號強度傳送給 Muse。\n\n選擇「一律允許」後，Muse 也可以取得過去 24 小時的記錄。</string>
-    <string name="dialog_muse_nearby_lead_log">會將過去 24 小時根據 iPhone 訊號估算的距離和訊號強度的記錄傳送給 Muse。\n\n選擇「一律允許」後，Muse 也可以取得目前的數值。</string>
+    <string name="dialog_muse_nearby_lead">會將根據 iPhone 訊號估算的距離和訊號強度傳送給 Muse。\n\n選擇 <b>一律允許</b> 後，Muse 也可以取得過去 24 小時的記錄。</string>
+    <string name="dialog_muse_nearby_lead_log">會將過去 24 小時根據 iPhone 訊號估算的距離和訊號強度的記錄傳送給 Muse。\n\n選擇 <b>一律允許</b> 後，Muse 也可以取得目前的數值。</string>
     <string name="dialog_muse_light_title">Muse 想查看亮度</string>
-    <string name="dialog_muse_light_lead">會將周圍和螢幕的亮度傳送給 Muse。\n\n選擇「一律允許」後，Muse 也可以取得過去 24 小時的記錄。</string>
-    <string name="dialog_muse_light_lead_log">會將過去 24 小時周圍和螢幕亮度的記錄傳送給 Muse。\n\n選擇「一律允許」後，Muse 也可以取得目前的數值。</string>
+    <string name="dialog_muse_light_lead">會將周圍和螢幕的亮度傳送給 Muse。\n\n選擇 <b>一律允許</b> 後，Muse 也可以取得過去 24 小時的記錄。</string>
+    <string name="dialog_muse_light_lead_log">會將過去 24 小時周圍和螢幕亮度的記錄傳送給 Muse。\n\n選擇 <b>一律允許</b> 後，Muse 也可以取得目前的數值。</string>
     <string name="dialog_phone_notices_none_yet">還沒有通知。App 傳送通知後會顯示在這裡。</string>
     <string name="dialog_phone_notices_heading_show">顯示</string>
     <string name="dialog_phone_notices_heading_apps">App</string>
@@ -332,7 +332,7 @@
     <string name="settings_row_widget_hosts">小工具網路存取</string>
     <string name="dialog_widget_hosts_title">要允許這個小工具存取網路嗎？</string>
     <string name="dialog_widget_hosts_lead">小工具「<xliff:g id="widget" example="weather">%1$s</xliff:g>」想連線到：</string>
-    <string name="dialog_widget_hosts_note">只有這個小工具可以連線。「允許一次」的效期到 Muse 重新製作此小工具為止。可在「設定」›「小工具網路存取」中變更。</string>
+    <string name="dialog_widget_hosts_note">只有這個小工具可以連線。<b>允許一次</b> 的效期到 Muse 重新製作此小工具為止。可在「設定」›「小工具網路存取」中變更。</string>
     <string name="dialog_widget_hosts_none">沒有需要存取網路的小工具。</string>
     <string name="dialog_widget_hosts_list_lead">小工具只能連線至你開啟的網站。每個小工具需個別設定。</string>
     <string name="setup_step_of">第 <xliff:g id="step" example="1">%1$d</xliff:g> 步，共 <xliff:g id="total" example="4">%2$d</xliff:g> 步</string>
@@ -347,7 +347,7 @@
     <string name="setup_token_help_title">從電腦傳送</string>
     <string name="setup_token_help">用 USB 連接電腦，然後執行設定指南中的指令：\ngithub.com/muserooms/echo</string>
     <string name="setup_pair_title">連接 Muse App</string>
-    <string name="setup_pair_lead">點一下「開始」，然後在手機的 Muse App 中加入此裝置。</string>
+    <string name="setup_pair_lead">點一下 <b>開始</b>，然後在手機的 Muse App 中加入此裝置。</string>
     <string name="setup_pair_repair">無法讀取已儲存的配對。重新配對後將取代原有配對。</string>
     <string name="setup_pair_open">等待配對（<xliff:g id="minutes" example="1">%1$d</xliff:g>:<xliff:g id="seconds" example="30">%2$02d</xliff:g>）</string>
     <string name="setup_pair_start">開始</string>
@@ -366,7 +366,7 @@
     <string name="setup_done_lead">現在可以和 Muse 交談了。</string>
     <string name="setup_done_start">開始使用</string>
     <string name="setup_done_help_title">使用方法</string>
-    <string name="setup_done_help">• 說「Hey Muse」開始交談。\n• 說「再見」結束交談。\n• 點一下左上角的 Muse 標誌開啟設定。</string>
+    <string name="setup_done_help">• 說 <b>Hey Muse</b> 開始交談。\n• 說 <b>再見</b> 結束交談。\n• 點一下左上角的 Muse 標誌開啟設定。</string>
     <string name="setup_new_header">新的設定</string>
     <string name="setup_done_update_title">新的設定已完成</string>
     <string name="settings_row_quick">快速操作</string>
