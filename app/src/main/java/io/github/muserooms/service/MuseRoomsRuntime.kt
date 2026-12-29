@@ -645,23 +645,27 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 scope.launch {
                     var wasInCall = false
                     _state.collect {
-                        if (it.resting && it.callPhase != CallPhase.IDLE) setResting(false)
-                        // The phone's music plays on, quieter, while Muse talks.
-                        val inCall = it.callPhase != CallPhase.IDLE
-                        if (inCall != wasInCall) {
-                            wasInCall = inCall
-                            val music = BluetoothMusic.state.value.let { m -> m.active && m.playback == "playing" }
-                            if (!inCall) CallVolume.restore(ctx) else if (music) CallVolume.duck(ctx) else CallVolume.syncVoice(ctx)
+                        oneRound(TAG, "following the conversation") {
+                            if (it.resting && it.callPhase != CallPhase.IDLE) setResting(false)
+                            // The phone's music plays on, quieter, while Muse talks.
+                            val inCall = it.callPhase != CallPhase.IDLE
+                            if (inCall != wasInCall) {
+                                wasInCall = inCall
+                                val music = BluetoothMusic.state.value.let { m -> m.active && m.playback == "playing" }
+                                if (!inCall) CallVolume.restore(ctx) else if (music) CallVolume.duck(ctx) else CallVolume.syncVoice(ctx)
+                            }
+                            // A Wi-Fi kick held back by a call runs once the call is over.
+                            if (networkKickPending && it.callPhase == CallPhase.IDLE) tryNetworkKick()
                         }
-                        // A Wi-Fi kick held back by a call runs once the call is over.
-                        if (networkKickPending && it.callPhase == CallPhase.IDLE) tryNetworkKick()
                     }
                 }
                 // Music started during the call (Muse played it, or the phone did) goes down too.
                 scope.launch {
                     BluetoothMusic.state.collect { m ->
-                        val inCall = _state.value.callPhase != CallPhase.IDLE
-                        if (inCall && m.active && m.playback == "playing" && !CallVolume.ducked) CallVolume.duck(ctx)
+                        oneRound(TAG, "turning the music down") {
+                            val inCall = _state.value.callPhase != CallPhase.IDLE
+                            if (inCall && m.active && m.playback == "playing" && !CallVolume.ducked) CallVolume.duck(ctx)
+                        }
                     }
                 }
                 val dir = File(ctx.filesDir, "musegadget")
@@ -721,7 +725,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             }
             // Recordings go when their day is over, not only when someone looks.
             if (echoPhone != null) scope.launch(Dispatchers.IO) {
-                while (isActive) { CallSummary.recordings(ctx).prune(); delay(RECORDINGS_LOOK_MS) }
+                while (isActive) { oneRound(TAG, "clearing old recordings") { CallSummary.recordings(ctx).prune() }; delay(RECORDINGS_LOOK_MS) }
             }
             phoneQuiet = callPrefs()?.let { prefs ->
                 PhoneQuiet(PhoneQuietSpeaker(ctx, prefs)) { ms, step -> main.postDelayed(step, ms) }.also { it.recover() }
@@ -2315,13 +2319,15 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             var lastTaken: Boolean? = null
             delay(PHONE_REACH_FIRST_MS)
             while (isActive) {
-                val target = synchronized(phoneGate) { phoneGate.address?.takeIf { phoneGate.autoConnect && !phoneGate.connected } }
-                if (target != null) {
-                    val taken = phoneWatcher?.connect(target) == true
-                    if (taken != lastTaken) Log.i(TAG, "reaching out to the phone: ${if (taken) "asked" else "not possible"}")
-                    lastTaken = taken
-                } else {
-                    lastTaken = null
+                oneRound(TAG, "reaching out to the phone") {
+                    val target = synchronized(phoneGate) { phoneGate.address?.takeIf { phoneGate.autoConnect && !phoneGate.connected } }
+                    if (target != null) {
+                        val taken = phoneWatcher?.connect(target) == true
+                        if (taken != lastTaken) Log.i(TAG, "reaching out to the phone: ${if (taken) "asked" else "not possible"}")
+                        lastTaken = taken
+                    } else {
+                        lastTaken = null
+                    }
                 }
                 delay(PHONE_REACH_EVERY_MS)
             }
@@ -2335,8 +2341,10 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         if (noticeLoopJob?.isActive == true) return
         noticeLoopJob = scope.launch {
             while (isActive) {
-                if (state.value.isPaired) {
-                    for (n in NoticeControls.takeDue(java.time.LocalDateTime.now())) launch { sendNotice(n) }
+                oneRound(TAG, "looking for due notices") {
+                    if (state.value.isPaired) {
+                        for (n in NoticeControls.takeDue(java.time.LocalDateTime.now())) launch { oneRound(TAG, "notice ${n.name}") { sendNotice(n) } }
+                    }
                 }
                 delay(30_000L)
             }
@@ -2390,8 +2398,10 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 val interval = if (inCall) CALL_AVATAR_SYNC_INTERVAL_MS else AVATAR_SYNC_INTERVAL_MS
                 while (isActive) {
                     delay(interval)
-                    val current = state.value
-                    if (current.isPaired && current.linkConnected) triggerAvatarSync()
+                    oneRound(TAG, "looking for a new avatar") {
+                        val current = state.value
+                        if (current.isPaired && current.linkConnected) triggerAvatarSync()
+                    }
                 }
             }
         }

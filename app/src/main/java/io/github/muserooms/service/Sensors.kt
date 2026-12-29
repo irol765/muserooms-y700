@@ -87,9 +87,11 @@ object Sensors {
             val sinceLast = last?.let { System.currentTimeMillis() - it } ?: EVERY_MS
             delay((EVERY_MS - sinceLast).coerceIn(FIRST_MS, EVERY_MS))
             while (isActive) {
-                // The owner and the light are read first: it takes seconds, and the switch may go off meanwhile.
-                val reading = now()
-                gate.withLock { if (_logging.value && reading != null) keep(reading) }
+                oneRound(TAG, "reading the sensors") {
+                    // The owner and the light are read first: it takes seconds, and the switch may go off meanwhile.
+                    val reading = now()
+                    gate.withLock { if (_logging.value && reading != null) keep(reading) }
+                }
                 delay(EVERY_MS)
             }
         }
