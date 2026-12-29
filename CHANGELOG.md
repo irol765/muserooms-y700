@@ -74,6 +74,7 @@ All notable changes to this fork are recorded here. The format follows
 - The conversation card, widgets and notices have the same rounded corners (`CARD_RADIUS`).
 - On a phone with a camera in the screen the layout fits what Android leaves of it (`readScreenGeometry`); it ran off the right edge. "Latest" on the conversation card has
   the size of the other words on any screen, a video call no longer writes its mode over the captions, and the avatar of a room without a scene is not shown twice.
+- Hanging up ends only the call the owner is in (`HandsFree.hangUp`). The iPhone was asked once for every call there was, so one on hold, or another still ringing, went too.
 
 ## [0.5.0] - 2026-12-30
 

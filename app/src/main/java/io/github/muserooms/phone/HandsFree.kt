@@ -58,6 +58,9 @@ internal class HandsFree(private val context: Context, private val onChange: (Ha
     val connected: Boolean get() = state.connected
     /** A call rings, is being made or goes on. */
     val inCall: Boolean get() = state.inCall
+    /** How many calls there are now, with those on hold or waiting. */
+    @Volatile var count = 0
+        private set
     /** Rings here and waits for an answer; no other call goes on. */
     val ringing: Boolean get() = state.ringing && !state.active && !state.dialing
 
@@ -88,10 +91,14 @@ internal class HandsFree(private val context: Context, private val onChange: (Ha
         call != null
     }
 
+    /**
+     * Ends the call the owner is in, and no other. Android asks the phone to end "the call", whichever is given,
+     * so asking once for each took the one on hold or still ringing too.
+     */
     fun hangUp() = ask("hang up") { hf, phone ->
-        calls(hf, phone).filter { stateOf(it) != ENDED }.forEach { call ->
+        theOneToEnd(calls(hf, phone), ::stateOf)?.let { call ->
             hf.javaClass.getMethod("terminateCall", BluetoothDevice::class.java, call.javaClass).invoke(hf, phone, call)
-        }
+        } ?: false
     }
 
     /** Moves the call's sound to the phone, or back here. */
@@ -115,8 +122,10 @@ internal class HandsFree(private val context: Context, private val onChange: (Ha
             val hf = client
             val phone = hf?.connectedDevices?.firstOrNull()
             book.follow(phone)
-            if (hf == null || phone == null) HandsFreeState() else {
-                val calls = calls(hf, phone).associateBy(::stateOf)
+            if (hf == null || phone == null) HandsFreeState().also { count = 0 } else {
+                val all = calls(hf, phone)
+                count = all.count { stateOf(it) != ENDED }
+                val calls = all.associateBy(::stateOf)
                 val dialing = calls[DIALING] ?: calls[ALERTING]
                 if (calls.keys.all { it == ENDED } && (state.dialing || state.active)) placed = false
                 val number = (calls[ACTIVE] ?: dialing ?: calls[INCOMING])?.let(::numberOf).orEmpty()
@@ -124,7 +133,7 @@ internal class HandsFree(private val context: Context, private val onChange: (Ha
                     calls[ACTIVE]?.let { it.javaClass.getMethod("isOutgoing").invoke(it) } == true,
                     number, if (number == state.number && state.name.isNotEmpty()) state.name else book.nameOf(number))
             }
-        }.getOrElse { Log.w(TAG, "cannot read the call: ${reason(it)}"); HandsFreeState() }
+        }.getOrElse { Log.w(TAG, "cannot read the call: ${reason(it)}"); count = 0; HandsFreeState() }
         if (next == state) return
         state = next
         onChange(next)
@@ -142,7 +151,11 @@ internal class HandsFree(private val context: Context, private val onChange: (Ha
 
     private fun reason(e: Throwable) = ((e as? InvocationTargetException)?.targetException ?: e).javaClass.simpleName
 
-    private companion object {
+    internal companion object {
+        /** The call that goes on, else one being made: what the owner means by hanging up. */
+        fun <T> theOneToEnd(calls: List<T>, state: (T) -> Int): T? =
+            listOf(ACTIVE, DIALING, ALERTING).firstNotNullOfOrNull { wanted -> calls.firstOrNull { state(it) == wanted } }
+
         const val TAG = "MuseRoomsCall"
         /** Hidden in the public SDK: BluetoothProfile.HEADSET_CLIENT, and names and values of BluetoothHeadsetClient. */
         const val HEADSET_CLIENT = 16
