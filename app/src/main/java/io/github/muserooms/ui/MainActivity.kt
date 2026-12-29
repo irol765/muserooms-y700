@@ -687,7 +687,6 @@ class MainActivity : Activity() {
         private const val CALL_HEADER_ALPHA = 0.62f
         private const val VOLUME_HUD_W = 300
         private const val VOLUME_HUD_MS = 1_600L
-        private const val MUSE_IDLE_CLOSE_MS = 15 * 60_000L
         /** How long a side the owner tapped stays in view untouched. */
         private const val SIDE_LOOK_MS = 60_000L
         private const val MEMO_NAME = "memo"
@@ -2482,6 +2481,11 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     /** A call begins: what lies over its card goes, or nobody could see who calls, answer or hang up. */
     private fun uncoverCall() {
         if (musePanel.isOpen) SpaceControls.close()
+        closeCovers()
+    }
+
+    /** The settings, the passcode pad and open questions; a question left like this counts as not answered. */
+    private fun closeCovers() {
         closePinPad()
         if (settingsOverlay.visibility == View.VISIBLE) setSettingsShown(false)
         chatDialog?.dismiss()
@@ -5073,28 +5077,43 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     private fun autoDimEnabled() = displayPrefs.getBoolean(PREF_AUTO_DIM_ENABLED, true)
     private fun autoDimMinutes() = displayPrefs.getInt(PREF_AUTO_DIM_MINUTES, AUTO_DIM_DEFAULT_MINUTES)
 
-    /** Called every second: turns night mode on after the idle time, and back off on activity. */
+    /** The settings, the passcode pad or a question covers the home screen. */
+    private fun covered() = settingsOverlay.visibility == View.VISIBLE || pinOverlay != null || shownCards.any { it.isShowing }
+
+    /**
+     * A page in the browser plays with sound. The phone's music plays there too as far as Android tells, so
+     * with that on it cannot be known.
+     */
+    private fun pagePlays(): Boolean = musePanel.isOpen &&
+        !BluetoothMusic.state.value.let { it.active && it.playback == "playing" } &&
+        getSystemService(AudioManager::class.java)?.isMusicActive == true
+
+    /** Called every second: does what [IdleScreen] says for the time nobody touched the screen. */
     private fun autoDimTick() {
         val st = MuseRoomsRuntime.state.value
         val now = SystemClock.elapsedRealtime()
-        // muse.ai left open with nobody touching it closes after a while, back to the home screen.
-        if (musePanel.isOpen && st.callPhase == CallPhase.IDLE && now - lastInteractionMs >= MUSE_IDLE_CLOSE_MS) {
-            SpaceControls.close()
-        }
-        val idleStandby = st.effectiveStage == ScreenStage.STANDBY && st.callPhase == CallPhase.IDLE &&
-            settingsOverlay.visibility != View.VISIBLE
-        if (!idleStandby) {
+        // Not while something goes on that needs no touch: a conversation, the setup, pairing, recording the wake word.
+        val idle = st.effectiveStage == ScreenStage.STANDBY && !st.pairingWindowOpen && !VoiceRecorder.enrollment.active
+        if (!idle) {
             if (now - lastInteractionMs > 5_000L) android.util.Log.i("MuseRoomsRest", "idle timer reset: busy (${st.effectiveStage} ${st.callPhase})")
             lastInteractionMs = now
             if (autoDimmed) restoreFromAutoDim()
             return
         }
-        if (!autoDimEnabled() || st.resting || autoDimmed || st.callFace != null) return
-        if (now - lastInteractionMs >= autoDimMinutes() * 60_000L) {
-            // After a while untouched Muse goes to sleep, as with the top button, but still hears its name.
-            autoDimmed = true
-            android.util.Log.i("MuseRoomsRest", "resting after ${autoDimMinutes()} idle minutes")
-            MuseRoomsRuntime.setResting(true, listens = true)
+        val restMs = if (autoDimEnabled() && !st.resting && !autoDimmed && st.callFace == null) autoDimMinutes() * 60_000L else null
+        when (IdleScreen.step(now - lastInteractionMs, restMs, musePanel.isOpen, pagePlays(), covered())) {
+            IdleScreen.Step.NONE -> Unit
+            IdleScreen.Step.CLOSE_PAGE -> SpaceControls.close()
+            IdleScreen.Step.CLOSE_COVERS -> {
+                android.util.Log.i("MuseRoomsRest", "closing what was left open")
+                closeCovers()
+            }
+            IdleScreen.Step.REST -> {
+                // After a while untouched Muse goes to sleep, as with the top button, but still hears its name.
+                autoDimmed = true
+                android.util.Log.i("MuseRoomsRest", "resting after ${autoDimMinutes()} idle minutes")
+                MuseRoomsRuntime.setResting(true, listens = true)
+            }
         }
     }
 
