@@ -24,8 +24,8 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
-      - name: Test, lint and build the debug APK
-        run: ./gradlew --no-daemon testDebugUnitTest createDebugUnitTestCoverageReport lintDebug assembleDebug
+      - name: Test, lint and build the APKs (the release one unsigned, so that shrinking it is tried before a tag)
+        run: ./gradlew --no-daemon testDebugUnitTest createDebugUnitTestCoverageReport lintDebug assembleDebug assembleRelease
       - name: Keep the reports for Codecov
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
