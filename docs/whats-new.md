@@ -22,6 +22,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed: a notification could make the app stop when the storage was full.
 - Fixed: after a phone call came during a conversation with Muse, the music could stay quiet.
 - Fixed: Muse's voice could play over a phone call. It stops now when the phone rings. <!-- sound.speak, muserooms.call -->
+- Fixed: after switching to a second phone call, the card still showed the first person.
 
 ## 0.5.0 - 2026-12-30
 

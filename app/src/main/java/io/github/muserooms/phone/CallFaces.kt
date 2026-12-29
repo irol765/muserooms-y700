@@ -35,6 +35,12 @@ internal class CallFaces(
     /** The ring that became the call: its notice can outlast the call, and must not ring again. */
     private var answered: PhoneCaller? = null
     private var since: Long? = null
+    /** The number the hands-free connection gave for [caller]; it changes when the owner switches between two calls. */
+    private var number = ""
+    /** Who rang while the owner talked, for when they take that call. */
+    private var waiting: PhoneCaller? = null
+    /** The others of this talk by their number, with when each began: the owner may go back to them. */
+    private val others = HashMap<String, Pair<PhoneCaller, Long>>()
     /** When this ring began, or null. */
     private var ringSince: Long? = null
     private var face: CallFace? = null
@@ -60,7 +66,10 @@ internal class CallFaces(
         }
         if (calls.ringing != answered) answered = null
         val ringing = calls.ringing.takeIf { answered == null }
-        // A second call while talking does not take over the name.
+        if (before is CallFace.Talking && ringing != null) waiting = ringing
+        if (line.active && before is CallFace.Talking && line.number.isNotEmpty() && number.isNotEmpty() && line.number != number) switch(line.number)
+        if (line.number.isNotEmpty()) number = line.number
+        // A second call that only rings while talking does not take over the name.
         if (!line.active && before !is CallFace.Talking) ringing?.let { caller = it }
         if (line.number.isNotEmpty() && (before !is CallFace.Talking || caller.number.isEmpty())) caller = caller.copy(number = line.number)
         // The phone's own notification knows best; it does not come for a call made from the phone.
@@ -84,9 +93,23 @@ internal class CallFaces(
             }
             else -> show(null)
         }
-        if (!line.active) since = null
+        if (!line.active) { since = null; waiting = null; others.clear() }
         if (ringing == null && !line.ringing) ringSince = null
-        if (face == null && ringing == null && !line.active) caller = NOBODY
+        if (face == null && ringing == null && !line.active) forget()
+    }
+
+    /** The owner took the call that waited, or went back to the first one. */
+    private fun switch(to: String) {
+        since?.let { others[number] = caller to it }
+        val known = others[to]
+        caller = known?.first ?: (waiting ?: NOBODY).copy(number = to)
+        since = known?.second ?: clock()
+        waiting = null
+    }
+
+    private fun forget() {
+        caller = NOBODY
+        number = ""
     }
 
     /** Tells for a moment that the call is over. */
@@ -94,7 +117,7 @@ internal class CallFaces(
         show(CallFace.Ended(who, lastedMs))
         after(ENDED_MS) {
             face = null
-            caller = NOBODY
+            forget()
             onChange(null)
             update()
         }

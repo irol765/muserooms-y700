@@ -53,6 +53,7 @@ All notable changes to this fork are recorded here. The format follows
   mutes the music, and its 0 was taken for a level someone had set, so the music stayed quiet.
 - A voice Muse sent (`sound.speak`, `muserooms.call`) stops when the owner's phone rings or a call starts, and none begins during a call
   (`busy`). Muse's own call then ends as `no_answer`, with the phone given as the reason.
+- The call card follows the owner to a second call and back: name, number, photo and time (`CallFaces`). It kept those of the first one.
 
 ## [0.5.0] - 2026-12-30
 

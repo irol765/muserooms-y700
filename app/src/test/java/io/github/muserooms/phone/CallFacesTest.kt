@@ -221,4 +221,41 @@ class CallFacesTest {
         line(idle)
         assertEquals(0, shown.filterNotNull().size)
     }
+
+    @Test
+    fun theCardFollowsTheOwnerToASecondCallAndBack() {
+        val taro = PhoneCaller("Taro")
+        val first = talking.copy(number = "03-0000-0001")
+        val second = talking.copy(number = "03-0000-0002")
+        line(idle)
+        ring()
+        line(idle.copy(ringing = true, number = first.number))
+        now = 5_000
+        line(first)
+        faces.phone(PhoneCalls(talking = true))
+        // The second call only rings: the first person stays.
+        faces.phone(PhoneCalls(taro, talking = true))
+        line(first.copy(ringing = true))
+        assertEquals("Hanako", shown.last()!!.caller.name)
+        now = 60_000
+        line(second)
+        faces.phone(PhoneCalls(talking = true))
+        assertEquals(CallFace.Talking(taro.copy(number = second.number), 60_000, false), shown.last())
+        now = 90_000
+        line(first)
+        assertEquals(CallFace.Talking(hanako.copy(number = first.number), 5_000, false), shown.last())
+        line(idle)
+        assertEquals("Hanako", (shown.last() as CallFace.Ended).caller.name)
+    }
+
+    @Test
+    fun aSecondCallNobodyAnnouncedShowsItsNumberThenItsName() {
+        line(idle)
+        line(talking.copy(number = "03-0000-0001", name = "Hanako"))
+        line(talking.copy(number = "03-0000-0002"))
+        assertEquals("", shown.last()!!.caller.name)
+        assertEquals("03-0000-0002", shown.last()!!.caller.number)
+        line(talking.copy(number = "03-0000-0002", name = "Taro"))
+        assertEquals("Taro", shown.last()!!.caller.name)
+    }
 }
