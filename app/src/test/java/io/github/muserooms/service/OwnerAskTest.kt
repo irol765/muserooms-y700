@@ -11,13 +11,14 @@ class OwnerAskTest {
     private fun answer(said: String) = OwnerAsk.voiceAnswer(said)
 
     @Test fun yesForThisTime() {
-        for (said in listOf("許可", "いいよ", "うん、いいよ。", "はい", "どうぞ", "読んで", "OK", "Allow")) {
+        for (said in listOf("許可", "いいよ", "うん、いいよ。", "はい", "どうぞ", "読んで", "OK", "Allow",
+            "いいよいいよ", "あ、いいよ", "もちろんいいよ", "はい、お願いします", "許可してください", "今回だけ許可", "Yes, please", "Allow once")) {
             assertEquals(said, Answer.ONCE, answer(said))
         }
     }
 
     @Test fun yesForGood() {
-        for (said in listOf("今後も許可", "いつもいいよ", "これからは読んでいいよ", "Always allow")) {
+        for (said in listOf("今後も許可", "いつもいいよ", "これからは読んでいいよ", "Always allow", "はい、今後も許可します", "次からもお願い", "Yes, always allow it")) {
             assertEquals(said, Answer.ALWAYS, answer(said))
         }
     }
@@ -33,6 +34,17 @@ class OwnerAskTest {
         assertNull(answer("いいです"))
         assertNull(answer(""))
         assertNull(answer("Allow it now please and then tell me what came in"))
+    }
+
+    @Test fun wordsOfAnAnswerInOtherTalkAreNoAnswer() {
+        for (said in listOf("これから出かけるね", "いつも通りだよ", "ずっと雨だね", "I always forget", "Tokyoの天気", "book a table",
+            "はい、それで明日の天気は？", "もういいよ", "いつも", "always")) {
+            assertNull(said, answer(said))
+        }
+    }
+
+    @Test fun theRequestItselfComingLateIsNoAnswer() {
+        for (said in listOf("LINEの通知読んで", "さっきの電話要約して、お願い", "Read my notifications please")) assertNull(said, answer(said))
     }
 
     @Test fun onlyAClearYesTakesMusesCall() {
