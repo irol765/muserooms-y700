@@ -49,6 +49,12 @@ When the device set for the phone switch is an iPhone, MuseRooms receives its no
 - `phone.contacts` finds people in the iPhone's contacts by `query` (required): a part of the name or of its reading, or at least 4 digits of the number. It returns `count` and up to 10 `contacts` with `name`, `reading` when there is one, and `numbers` (`number` and `kind`: `mobile`, `home`, `work` or `other`).
 - It asks the owner as `phone.notifications` does, with its own "Always allow". It returns `unavailable` on a device without the contacts.
 
+## Whether the iPhone is nearby (`phone.nearby`)
+
+- `phone.nearby` returns `iphone`: `beside`, `near`, `farther`, `not_connected` or `unknown` (connected, but the signal cannot be read). The first three come with `distance`, in words, and `signal_dbm`; the others with a `note`. It reads the strength (RSSI) of the BLE link that carries the notifications 5 times in about 4 seconds and takes the median, with -50 and -72 dBm as the edges (`Nearness`).
+- It asks the owner as `phone.notifications` does, with its own "Always allow". It returns `unavailable` when no phone is set.
+- Muse is told that it can check this before `sound.speak` and `muserooms.call` on its own. Whether it speaks only when the iPhone is near is left to Muse and the owner.
+
 ## Call recordings (`phone.recording`)
 
 - `phone.recording` sends the recording of a phone call to the chat that is selected on the device. `call` (optional) is 1 for the latest call, up to 5. Each part of up to 8 minutes is one `POST /chat/stream` with a text item and a file item (`audio/ogg`, Opus). The answer has `result: sent`, `time`, `seconds` and `files`.

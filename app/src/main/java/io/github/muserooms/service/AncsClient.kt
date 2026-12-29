@@ -13,6 +13,8 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import java.util.UUID
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Apple Notification Center Service: what an iPhone tells a paired accessory about its notifications.
@@ -230,6 +232,26 @@ internal class AncsClient(
     /** Lines for the service's dumpsys. */
     fun dump(): List<String> = listOf("ancs $status") + synchronized(events) { events.map { "  ancs $it" } }
 
+    /** Who waits for the strength of the phone's signal; main thread only. */
+    private val signalAsks = mutableListOf<CompletableDeferred<Int?>>()
+
+    /** How strong the phone's signal is now, in dBm (nearer is closer to 0); null when it is not connected or does not answer. */
+    suspend fun signal(): Int? {
+        val asked = CompletableDeferred<Int?>()
+        main.post {
+            val g = gatt?.takeIf { status == Phase.READING }
+            signalAsks.add(asked)
+            // One reading answers everyone who waits.
+            if (g == null || (signalAsks.size == 1 && !g.readRemoteRssi())) tellSignal(null)
+        }
+        return try { withTimeoutOrNull(SIGNAL_WAIT_MS) { asked.await() } } finally { main.post { signalAsks.remove(asked) } }
+    }
+
+    private fun tellSignal(dbm: Int?) {
+        signalAsks.forEach { it.complete(dbm) }
+        signalAsks.clear()
+    }
+
     /** The set phone and whether it is connected now; from any thread. */
     fun follow(phone: String?, connected: Boolean) { main.post { apply(phone, connected) } }
 
@@ -378,6 +400,10 @@ internal class AncsClient(
             }
         }
 
+        override fun onReadRemoteRssi(g: BluetoothGatt, rssi: Int, status: Int) {
+            main.post { if (g == gatt) tellSignal(rssi.takeIf { status == BluetoothGatt.GATT_SUCCESS }) }
+        }
+
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
             main.post {
                 if (g == gatt && !discovering) discover(g, "mtu $mtu")
@@ -415,8 +441,9 @@ internal class AncsClient(
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
             main.post {
                 if (g != gatt) return@post
-                if (status == GATT_INVALID_HANDLE && !refreshed && refresh(g)) {
-                    // The stack kept an old table of the phone's services: drop it and read them again.
+                if (status in OLD_TABLE && !refreshed && refresh(g)) {
+                    // The stack may have kept an old table of the phone's services, as after the phone restarts:
+                    // drop it and read them again.
                     refreshed = true
                     cccds.clear()
                     subscribeTries = 0
@@ -467,6 +494,7 @@ internal class AncsClient(
         private val DATA_SOURCE = UUID.fromString("22EAC6E9-24D6-4BB5-BE44-B36ACE7C7BFB")
         private val CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         private const val MTU = 185
+        private const val SIGNAL_WAIT_MS = 3_000L
         private const val WRITE_WAIT_MS = 5_000L
         private const val ASK_TRIES = 3
         private const val ASK_RETRY_MS = 500L
@@ -478,6 +506,10 @@ internal class AncsClient(
         private const val SUBSCRIBE_TRIES = 3
         /** ATT "invalid handle": the characteristic is not where the cached table says. */
         private const val GATT_INVALID_HANDLE = 1
+        /** Also what the phone says when it does not share its notifications. */
+        private const val GATT_WRITE_NOT_PERMITTED = 3
+        /** Answers to a write that went to the wrong place, when the table of services is old. */
+        private val OLD_TABLE = setOf(GATT_INVALID_HANDLE, GATT_WRITE_NOT_PERMITTED)
         private const val SUBSCRIBE_WAIT_MS = 2_000L
         private const val SETUP_WAIT_MS = 30_000L
         private const val FIRST_RETRY_MS = 10_000L

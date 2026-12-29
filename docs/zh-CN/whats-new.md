@@ -4,6 +4,12 @@
 
 本页为使用 MuseRooms 的人整理各版本的变化。在设置“系统”的“更新内容”中也能看到。也可以问 Muse“有什么新功能？”或“0.3.0 增加了什么？”。开发者请看 [CHANGELOG.md](../../CHANGELOG.md)（英文），其中列出了所有更改。
 
+## 下一版本
+
+- 可以问 Muse“我的 iPhone 在附近吗？”，它会告诉你 iPhone 就在旁边、在附近、较远还是未连接。告诉 Muse 之前，屏幕会先问你。 <!-- phone.nearby -->
+- Muse 主动说话或呼叫你之前，可以先确认 iPhone 是否在附近。如果希望它只在你附近时说话，告诉 Muse 即可。 <!-- phone.nearby, sound.speak, muserooms.call -->
+- 修复了 iPhone 重新启动后，通知可能不再传到 Echo Show 的问题。
+
 ## 0.5.0 - 2026-12-30
 
 - Muse 的声音更大，音乐稍微变小，相同音量下两者更接近。

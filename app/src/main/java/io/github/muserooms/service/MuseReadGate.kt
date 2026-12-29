@@ -15,6 +15,8 @@ enum class MuseReads(internal val key: String, internal val refusal: String) {
     CALLS("muse_reads_calls", "The owner said no to looking in the iPhone's call history this time. Do not ask again unless they ask you to."),
     /** The phone's contacts, as Bluetooth copied them here. */
     CONTACTS("muse_reads_contacts", "The owner said no to looking in the iPhone's contacts this time. Do not ask again unless they ask you to."),
+    /** Whether the phone is near the Echo Show. */
+    NEARBY("muse_reads_nearby", "The owner said no to telling whether the iPhone is nearby this time. Do not ask again unless they ask you to."),
     /** The recording of a phone call taken here. */
     RECORDINGS("muse_reads_recordings", "The owner said no to sending the recording of the call this time. Do not ask again unless they ask you to."),
 }

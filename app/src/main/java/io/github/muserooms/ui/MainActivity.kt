@@ -4034,6 +4034,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             MuseReads.NOTICES -> getString(R.string.dialog_muse_reads_title) to getString(R.string.dialog_muse_reads_lead)
             MuseReads.CALLS -> getString(R.string.dialog_muse_calls_title) to getString(R.string.dialog_muse_calls_lead)
             MuseReads.CONTACTS -> getString(R.string.dialog_muse_contacts_title) to getString(R.string.dialog_muse_contacts_lead, question.detail)
+            MuseReads.NEARBY -> getString(R.string.dialog_muse_nearby_title) to getString(R.string.dialog_muse_nearby_lead)
             MuseReads.RECORDINGS -> getString(R.string.dialog_muse_recording_title) to getString(R.string.dialog_muse_recording_lead, question.detail)
         }
         dialog = ownerQuestion(title, lead,
@@ -4549,6 +4550,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         access(MuseReads.CALLS, R.string.dialog_muse_access_calls)
         // Only an Echo Show set up to take the phone's calls has its contacts.
         if (ContactList(this).allowed) access(MuseReads.CONTACTS, R.string.dialog_muse_access_contacts)
+        access(MuseReads.NEARBY, R.string.dialog_muse_access_nearby)
         if (MuseRoomsRuntime.echoPhone != null) access(MuseReads.RECORDINGS, R.string.dialog_muse_access_recordings)
 
         cl.heading(getString(R.string.dialog_muse_access_heading_kept))

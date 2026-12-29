@@ -200,6 +200,7 @@
     <string name="dialog_muse_access_notices">iPhone notifications</string>
     <string name="dialog_muse_access_calls">Call history</string>
     <string name="dialog_muse_access_contacts">Contacts</string>
+    <string name="dialog_muse_access_nearby">Whether your iPhone is nearby</string>
     <string name="dialog_muse_access_ask">Ask every time</string>
     <string name="dialog_muse_access_always">Always allowed</string>
     <string name="dialog_muse_access_undo">Revoke</string>
@@ -218,6 +219,8 @@
     <string name="dialog_muse_calls_lead">The names, phone numbers and times of your calls will be sent to Muse.</string>
     <string name="dialog_muse_contacts_title">Muse wants to access your contacts</string>
     <string name="dialog_muse_contacts_lead">Names and phone numbers matching “<xliff:g id="name" example="Smith">%1$s</xliff:g>” will be sent to Muse.</string>
+    <string name="dialog_muse_nearby_title">Muse wants to know if your iPhone is nearby</string>
+    <string name="dialog_muse_nearby_lead">How near it is and its Bluetooth signal strength will be sent to Muse.</string>
     <string name="dialog_phone_notices_none_yet">No notifications yet. Apps appear here after they send one.</string>
     <string name="dialog_phone_notices_heading_show">Display</string>
     <string name="dialog_phone_notices_heading_apps">Apps</string>

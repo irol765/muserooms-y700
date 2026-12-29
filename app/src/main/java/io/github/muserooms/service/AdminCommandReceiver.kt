@@ -252,6 +252,17 @@ class AdminCommandReceiver : BroadcastReceiver() {
                         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { CallOut.sample(PreviewSamples.of(context.resources.configuration.locales[0])) }
                         true
                     }
+                    // Logs the strength of the iPhone's signal once a second, --ei seconds N (60).
+                    "signal" -> {
+                        val seconds = intent.getIntExtra("seconds", 60).coerceIn(1, 300)
+                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                            repeat(seconds) {
+                                android.util.Log.i("MuseRoomsSignal", "phone signal " + (MuseRoomsRuntime.phoneSignal()?.let { "$it dBm" } ?: "none"))
+                                kotlinx.coroutines.delay(1_000)
+                            }
+                        }
+                        true
+                    }
                     // --es to NAME or number: as phone.call does, with the question to the owner.
                     "call" -> {
                         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {

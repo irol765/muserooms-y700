@@ -195,6 +195,7 @@
     <string name="dialog_muse_access_notices">iPhone通知</string>
     <string name="dialog_muse_access_calls">発着信履歴</string>
     <string name="dialog_muse_access_contacts">連絡先</string>
+    <string name="dialog_muse_access_nearby">iPhoneが近くにあるか</string>
     <string name="dialog_muse_access_ask">毎回確認</string>
     <string name="dialog_muse_access_always">今後も許可</string>
     <string name="dialog_muse_access_undo">取り消す</string>
@@ -212,6 +213,8 @@
     <string name="dialog_muse_calls_lead">発着信相手の名前、電話番号、日時をMuseに送信します。</string>
     <string name="dialog_muse_contacts_title">Museが連絡先にアクセスしようとしています</string>
     <string name="dialog_muse_contacts_lead">「<xliff:g id="name" example="Smith">%1$s</xliff:g>」に一致する名前と電話番号をMuseに送信します。</string>
+    <string name="dialog_muse_nearby_title">MuseがiPhoneの近さを確認しようとしています</string>
+    <string name="dialog_muse_nearby_lead">おおまかな距離と電波の強さをMuseに送信します。</string>
     <string name="dialog_phone_notices_none_yet">通知はまだありません。通知を受信したアプリがここに表示されます。</string>
     <string name="dialog_phone_notices_heading_show">表示</string>
     <string name="dialog_phone_notices_heading_apps">アプリ別表示</string>

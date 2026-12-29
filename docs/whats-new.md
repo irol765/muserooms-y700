@@ -4,6 +4,12 @@
 
 What changed in MuseRooms, for the people who use it. The same list is under "What's new" in "System" in the settings, and you can ask Muse "What's new?" or "What came with 0.3.0?". Developers find every change in [CHANGELOG.md](../CHANGELOG.md).
 
+## Next version
+
+- Ask Muse "is my iPhone nearby?" and it tells you whether it is right beside, nearby, farther away or not connected. The screen asks you before Muse finds out. <!-- phone.nearby -->
+- Muse can check whether your iPhone is nearby before it speaks or calls out to you. Tell Muse if you want it to talk only when you are near. <!-- phone.nearby, sound.speak, muserooms.call -->
+- Fixed: after the iPhone restarted, its notifications could stop coming to the Echo Show.
+
 ## 0.5.0 - 2026-12-30
 
 - Muse's voice is louder and music a little quieter, so they are closer at the same volume.
