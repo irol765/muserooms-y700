@@ -428,6 +428,7 @@
     <string name="ring_muse">Muse is calling</string>
     <string name="ring_muse_about">Muse is calling · <xliff:g id="subject" example="Dinner">%1$s</xliff:g></string>
     <string name="ring_muse_listening">Waiting for your answer</string>
+    <string name="ring_muse_unclear">You can also say <b>yes</b> or <b>no</b></string>
     <string name="ring_muse_connecting">Connecting…</string>
     <string name="cd_ring_accept">Answer</string>
     <string name="cd_ring_decline">Decline</string>

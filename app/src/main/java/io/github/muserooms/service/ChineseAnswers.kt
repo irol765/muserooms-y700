@@ -12,6 +12,7 @@ internal object ChineseAnswers {
     private val once = setOf("允许", "允許", "允许一次", "允許一次", "仅此一次", "僅此一次", "只允许一次", "只允許一次", "同意")
     private val always = setOf("始终允许", "始終允許", "一律允许", "一律允許", "总是允许", "總是允許", "永远允许", "永遠允許",
         "以后都允许", "以後都允許", "以后都可以", "以後都可以", "一直允许", "一直允許")
+    private val notNow = listOf("等一下", "等等", "稍等", "很忙", "在忙", "晚点", "晚點", "待会", "待會", "没空", "沒空", "回头再说", "回頭再說")
     /** A yes to Muse calling, with what one says next: 好的，怎么了. */
     private val goOn = setOf("怎么了", "怎麼了", "什么事", "什麼事", "说吧", "說吧", "请说", "請說", "你说", "你說")
 
@@ -28,6 +29,9 @@ internal object ChineseAnswers {
         in no -> OwnerAsk.Answer.DENY
         else -> null
     }
+
+    /** A no to Muse calling, or not now. */
+    fun clearNo(said: String): Boolean = said in no || notNow.any { it in said }
 
     fun clearYes(said: String): Boolean =
         said in yes || said in goOn || goOn.any { said.endsWith(it) && said.removeSuffix(it) in yes }

@@ -421,6 +421,7 @@
     <string name="ring_muse">Museから電話</string>
     <string name="ring_muse_about">Museから電話・<xliff:g id="subject" example="Dinner">%1$s</xliff:g></string>
     <string name="ring_muse_listening">返答を待っています</string>
+    <string name="ring_muse_unclear">音声でも <b>はい</b> か <b>いいえ</b> で答えられます</string>
     <string name="ring_muse_connecting">接続しています</string>
     <string name="cd_ring_accept">応答</string>
     <string name="cd_ring_decline">拒否</string>

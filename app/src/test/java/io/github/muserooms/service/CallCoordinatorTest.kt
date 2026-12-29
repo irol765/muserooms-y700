@@ -51,4 +51,17 @@ class CallCoordinatorTest {
         assertFalse(target.usableBy("b", "one", 10L))
         assertFalse(target.usableBy("a", "one", 10L + 25 * 60_000L))
     }
+
+    @Test fun anUnclearAnswerToMusesCallIsPassedOnAsNeither() {
+        val answers = mutableListOf<Boolean?>()
+        val state = MutableStateFlow(MuseRoomsUiState(callPhase = CallPhase.LISTENING, museCalling = true))
+        val call = CallCoordinator(state, { true }, CallSilenceTimer {}, onMuseAnswer = { answers += it }) {}
+        listOf("もういいよ", "だめ").forEachIndexed { i, said -> call.onVoice(VoiceCallEvent.UserTranscript("$i", said)) }
+        assertEquals(listOf(null, false), answers)
+        // Not talk: nothing of it goes into the conversation.
+        assertEquals("", state.value.transcriptText)
+        call.onVoice(VoiceCallEvent.UserTranscript("2", "いいよ、どうした？"))
+        assertEquals(true, answers.last())
+        assertEquals("${USER_LINE}いいよ、どうした？", state.value.transcriptText.trim())
+    }
 }

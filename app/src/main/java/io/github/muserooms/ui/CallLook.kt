@@ -10,7 +10,8 @@ internal enum class CallAction { CALL, CANCEL, ANSWER, DECLINE, MUTE, RECORD, MU
 internal data class CallLook(
     val icon: Icon,
     val name: String,
-    val sub: String,
+    /** May have bold words. */
+    val sub: CharSequence,
     val buttons: List<Button> = emptyList(),
     /** The card can be put away while it rings on elsewhere. */
     val closes: Boolean = false,
@@ -18,6 +19,8 @@ internal data class CallLook(
     val number: String = "",
     /** Small, in the top corners: what is seldom needed. */
     val corners: Corners = Corners(),
+    /** [sub] is a hint, in smaller letters. */
+    val hint: Boolean = false,
 ) {
     enum class Icon { RINGING, TALKING, ENDED, MUSE }
     enum class Tone { GREEN, RED, PLAIN, LIT, RECORDING }
@@ -41,8 +44,8 @@ internal data class CallLook(
             Button(CallAction.RECORD, if (on) R.drawable.ic_record_on else R.drawable.ic_record, if (on) R.string.call_record_on else R.string.call_record, if (on) Tone.RECORDING else Tone.PLAIN)
 
         /** Muse calling the owner. Once answered the buttons go while the conversation connects. */
-        fun muse(name: String, sub: String, answered: Boolean) =
-            CallLook(Icon.MUSE, name, sub, if (answered) emptyList() else listOf(DECLINE, ANSWER))
+        fun muse(name: String, sub: CharSequence, answered: Boolean, hint: Boolean = false) =
+            CallLook(Icon.MUSE, name, sub, if (answered) emptyList() else listOf(DECLINE, ANSWER), hint = hint)
 
         /** Whether to call [name] at [number], as the phone would show it; [placing]: the owner said yes, and the phone begins. */
         fun callOut(name: String, number: String, placing: Boolean, text: (id: Int) -> String) = CallLook(

@@ -2456,6 +2456,9 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         }
     }
 
+    /** With its bold words. Read once: each reading makes a new text, which would look like a change. */
+    private val museUnclearText by lazy { getText(R.string.ring_muse_unclear) }
+
     /** What the call card shows now, or null. The iPhone comes first, then a call to make, then Muse. */
     private fun callLook(st: MuseRoomsUiState): CallLook? {
         st.callFace?.let { face ->
@@ -2469,10 +2472,11 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         val topic = st.museCallTopic
         // After the message the microphone is open for the answer: the card says so.
         val sub = if (connecting) getString(R.string.ring_muse_connecting)
+            else if (st.museUnclear) museUnclearText
             else if (st.callPhase == CallPhase.LISTENING) getString(R.string.ring_muse_listening)
             else if (topic.isNullOrEmpty()) getString(R.string.ring_muse) else getString(R.string.ring_muse_about, topic)
         // The avatar's own name, as the caller.
-        return CallLook.muse(st.museName.ifBlank { getString(R.string.ring_muse_name) }, sub, answered = connecting)
+        return CallLook.muse(st.museName.ifBlank { getString(R.string.ring_muse_name) }, sub, answered = connecting, hint = !connecting && st.museUnclear)
     }
 
     /** A call begins: what lies over its card goes, or nobody could see who calls, answer or hang up. */
@@ -5181,12 +5185,14 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         }
 
         val sig = when {
+            // Until the microphone listens again.
+            st.museCalling && st.museUnclear && st.callPhase != CallPhase.LISTENING -> PerimeterFrameView.SignalMode.UNCLEAR
             st.callPhase == CallPhase.CONNECTING || st.callPhase == CallPhase.WAKING_VM ->
                 PerimeterFrameView.SignalMode.CONNECTING
             st.callPhase == CallPhase.LISTENING -> PerimeterFrameView.SignalMode.LISTENING
             st.callPhase == CallPhase.THINKING -> PerimeterFrameView.SignalMode.THINKING
             st.callPhase == CallPhase.SPEAKING -> PerimeterFrameView.SignalMode.SPEAKING
-            // Errors are red; amber is kept for the hang-up countdown, so the two never read alike.
+            // Errors are red; amber is kept for the hang-up countdown and yellow for an unclear answer, so they never read alike.
             // Only for a short time when the error appears; the message stays on screen.
             errorFrameOn(st) -> PerimeterFrameView.SignalMode.ERROR
             else -> PerimeterFrameView.SignalMode.OFF

@@ -103,6 +103,8 @@ data class MuseRoomsUiState(
      * first while Muse's recorded message plays, then over a call that waits for "いいよ" or "だめ".
      */
     val museCalling: Boolean = false,
+    /** The answer to Muse's call did not say yes or no: the frame turns yellow, and the card asks for one of them. */
+    val museUnclear: Boolean = false,
     /** The owner said yes to Muse's call: its card stays on while the conversation connects. */
     val museConnecting: Boolean = false,
     /** This conversation answers Muse's call: it opens straight away, on the right. */

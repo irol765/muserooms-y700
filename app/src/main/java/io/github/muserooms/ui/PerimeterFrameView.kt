@@ -15,6 +15,9 @@ import kotlin.math.sin
 /** The hang-up countdown's amber: deeper than the listening glow so it reads as a warning. */
 private const val COUNTDOWN_RGB = 0xFFA51A
 
+/** An answer that says neither yes nor no: a clear yellow, apart from the amber of the countdown and the red of an error. */
+private const val UNCLEAR_RGB = 0xFFDD00
+
 /**
  * The call signal around the screen: a soft glow that is brightest at the outer edge and
  * fades towards the inside. It fades in and out, and crossfades between signal colours.
@@ -27,6 +30,8 @@ class PerimeterFrameView(context: android.content.Context) : View(context) {
         THINKING,
         SPEAKING,
         ERROR,
+        /** The owner's answer said neither yes nor no. */
+        UNCLEAR,
     }
 
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -133,6 +138,7 @@ class PerimeterFrameView(context: android.content.Context) : View(context) {
         SignalMode.THINKING -> 0xFFA78BFA.toInt()
         SignalMode.SPEAKING -> 0xFF34D399.toInt()
         SignalMode.ERROR -> 0xFFEF4444.toInt()
+        SignalMode.UNCLEAR -> UNCLEAR_RGB or (0xFF shl 24)
     }
 
     private fun currentLevel(now: Long): Float {

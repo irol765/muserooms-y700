@@ -52,7 +52,8 @@ When Muse has something it wants to talk over, for example a video it was making
 
 - When the message ends, the microphone opens for 15 seconds, and the card says it is listening for your answer.
 - Say "sure", "yes" or "OK": the conversation goes on from there and Muse gets to its point. Muse writes its call-out first in the chat chosen on the Echo Show, so the chat reads call-out, your answer, then the conversation.
-- You can say more after it ("sure, what is it?"). "No", "later", a yes that puts it off ("yes, wait a moment"), anything else, or 15 seconds of silence ends the call.
+- You can say more after it ("sure, what is it?"). "No", "later", a yes that puts it off ("yes, wait a moment"), or 15 seconds of silence ends the call.
+- When your answer could be either, or is about something else, the Echo Show does not guess: the edge of the screen glows yellow, the card says "You can also say **yes** or **no**", and the microphone opens again. After the third unclear answer the call ends, and Muse is told that it was not clear.
 - Press the green button to start talking at once, with no answer needed. Press the red button to decline.
 
 The right side of the screen stays open from the ring to the end of the conversation, and closes when it ends. Nothing from the room reaches Muse while the message plays.
