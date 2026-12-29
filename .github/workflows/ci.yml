@@ -25,4 +25,42 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
       - name: Test, lint and build the debug APK
-        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+        run: ./gradlew --no-daemon testDebugUnitTest createDebugUnitTestCoverageReport lintDebug assembleDebug
+      - name: Keep the reports for Codecov
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            app/build/reports/coverage/test/debug/report.xml
+            app/build/test-results/testDebugUnitTest/*.xml
+          retention-days: 1
+
+  # A job of its own: only this one may ask GitHub for an identity token (OIDC), and it runs no code of the app.
+  codecov:
+    name: Send coverage and test results to Codecov
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-reports
+          path: app/build
+      - name: Coverage
+        uses: codecov/codecov-action@v7
+        with:
+          use_oidc: true
+          disable_search: true
+          files: app/build/reports/coverage/test/debug/report.xml
+      # Also after a failed test: that is when they are wanted.
+      - name: Test results
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@v7
+        with:
+          use_oidc: true
+          report_type: test_results

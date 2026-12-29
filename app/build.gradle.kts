@@ -75,6 +75,8 @@ android {
         debug {
             // en-XA (longer, accented text) and ar-XB (right to left), to find texts that do not fit.
             isPseudoLocalesEnabled = true
+            // For createDebugUnitTestCoverageReport, which CI sends to Codecov.
+            enableUnitTestCoverage = true
         }
         release {
             if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
