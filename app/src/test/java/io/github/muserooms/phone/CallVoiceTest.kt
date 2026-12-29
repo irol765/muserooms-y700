@@ -77,9 +77,34 @@ class CallVoiceTest {
         soon("the block is read") { mic.room.isEmpty() }
         voice.stop()
         assertEquals(0, pipe.sent.size)
+        voice.callEnded()
         voice.start()
         assertFalse(voice.muted)
         voice.stop()
+    }
+
+    @Test
+    fun whatTheOwnerChoseStaysWhileTheSoundIsOnThePhone() {
+        val call = CallVoice({ pipe }, { speaker }, { mic }, recordsAll = { true })
+        call.start()
+        assertTrue(call.recording)
+        call.recording = false
+        call.muted = true
+        call.stop()  // "Use iPhone"
+        call.start()  // and back
+        assertFalse(call.recording)
+        assertTrue(call.muted)
+        call.recording = true  // the button: the owner may go on recording at any time
+        assertTrue(call.recording)
+        call.stop()
+        call.start()
+        assertTrue(call.recording)
+        call.stop()
+        call.callEnded()
+        call.start()
+        assertTrue("the next call is recorded again", call.recording)
+        assertFalse(call.muted)
+        call.stop()
     }
 
     @Test
