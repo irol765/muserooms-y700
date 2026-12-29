@@ -250,7 +250,7 @@ object MuseRoomsRuntime {
                     askedAgain++
                     answeringGen = 0L
                     until = 0L
-                    reopenUntil = SystemClock.elapsedRealtime() + MUSE_REOPEN_MS
+                    reopenUntil = SystemClock.elapsedRealtime() + CLOSED_BY_MS
                     continue
                 }
                 if (!isCallGenActive(answeringGen)) { museAnswer = "no_answer"; break }
@@ -324,8 +324,11 @@ object MuseRoomsRuntime {
         stopVoice()
         scope.launch {
             try {
-                repeat(20) {
+                val until = SystemClock.elapsedRealtime() + CLOSED_BY_MS
+                while (SystemClock.elapsedRealtime() < until) {
                     if (startVoiceCall(greeting = true)) return@launch
+                    // The owner began a conversation of their own meanwhile.
+                    if (isCallActive) return@launch
                     delay(150L)
                 }
                 Log.i(TAG, "Muse's call: the conversation could not open")
@@ -361,7 +364,6 @@ object MuseRoomsRuntime {
     private const val MUSE_ANSWER_WAIT_MS = 15_000L
     /** How often an unclear answer is asked for again: the room's own talk must not keep the microphone open. */
     private const val MUSE_ASK_AGAIN = 2
-    private const val MUSE_REOPEN_MS = 6_000L
 
 
     /** Muse's recorded voice ended or was stopped: Muse stops talking, and the music comes back up unless a call holds it down. */
@@ -466,6 +468,8 @@ object MuseRoomsRuntime {
     )
     private const val POST_HANGUP_GUARD_MS = 1_000L
     private const val CLOSING_HOLD_MS = 8_000L
+    /** By now the last call holds back no other, however slowly it closes. */
+    private const val CLOSED_BY_MS = CLOSING_HOLD_MS + POST_HANGUP_GUARD_MS
     private const val WAKE_CHIME_MUTE_MS = 340L
     private const val READY_CHIME_MUTE_MS = 190L
     /** As the screen's wait before the conversation card opens after the wake word. */
