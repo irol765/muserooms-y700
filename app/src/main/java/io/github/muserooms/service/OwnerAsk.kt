@@ -43,9 +43,9 @@ object OwnerAsk {
         if (t.isEmpty() || t.length > 24) return null
         ChineseAnswers.permission(t)?.let { return it }
         if (t == "no" || t.startsWith("no,") || DENY_WORDS.any { it in t }) return Answer.DENY
-        if (ALWAYS_WORDS.any { it in t }) return Answer.ALWAYS
-        if (ONCE_WORDS.any { it in t }) return Answer.ONCE
-        return null
+        // Nothing but the answer: "これから出かけるね", or the request itself ("通知読んで") coming late, is no yes.
+        if (!ONLY_AN_ANSWER.matches(t) || ONCE_WORDS.none { it in t }) return null
+        return if (ALWAYS_WORDS.any { it in t }) Answer.ALWAYS else Answer.ONCE
     }
 
     /**
@@ -84,6 +84,10 @@ object OwnerAsk {
     private val DENY_WORDS = listOf("拒否", "だめ", "ダメ", "駄目", "いいえ", "ううん", "いや", "嫌", "やめ", "しない",
         "読まないで", "見ないで", "断", "deny", "don't", "ノー", "のー", "結構")
     private val ALWAYS_WORDS = listOf("今後", "いつも", "常に", "ずっと", "次から", "これから", "always")
-    private val ONCE_WORDS = listOf("許可", "いいよ", "いいですよ", "オッケー", "ok", "はい", "どうぞ",
-        "読んで", "お願い", "うん", "yes", "allow")
+    private val ONCE_WORDS = listOf("許可", "いいよ", "いいですよ", "オッケー", "okay", "ok", "はい", "どうぞ",
+        "読んで", "お願い", "うん", "ええ", "yes", "yeah", "sure", "allow")
+    /** What may stand around an answer without making it something else. */
+    private val AROUND_AN_ANSWER = listOf("ヘイミューズ", "heymuse", "あ", "じゃあ", "まあ", "もちろん", "今回", "一度", "のみ", "だけ", "は", "も", "で", "なら",
+        "ね", "よ", "です", "します", "する", "して", "ください", "once", "it", "please", "thistime", "fromnowon")
+    private val ONLY_AN_ANSWER = Regex((ALWAYS_WORDS + ONCE_WORDS + AROUND_AN_ANSWER).joinToString("|", "(?:", ")+", transform = Regex::escape))
 }

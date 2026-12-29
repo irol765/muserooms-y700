@@ -11,6 +11,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - The Echo Show records the light around it, its screen's brightness and whether you are near every 10 minutes, and keeps 24 hours. Muse can get the record, or the values of the moment, once you allow it on the screen. "Record light and nearness" in the settings turns it off. <!-- light.now, light.log, phone.nearby_log -->
 - Fixed: the avatar's video for music went on for some seconds after you asked to stop the music.
 - Fixed: the iPhone's notifications could stop coming to the Echo Show, for example after an update of the app or a restart of the iPhone.
+- Fixed: while the screen asked whether Muse may see something, other talk could be taken for a yes. Only the answer itself counts now, such as "Allow once" or "Always allow".
 
 ## 0.5.0 - 2026-12-30
 
