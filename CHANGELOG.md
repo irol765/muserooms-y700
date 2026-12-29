@@ -77,6 +77,8 @@ All notable changes to this fork are recorded here. The format follows
 - Hanging up ends only the call the owner is in (`HandsFree.hangUp`). The iPhone was asked once for every call there was, so one on hold, or another still ringing, went too.
 - Words that arrive within 2 s of a question coming up do not answer it (`AnswerTiming`). The text of an earlier "うん" could arrive when the question to make a phone call, or to let Muse read
   something, was already on the screen, and was taken for a yes.
+- The warning that the wake word is paused, as the end of a conversation could not be confirmed, stays for as long as it is. Connecting again, which the app does by itself to send the end, and
+  another conversation took it away early.
 
 ## [0.5.0] - 2026-12-30
 

@@ -1423,10 +1423,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
     fun reconnectNow() {
         // A call end still waiting for its acknowledgement keeps its warning: it says why the
         // wake word is paused, and reconnecting does not settle it.
-        _state.update {
-            if (pendingEndCalls.paused && it.errorMessage == endWarningText) it
-            else it.copy(errorSeverity = ErrorSeverity.NONE, errorMessage = "")
-        }
+        _state.update { it.withoutError() }
         reconnectLink()
     }
 
@@ -2217,7 +2214,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 liveVideoActive = false,
                 videoTransport = "",
                 postHangupGuardUntilElapsedMs = guardUntil,
-            )
+                // The conversation took the place of the warning; the wake word is still paused.
+            ).let { s -> if (s.errorMessage.isEmpty()) s.withoutError() else s }
         }
     }
 
@@ -2230,6 +2228,11 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
 
     private fun MuseRoomsUiState.showsEndWarning() =
         errorMessage.isNotEmpty() && errorMessage == endWarningText
+
+    /** No error, or the warning that the wake word is paused, for as long as it is. */
+    private fun MuseRoomsUiState.withoutError() =
+        if (pendingEndCalls.paused && endWarningText.isNotEmpty()) copy(errorSeverity = ErrorSeverity.NETWORK_WARNING, errorMessage = endWarningText)
+        else copy(errorSeverity = ErrorSeverity.NONE, errorMessage = "")
 
     private fun MuseRoomsUiState.clearEndWarning() =
         if (showsEndWarning()) copy(errorSeverity = ErrorSeverity.NONE, errorMessage = "") else this
@@ -2531,9 +2534,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     },
                     pinnedNotice = if (sameOwner) prev.pinnedNotice else savedPinned(ownerKey),
                     transcriptText = if (sameOwner) prev.transcriptText else "",
-                    errorSeverity = ErrorSeverity.NONE,
-                    errorMessage = "",
-                )
+                ).withoutError()
             }
         }
         if (pendingEndCalls.hasPending(ownerKey)) {
