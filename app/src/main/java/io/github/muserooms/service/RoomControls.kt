@@ -1,7 +1,6 @@
 package io.github.muserooms.service
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import io.github.muserooms.screen.ScreenGeometry
 import java.io.File
@@ -381,11 +380,8 @@ object RoomControls {
                 val info = when (kind) {
                     SceneKind.VIDEO -> checkVideo(tmp)
                     SceneKind.IMAGE -> {
-                        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                        BitmapFactory.decodeFile(tmp.absolutePath, o)
-                        if (o.outWidth <= 0 || o.outHeight <= 0) { tmp.delete(); throw CommandFailure("not_image", "Could not decode the picture") }
-                        try { checkWide(o.outWidth, o.outHeight) } catch (e: CommandFailure) { tmp.delete(); throw e }
-                        JSONObject().put("width", o.outWidth).put("height", o.outHeight)
+                        val (w, h) = try { Pictures.check(tmp).also { checkWide(it.first, it.second) } } catch (e: CommandFailure) { tmp.delete(); throw e }
+                        JSONObject().put("width", w).put("height", h)
                     }
                 }
                 d.listFiles()?.filter { it.name.startsWith(prefix) }?.forEach { it.delete() }

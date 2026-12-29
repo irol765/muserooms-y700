@@ -18,6 +18,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed: an update of the app could start during a phone call and cut it off. It now waits for the call to end.
 - When Muse calls and your answer could be a yes or a no, the Echo Show no longer decides for you. The edge of the screen glows yellow and it asks again. <!-- muserooms.call -->
 - When Muse calls, the card shows its avatar. <!-- muserooms.call -->
+- Fixed: a very large picture as the room or a widget could make the app stop again and again.
 
 ## 0.5.0 - 2026-12-30
 

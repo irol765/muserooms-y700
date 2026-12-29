@@ -43,6 +43,8 @@ All notable changes to this fork are recorded here. The format follows
   returns `unclear` when it stays so.
 - The words to say or press in a dialog are bold, without quotation marks.
 - Muse's call card shows the avatar's still, whole, in place of the Muse mark. Without a still the mark stays.
+- Pictures are loaded no finer than the screen can use, and those over 40 megapixels are refused as `too_large` (`Pictures`). Only the file's size was
+  limited, so a small file with many pixels stopped the app ("trying to draw too large bitmap"), as a room again at every start.
 
 ## [0.5.0] - 2026-12-30
 

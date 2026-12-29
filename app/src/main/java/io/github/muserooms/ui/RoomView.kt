@@ -2,7 +2,6 @@ package io.github.muserooms.ui
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Outline
@@ -17,6 +16,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import io.github.muserooms.R
 import io.github.muserooms.screen.ScreenGeometry
+import io.github.muserooms.service.Pictures
 import java.io.File
 
 /**
@@ -408,7 +408,7 @@ class RoomView @JvmOverloads constructor(
             // Decode off the UI thread (a 1440x480 picture takes tens of ms here); the frozen
             // last frame stays up until the picture is ready.
             if (!decoder.isShutdown) decoder.execute {
-                val bitmap = try { BitmapFactory.decodeFile(file.absolutePath) } catch (_: Exception) { null }
+                val bitmap = Pictures.load(file)
                 post {
                     if (scene != file || sceneStamp != stamp) return@post
                     picture.setImageBitmap(bitmap)
