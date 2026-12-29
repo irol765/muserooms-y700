@@ -31,9 +31,13 @@ internal class CallRecorder(
 
     init {
         thread(name = "call-tape") {
-            try { write() } catch (e: Exception) {
+            val started = System.currentTimeMillis()
+            recordings.began(started)
+            try { write(started) } catch (e: Exception) {
                 log("the call is not recorded: ${e.message}")
                 broken = true
+            } finally {
+                recordings.ended(started)
             }
             if (!closed) { broken = true; onLost() }
         }
@@ -43,8 +47,7 @@ internal class CallRecorder(
     override fun room(samples: ShortArray) { if (!closed) blocks.offer(mix.room(samples)) }
     override fun close() { closed = true }
 
-    private fun write() {
-        val started = System.currentTimeMillis()
+    private fun write(started: Long) {
         var part = 0
         while (part < MOST_PARTS && !(closed && blocks.isEmpty())) {
             val memory = Os.memfd_create("call", 0)

@@ -60,6 +60,7 @@ All notable changes to this fork are recorded here. The format follows
   them as earlier ones afterwards, and all of those were skipped. A call no longer looks over during the move.
 - The app goes on when the renderer of its web pages goes away, as Android does when memory runs out. A widget loads again after a moment (longer each time
   in a row, `PageCrashes`), the browser opens its page once more. Android stopped the whole app before.
+- Unpairing during a recorded phone call stops the tape there and keeps the call up to that moment, whole. The tape went on, and the parts already saved were deleted.
 
 ## [0.5.0] - 2026-12-30
 

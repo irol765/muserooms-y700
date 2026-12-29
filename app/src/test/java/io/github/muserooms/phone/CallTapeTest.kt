@@ -72,4 +72,22 @@ class CallTapeTest {
         assertArrayEquals(byteArrayOf(-1, -2, -3), dir.listFiles()!!.single().readBytes())
         assertArrayEquals(byteArrayOf(1, 2, 3), kept.read(kept.list().single().parts.single()))
     }
+
+    @Test
+    fun `deleting everything keeps the call that is being recorded`() {
+        val now = 1_000_000_000_000L
+        val kept = CallRecordings(folder.newFolder("calls"), sealer) { now }
+        val before = now - 600_000
+        val current = now - 500_000
+        kept.save(before, 0, 60, byteArrayOf(1))
+        kept.began(current)
+        kept.save(current, 0, 480, byteArrayOf(1))
+        kept.clear()
+        // The rest of it is saved when the call ends.
+        kept.save(current, 1, 20, byteArrayOf(1))
+        kept.ended(current)
+        assertEquals(listOf(current to 500), kept.list().map { it.startedAt to it.seconds })
+        kept.clear()
+        assertEquals(0, kept.list().size)
+    }
 }
