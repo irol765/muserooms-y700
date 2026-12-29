@@ -104,22 +104,23 @@ internal class CallCard(
         if (sub.text.toString() != text.toString()) sub.fit(text, if (now.hint && !peeking) HINT_SIZE else SUB_SIZE)
     }
 
-    /** Muse's mark, or the person: the photo, else the initials, else a figure. */
+    /** Muse as its avatar, whole, else its mark; or the person: the photo, else the initials, else a figure. */
     private fun showIcon(look: CallLook) {
         val muse = look.icon == CallLook.Icon.MUSE
         (pulses + icon).forEach { v ->
             (v.background as GradientDrawable).apply { if (muse) setColor(BLUE) else colors = intArrayOf(PERSON_TOP, PERSON_BOTTOM) }
         }
         val face = photo
+        val mark = muse && face == null
         val initials = Initials.of(look.name)
         when {
-            muse -> icon.setImageBitmap(museMark)
+            mark -> icon.setImageBitmap(museMark)
             face != null -> icon.setImageBitmap(face)
             initials.isNotEmpty() -> icon.setImageBitmap(letters(initials))
             else -> icon.setImageResource(R.drawable.ic_person)
         }
-        icon.scaleType = if (muse) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
-        val inset = if (muse) ICON / 4 else 0
+        icon.scaleType = if (mark) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+        val inset = if (mark) ICON / 4 else 0
         icon.setPadding(inset, inset, inset, inset)
         pulse(isShown && look.icon.rings)
     }

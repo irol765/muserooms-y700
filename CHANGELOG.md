@@ -42,6 +42,7 @@ All notable changes to this fork are recorded here. The format follows
   "Tokyo"). Now the yes has to begin the answer, and words that say neither turn the frame yellow and are asked for again, up to twice. `muserooms.call`
   returns `unclear` when it stays so.
 - The words to say or press in a dialog are bold, without quotation marks.
+- Muse's call card shows the avatar's still, whole, in place of the Muse mark. Without a still the mark stays.
 
 ## [0.5.0] - 2026-12-30
 
