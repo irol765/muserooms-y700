@@ -38,11 +38,13 @@ class BrowserControlsTest {
     @Test fun readTakesTheAskedPart() {
         val js = BrowserControls.readScript(100, 500)
         assertTrue(js.contains("text.slice(100,100+500)"))
-        assertTrue(js.contains("type!=='password'"))
+        assertTrue("never what is in a password field, not as its label either", js.contains("(secret(e)?'':e.value)") && js.contains("if(secret(e)){it.type='password';}else it.value="))
     }
 
     @Test fun museTakesTheBrowserWhenItActs() {
+        BrowserControls.takeOver()
         BrowserControls.reset()
+        assertTrue("on when it opens", BrowserControls.allowed.value)
         assertEquals(BrowserControls.Control.PERSON, BrowserControls.control.value)
         BrowserControls.museActs(now = 1_000L)
         assertEquals(BrowserControls.Control.MUSE, BrowserControls.control.value)
@@ -60,11 +62,29 @@ class BrowserControlsTest {
         assertEquals(BrowserControls.Control.PERSON, BrowserControls.control.value)
         val refused = runCatching { BrowserControls.museActs(now = 2L) }.exceptionOrNull() as? CommandFailure
         assertEquals("person_in_control", refused?.code)
-        BrowserControls.handToMuse(now = 3L)
-        assertEquals(BrowserControls.Control.MUSE, BrowserControls.control.value)
+        // Another page is refused too, or Muse could get past the switch with it.
+        assertTrue(runCatching { BrowserControls.checkAllowed() }.isFailure)
+        BrowserControls.handToMuse()
+        assertEquals("the page is the person's until Muse acts", BrowserControls.Control.PERSON, BrowserControls.control.value)
         BrowserControls.museActs(now = 4L)
+        assertEquals(BrowserControls.Control.MUSE, BrowserControls.control.value)
+    }
+
+    private fun reading(during: () -> Unit) = runCatching {
+        BrowserControls.bridge = object : BrowserControls.Bridge {
+            override suspend fun eval(script: String): String { during(); return "\"{\\\"text\\\":\\\"secret\\\"}\"" }
+            override suspend fun back() = false
+            override suspend fun settle(maxMs: Long) = Unit
+        }
+        try { kotlinx.coroutines.runBlocking { BrowserControls.perform("read", org.json.JSONObject()) } } finally { BrowserControls.bridge = null }
+    }
+
+    @Test fun switchedOffMuseSeesNothing() {
         BrowserControls.reset()
-        assertFalse(BrowserControls.personHolds)
+        assertEquals("secret", reading {}.getOrThrow().getString("text"))
+        // Off while the page answers, and off from the start.
+        repeat(2) { assertEquals("person_in_control", (reading { BrowserControls.takeOver() }.exceptionOrNull() as? CommandFailure)?.code) }
+        BrowserControls.reset()
     }
 
     @Test fun badArgumentsAreTheCallersMistake() {

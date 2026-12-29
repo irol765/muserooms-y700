@@ -84,6 +84,9 @@ All notable changes to this fork are recorded here. The format follows
   open for 10 seconds.
 - With two phones connected, calls are those of the set phone (`HandsFree.theirs`): it is the one that rings, is called from, and whose contacts are used. It was whichever connected first. Without a
   set phone it still is.
+- "Let Muse do it" in the browser is a switch that shows whether Muse may work the page, and is on when the browser opens. It looked off then, and after 45 idle seconds, though Muse could act. While it
+  is off Muse can neither read the page nor open another one, which turned it on again.
+- `browser.read` never gives what is in a password field. A field without an `aria-label` was labelled with its value. Fields for passwords shown as plain text, by their name or `autocomplete`, count too.
 
 ## [0.5.0] - 2026-12-30
 

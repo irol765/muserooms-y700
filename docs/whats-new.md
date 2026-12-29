@@ -42,6 +42,8 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - "Answer" on Muse's call opens the conversation even when the connection is slow.
 - A conversation no longer ends by itself when you ask for something like "turn it down" soon after your first words.
 - With two phones connected, the Echo Show makes and takes calls with the phone you set, not the one that connected first.
+- "Let Muse do it" in the browser is now on when the browser opens. While you have it off, Muse cannot see the page, use it or open another one.
+- A password typed in the browser could reach Muse when it read the page. Fixed.
 
 ## 0.5.0 - 2026-12-30
 

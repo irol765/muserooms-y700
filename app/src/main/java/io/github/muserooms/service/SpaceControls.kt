@@ -75,6 +75,7 @@ object SpaceControls {
             ),
         ) { params ->
             guard()
+            if (_open.value != null) BrowserControls.checkAllowed()
             val url = resolve(params.optString("url", ""))
             show(url)
             JSONObject().put("opened", url)

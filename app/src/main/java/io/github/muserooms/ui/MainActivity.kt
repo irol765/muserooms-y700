@@ -1026,6 +1026,9 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             }
         }
         uiScope.launch {
+            io.github.muserooms.service.BrowserControls.allowed.collect { musePanel.showControl(it) }
+        }
+        uiScope.launch {
             io.github.muserooms.service.BrowserControls.control.collect {
                 musePanel.setMuseWorking(it == io.github.muserooms.service.BrowserControls.Control.MUSE)
             }

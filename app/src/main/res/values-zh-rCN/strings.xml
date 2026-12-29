@@ -71,7 +71,6 @@
     <string name="browser_address_hint">搜索或输入网址</string>
     <string name="cd_back">返回</string>
     <string name="browser_hand_to_muse">交给 Muse</string>
-    <string name="browser_take_over">由我操作</string>
     <string name="browser_muse_working">Muse 正在操作 · <xliff:g id="site" example="example.com">%1$s</xliff:g></string>
     <string name="cd_close">关闭</string>
     <string name="cd_mic_off">麦克风已关闭</string>

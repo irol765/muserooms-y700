@@ -55,7 +55,7 @@ class MuseWebPanel(
         }
     }
     private val progress = View(context)
-    /** Take over / let Muse do it, between the address and close. */
+    /** The switch "let Muse do it", between the address and close. */
     private val control = TextView(context)
     /** Over the page while Muse works it: a blue frame that takes the touches. */
     private val museFrame = View(context)
@@ -159,7 +159,7 @@ class MuseWebPanel(
             gravity = Gravity.CENTER
             maxLines = 1
             setOnClickListener {
-                if (museWorking) BrowserControls.takeOver() else BrowserControls.handToMuse()
+                if (BrowserControls.allowed.value) BrowserControls.takeOver() else BrowserControls.handToMuse()
             }
         }
         addView(control, LayoutParams(controlW, size).apply { leftMargin = controlLeft; topMargin = top })
@@ -170,7 +170,7 @@ class MuseWebPanel(
             }
             isClickable = true
             visibility = View.GONE
-            // A touch on the page while Muse works points at the take-over button.
+            // A touch on the page while Muse works points at the switch.
             setOnClickListener {
                 control.animate().cancel()
                 control.scaleX = 1.12f; control.scaleY = 1.12f
@@ -210,19 +210,16 @@ class MuseWebPanel(
             removeCallbacks(idleCheck)
         }
         address.isClickable = !muse
-        showControl()
         showLabel()
     }
 
-    private fun showControl() {
+    /** The switch as it stands: blue while on. */
+    fun showControl(on: Boolean = BrowserControls.allowed.value) {
         val r = geo.pxF(20f)
-        if (museWorking) {
-            control.setText(R.string.browser_take_over)
-            control.background = GradientDrawable().apply { cornerRadius = r; setColor(MUSE_BLUE) }
-        } else {
-            control.setText(R.string.browser_hand_to_muse)
-            control.background = outline(r)
-        }
+        control.setText(R.string.browser_hand_to_muse)
+        control.setTextColor(if (on) Color.WHITE else 0xB3FFFFFF.toInt())
+        control.background = if (on) GradientDrawable().apply { cornerRadius = r; setColor(MUSE_BLUE) } else outline(r)
+        control.isSelected = on
     }
 
     private fun endTyping() {
@@ -249,8 +246,8 @@ class MuseWebPanel(
     val isOpen: Boolean get() = shown
 
     fun open(url: String) {
+        if (!shown) BrowserControls.reset()
         shown = true
-        BrowserControls.reset()
         removeCallbacks(teardown)
         exitFullScreen()
         endTyping()
