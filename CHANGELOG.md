@@ -36,6 +36,8 @@ All notable changes to this fork are recorded here. The format follows
   every call on, one the owner had stopped began again.
 - A phone call takes away what lies over its card: the browser, the settings, the PIN pad and the dialogs (`MainActivity.uncoverCall`). The card was
   under them, so nobody could see who called or answer.
+- An update waits for a phone call, Muse's own call or words, and a voice being recorded, not only for a conversation with Muse
+  (`UpdateMoment`): installing restarts the app, and it cut the call off.
 
 ## [0.5.0] - 2026-12-30
 

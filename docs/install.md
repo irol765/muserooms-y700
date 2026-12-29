@@ -54,7 +54,7 @@ In the settings, "Update" under "System" shows the current version and its date,
 
 After an update, the app tells Muse once in the Echo Show's own chat (the one notices use) that MuseRooms was updated, and asks it to read the room's guides again. Muse then answers about the room's features from the new version. The message holds only the version numbers.
 
-When "Automatic updates" is "Daily", the app installs a new version by itself at the set time (3:00 at first). It is "Daily" at first. Set it to "Off" to get only the notice.
+When "Automatic updates" is "Daily", the app installs a new version by itself at the set time (3:00 at first). It is "Daily" at first. Set it to "Off" to get only the notice. It waits while you are on a phone call or talking with Muse, and installs after.
 
 The app can update itself only when the release APK is installed and the app is the device owner (kiosk). In an app you built yourself, or one that is not the device owner, "Update" and "Automatic updates" cannot be pressed.
 

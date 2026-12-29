@@ -37,7 +37,7 @@ import java.security.MessageDigest
  * It installs when the owner taps Update in the settings, or by itself at the hour the owner set
  * ([autoOn], [autoHour]). It downloads the APK and SHA256SUMS, and installs the APK only when the checksum
  * matches, the package is this app, the version code is higher and the signing certificate is the
- * one this app is signed with. It installs only while no call runs; as the device owner the app
+ * one this app is signed with. It installs only when nothing would be cut off ([UpdateMoment]); as the device owner the app
  * installs without asking. After the install, [BootReceiver] starts the new version
  * (MY_PACKAGE_REPLACED).
  */
@@ -216,7 +216,7 @@ object AppUpdater {
             if (!got.equals(want, ignoreCase = true)) return note("${release.version}: checksum does not match")
             val problem = verifyPackage(ctx, apk)
             if (problem != null) return note("${release.version}: $problem")
-            // Never in the middle of a call: the install restarts the app.
+            // Never in the middle of something: the install restarts the app.
             while (busy()) delay(IDLE_POLL_MS)
             note("$INSTALLING ${release.version}")
             install(ctx, apk, busy)

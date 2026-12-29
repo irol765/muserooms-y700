@@ -15,6 +15,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed: with a PIN needed, a yes entered late could allow something else Muse had asked for meanwhile, and a yes to recording calls was told to Muse as a no although it was turned on.
 - Fixed: a recording you had stopped began again by itself, and the mute was undone, when a call went to the iPhone and back to the Echo Show. The button still starts the recording again.
 - Fixed: a phone call could not be seen or answered on the Echo Show while the browser or the settings were open. They close now when a call comes.
+- Fixed: an update of the app could start during a phone call and cut it off. It now waits for the call to end.
 
 ## 0.5.0 - 2026-12-30
 
