@@ -36,13 +36,24 @@ object CallVolume {
     private const val KEY_ROOM = "voice_above_music"
     private const val KEY_FADED_FROM = "faded_from"
 
-    /** The music's level before the call turned it down, while it is down; else null. */
-    @Volatile private var saved: Int? = null
-    /** The level the call set, to see whether someone changed it since. */
-    @Volatile private var duckedTo = -1
     @Volatile private var selfChangeAt = 0L
+    @Volatile private var duck: MusicDuck? = null
+    /** The music's level before the call turned it down, while it is down; else null. */
+    private val saved: Int? get() = duck?.saved
 
     val ducked: Boolean get() = saved != null
+
+    @Synchronized
+    private fun duck(ctx: Context, audio: AudioManager): MusicDuck = duck ?: MusicDuck(object : MusicDuck.Music {
+        override var level: Int
+            get() = level(audio)
+            set(index) {
+                selfChangeAt = SystemClock.elapsedRealtime()
+                setLevel(audio, index)
+            }
+        override val muted: Boolean get() = mutedForPhone
+        override fun remember(level: Int?, to: Int) = CallVolume.remember(ctx, level, to)
+    }).also { duck = it }
 
     /** Whether a volume change just now was the app's own (ducking, restoring, keeping the voice in step). */
     fun selfChange(now: Long = SystemClock.elapsedRealtime()): Boolean = now - selfChangeAt < SELF_CHANGE_MS
@@ -80,7 +91,9 @@ object CallVolume {
         prefs.edit().remove(KEY_SAVED).remove(KEY_DUCKED_TO).apply()
         if (saved != null) return
         val audio = ctx.getSystemService(AudioManager::class.java) ?: return
-        val back = recoveredIndex(audio.getStreamVolume(MUSIC), level, to) ?: return
+        // A call the app stopped in may have left the music muted, which reads as 0.
+        val now = if (audio.isStreamMute(MUSIC)) lastAudible(audio) else null
+        val back = recoveredIndex(now ?: audio.getStreamVolume(MUSIC), level, to) ?: return
         selfChangeAt = SystemClock.elapsedRealtime()
         audio.setStreamVolume(MUSIC, back, 0)
         Log.i(TAG, "music back to its volume after a restart")
@@ -160,7 +173,7 @@ object CallVolume {
     fun setMusicIndex(ctx: Context, index: Int) {
         val audio = ctx.getSystemService(AudioManager::class.java) ?: return
         val i = index.coerceIn(0, top(audio))
-        if (saved != null) { saved = i; remember(ctx, i, duckedTo) } else setLevel(audio, i)
+        if (!duck(ctx, audio).change(i)) setLevel(audio, i)
         syncVoice(ctx)
     }
 
@@ -218,27 +231,22 @@ object CallVolume {
         val level = level(audio)
         val to = steps(audio).run { duckedIndex(level, voiceLoudness(level), musicDb) }
         if (to == level) return
-        saved = level
-        duckedTo = to
-        remember(ctx, level, to)
-        selfChangeAt = SystemClock.elapsedRealtime()
-        setLevel(audio, to)
+        duck(ctx, audio).down(level, to)
         Log.i(TAG, "music down for the call: $level to $to")
     }
 
     /** The call ended: the music back to its level, unless someone set another meanwhile. */
     fun restore(ctx: Context) {
-        val level = saved ?: return
-        saved = null
-        remember(ctx, null, -1)
-        val audio = ctx.getSystemService(AudioManager::class.java) ?: return
-        if (level(audio) == duckedTo) {
-            selfChangeAt = SystemClock.elapsedRealtime()
-            setLevel(audio, level)
-        }
-        duckedTo = -1
+        if (duck?.back() != true) return
         syncVoice(ctx)
         Log.i(TAG, "music back to its volume")
+    }
+
+    /** The phone is free again and the music no longer muted: what [restore] could not do meanwhile. */
+    internal fun unmuted(ctx: Context) {
+        if (duck?.unmuted() != true) return
+        syncVoice(ctx)
+        Log.i(TAG, "music back to its volume after the phone call")
     }
 
     /**

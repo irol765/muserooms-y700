@@ -20,6 +20,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - When Muse calls, the card shows its avatar. <!-- muserooms.call -->
 - Fixed: a very large picture as the room or a widget could make the app stop again and again.
 - Fixed: a notification could make the app stop when the storage was full.
+- Fixed: after a phone call came during a conversation with Muse, the music could stay quiet.
 
 ## 0.5.0 - 2026-12-30
 
