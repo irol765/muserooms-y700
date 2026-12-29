@@ -501,9 +501,10 @@ object MuseRoomsRuntime {
 
     private fun startSoundMs() = maxOf(WAKE_CHIME_MUTE_MS, EarconPlayer.wakeChimeDurationMs() + 70L)
 
-    private fun updateBusy(): Boolean = isCallActive || _state.value.callPhase != CallPhase.IDLE
+    private fun updateBusy(): Boolean = UpdateMoment.mustWait(
+        _state.value, isCallActive, callSoundHere = echoPhone?.talking == true, voiceRecording = VoiceRecorder.enrollment.active)
 
-    /** Installs a newer release now (Update in the settings); it waits for a call to end. */
+    /** Installs a newer release now (Update in the settings); it waits for its [UpdateMoment]. */
     suspend fun updateApp(): String = AppUpdater.update { updateBusy() }
 
     /** The same for a press on the screen or for Muse: the screen says when it did not work. */
