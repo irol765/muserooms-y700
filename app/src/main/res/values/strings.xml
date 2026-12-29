@@ -192,7 +192,7 @@
     <string name="notice_now">now</string>
     <string name="settings_row_phone_notices">iPhone notifications</string>
     <string name="dialog_phone_notices_all">Show notifications</string>
-    <string name="dialog_owner_ask_voice">You can also say “Allow once”, “Always allow” or “Deny”.</string>
+    <string name="dialog_owner_ask_voice">You can also say <b>Allow once</b>, <b>Always allow</b> or <b>Deny</b>.</string>
     <string name="dialog_owner_ask_deny">Deny</string>
     <string name="dialog_owner_ask_once">Allow once</string>
     <string name="dialog_owner_ask_always">Always allow</string>
@@ -222,11 +222,11 @@
     <string name="dialog_muse_contacts_title">Muse wants to access your contacts</string>
     <string name="dialog_muse_contacts_lead">Names and phone numbers matching “<xliff:g id="name" example="Smith">%1$s</xliff:g>” will be sent to Muse.</string>
     <string name="dialog_muse_nearby_title">Muse wants to know if you are nearby</string>
-    <string name="dialog_muse_nearby_lead">Your rough distance and the signal strength, measured from your iPhone, will be sent to Muse.\n\nWith \"Always allow\", Muse can also get the record of the last 24 hours.</string>
-    <string name="dialog_muse_nearby_lead_log">The record of your rough distance and the signal strength over the last 24 hours, measured from your iPhone, will be sent to Muse.\n\nWith \"Always allow\", Muse can also get them as they are now.</string>
+    <string name="dialog_muse_nearby_lead">Your rough distance and the signal strength, measured from your iPhone, will be sent to Muse.\n\nWith <b>Always allow</b>, Muse can also get the record of the last 24 hours.</string>
+    <string name="dialog_muse_nearby_lead_log">The record of your rough distance and the signal strength over the last 24 hours, measured from your iPhone, will be sent to Muse.\n\nWith <b>Always allow</b>, Muse can also get them as they are now.</string>
     <string name="dialog_muse_light_title">Muse wants to see how light it is</string>
-    <string name="dialog_muse_light_lead">The light around the Echo Show and the brightness of its screen will be sent to Muse.\n\nWith \"Always allow\", Muse can also get the record of the last 24 hours.</string>
-    <string name="dialog_muse_light_lead_log">The record of the light around the Echo Show and the brightness of its screen over the last 24 hours will be sent to Muse.\n\nWith \"Always allow\", Muse can also get them as they are now.</string>
+    <string name="dialog_muse_light_lead">The light around the Echo Show and the brightness of its screen will be sent to Muse.\n\nWith <b>Always allow</b>, Muse can also get the record of the last 24 hours.</string>
+    <string name="dialog_muse_light_lead_log">The record of the light around the Echo Show and the brightness of its screen over the last 24 hours will be sent to Muse.\n\nWith <b>Always allow</b>, Muse can also get them as they are now.</string>
     <string name="dialog_phone_notices_none_yet">No notifications yet. Apps appear here after they send one.</string>
     <string name="dialog_phone_notices_heading_show">Display</string>
     <string name="dialog_phone_notices_heading_apps">Apps</string>
@@ -339,7 +339,7 @@
     <string name="settings_row_widget_hosts">Widget network access</string>
     <string name="dialog_widget_hosts_title">Allow network access for this widget?</string>
     <string name="dialog_widget_hosts_lead">The widget “<xliff:g id="widget" example="weather">%1$s</xliff:g>” wants to connect to:</string>
-    <string name="dialog_widget_hosts_note">Only this widget can connect to them. “Allow once” lasts until Muse makes this widget again. You can change this in Settings › Widget network access.</string>
+    <string name="dialog_widget_hosts_note">Only this widget can connect to them. <b>Allow once</b> lasts until Muse makes this widget again. You can change this in Settings › Widget network access.</string>
     <string name="dialog_widget_hosts_none">No widgets need network access.</string>
     <string name="dialog_widget_hosts_list_lead">Widgets can connect only to sites you turn on. Each widget is set separately.</string>
     <string name="setup_step_of">Step <xliff:g id="step" example="1">%1$d</xliff:g> of <xliff:g id="total" example="4">%2$d</xliff:g></string>
@@ -354,7 +354,7 @@
     <string name="setup_token_help_title">Register from a computer</string>
     <string name="setup_token_help">Connect over USB and run the command in the setup guide:\ngithub.com/muserooms/echo</string>
     <string name="setup_pair_title">Connect to the Muse app</string>
-    <string name="setup_pair_lead">Tap Start, then add this device in the Muse app on your phone.</string>
+    <string name="setup_pair_lead">Tap <b>Start</b>, then add this device in the Muse app on your phone.</string>
     <string name="setup_pair_repair">The saved pairing could not be loaded. Pairing again replaces it.</string>
     <string name="setup_pair_open">Waiting to pair (<xliff:g id="minutes" example="1">%1$d</xliff:g>:<xliff:g id="seconds" example="30">%2$02d</xliff:g>)</string>
     <string name="setup_pair_start">Start</string>
@@ -373,7 +373,7 @@
     <string name="setup_done_lead">You can start talking to Muse.</string>
     <string name="setup_done_start">Start</string>
     <string name="setup_done_help_title">How to use</string>
-    <string name="setup_done_help">• Say “Hey Muse” to start a conversation.\n• Say “bye bye” to end it.\n• Tap the Muse mark at the top left to open the settings.</string>
+    <string name="setup_done_help">• Say <b>Hey Muse</b> to start a conversation.\n• Say <b>bye bye</b> to end it.\n• Tap the Muse mark at the top left to open the settings.</string>
     <string name="setup_new_header">New settings</string>
     <string name="setup_done_update_title">New settings complete</string>
     <string name="settings_row_quick">Quick actions</string>
