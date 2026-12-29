@@ -46,6 +46,7 @@ import android.view.Surface
 import android.view.TextureView
 import android.view.View
 import android.view.ViewOutlineProvider
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
@@ -2913,6 +2914,12 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                     }
                     return if (WidgetHosts.allows(page.allowed, req.url.scheme, req.url.host)) null else blockedResponse()
                 }
+                // Unhandled, Android would stop the whole app with it.
+                override fun onRenderProcessGone(view: android.webkit.WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                    android.util.Log.w("MuseRoomsWidget", "the widgets' renderer is gone (crashed: ${detail.didCrash()})")
+                    replaceWidgetPage(view)
+                    return true
+                }
                 // A page that cannot load (its files gone) shows nothing rather than the browser's error page.
                 override fun onReceivedHttpError(view: android.webkit.WebView, req: android.webkit.WebResourceRequest, res: android.webkit.WebResourceResponse) {
                     android.util.Log.w("MuseRoomsWidget", "Widget request ${req.url.scheme}://${req.url.host}${req.url.path} got HTTP ${res.statusCode}")
@@ -2938,6 +2945,23 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         web.visibility = View.VISIBLE
         image.setImageDrawable(null)
         return web
+    }
+
+    private val pageCrashes = PageCrashes()
+
+    /** The widget's page is of no use any more: it goes, and loads again in a new one after a moment. */
+    private fun replaceWidgetPage(gone: android.webkit.WebView) {
+        val standby = gone === widgetWeb
+        val call = gone === callWidgetWeb
+        if (standby) widgetWeb = null
+        if (call) callWidgetWeb = null
+        (gone.parent as? ViewGroup)?.removeView(gone)
+        gone.destroy()
+        rootFrame.postDelayed({
+            if (isDestroyed) return@postDelayed
+            if (standby && widgetWeb == null) widgetShown?.takeIf { it.html }?.let(::loadWidget)
+            if (call && callWidgetWeb == null) callWidgetShown?.takeIf { it.html }?.let { callWidgetWeb = bindWidget(callWidget, callWidgetImage, null, it) }
+        }, pageCrashes.wait(SystemClock.elapsedRealtime()))
     }
 
     private fun dropBrokenWidget(view: android.webkit.WebView) {
