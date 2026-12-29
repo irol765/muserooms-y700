@@ -24,6 +24,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed: Muse's voice could play over a phone call. It stops now when the phone rings. <!-- sound.speak, muserooms.call -->
 - Fixed: after switching to a second phone call, the card still showed the first person.
 - The settings close by themselves when left open, so the Echo Show can rest. A video in the browser is no longer dimmed or closed while it plays.
+- Fixed: an iPhone notification that arrived while the connection was being renewed was lost.
 
 ## 0.5.0 - 2026-12-30
 

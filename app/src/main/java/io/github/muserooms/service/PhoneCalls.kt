@@ -38,32 +38,47 @@ data class PhoneCalls(
  */
 internal class PhoneCallList(private val onChange: (PhoneCalls) -> Unit) {
     /** Oldest first. */
-    private val ringing = LinkedHashMap<Int, PhoneCaller>()
-    private val talking = HashSet<Int>()
+    private val ringing = LinkedHashMap<Any, PhoneCaller>()
+    private val talking = HashSet<Any>()
+    /** From before the link broke: they count until the new link tells of a call, or [dropAged]. */
+    private val aged = HashSet<Any>()
 
     var now = PhoneCalls()
         private set
 
-    fun rings(id: Int, caller: PhoneCaller) {
+    fun rings(id: Any, caller: PhoneCaller) {
+        forgetAged()
         ringing.remove(id)
         ringing[id] = caller
         update()
     }
 
-    fun talks(id: Int) {
+    fun talks(id: Any) {
+        forgetAged()
         talking += id
         update()
     }
 
-    fun ended(id: Int) {
+    fun ended(id: Any) {
         ringing.remove(id)
         talking.remove(id)
         update()
     }
 
+    fun age() { aged.addAll(ringing.keys); aged.addAll(talking) }
+
+    fun dropAged() { forgetAged(); update() }
+
+    private fun forgetAged() {
+        ringing.keys.removeAll(aged)
+        talking.removeAll(aged)
+        aged.clear()
+    }
+
     fun clear() {
         ringing.clear()
         talking.clear()
+        aged.clear()
         update()
     }
 

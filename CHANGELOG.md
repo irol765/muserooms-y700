@@ -56,6 +56,8 @@ All notable changes to this fork are recorded here. The format follows
 - The call card follows the owner to a second call and back: name, number, photo and time (`CallFaces`). It kept those of the first one.
 - The settings, the passcode pad and open questions close when nobody touches the screen for the resting time (15 minutes at the latest), and the
   Echo Show can rest then (`IdleScreen`). Open settings kept it awake, and unlocked, for good. A page that plays sound is no longer dimmed or closed.
+- iPhone notifications that arrive while the link moves between the phone's two radios (about 3 seconds) are shown and kept (`AncsRouter`). The phone lists
+  them as earlier ones afterwards, and all of those were skipped. A call no longer looks over during the move.
 
 ## [0.5.0] - 2026-12-30
 

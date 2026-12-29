@@ -13,6 +13,7 @@ class AncsRouterTest {
     private val seen = mutableListOf<PhoneNotice>()
     private val gone = mutableListOf<Int>()
     private var wantsNews = true
+    private var now = java.time.LocalDateTime.of(2026, 12, 28, 9, 0, 0)
 
     private val router = AncsRouter(
         ask = { asked += it },
@@ -22,6 +23,7 @@ class AncsRouterTest {
         onGone = { gone += it },
         onCallSeen = { seen += it },
         wantsNews = { wantsNews },
+        clock = { now },
     )
 
     private fun added(uid: Int, category: Int, flags: Int = 0) = router.onEvent(Ancs.Event(Ancs.EVENT_ADDED, flags, category, uid))
@@ -119,5 +121,54 @@ class AncsRouterTest {
         assertEquals(PhoneCalls(), calls.last())
         runSteps(AncsRouter.NAME_WAIT_MS)
         assertTrue(news.isEmpty())
+    }
+
+    private val before = Ancs.FLAG_PRE_EXISTING
+    private fun dated(uid: Int, title: String, date: String) = router.onReply(Ancs.Attributes(uid, "chat", title, "Hi", "", date))
+    private fun linkMoves() { router.reset(mayReturn = true); now = now.plusSeconds(3); router.begin() }
+
+    @Test fun aNoticeThatCameWhileTheLinkMovedIsNews() {
+        router.onReply(Ancs.AppName("chat", "Chat"))
+        added(1, 4); dated(1, "Shown before", "20261228T085958")
+        linkMoves()
+        // The new link lists all the phone has, with new uids.
+        added(11, 4, before); dated(11, "Shown before", "20261228T085958")
+        added(12, 4, before); dated(12, "This morning", "20261228T070000")
+        added(13, 4, before); dated(13, "Missed", "20261228T090001")
+        assertEquals(listOf("Shown before", "Missed"), news.map { it.title })
+        runSteps(AncsRouter.CATCH_UP_MS)
+        val sofar = asked.size
+        added(14, 4, before)
+        assertEquals(sofar, asked.size)
+    }
+
+    @Test fun whatThePhoneHadAtTheStartOrAfterALongAbsenceIsNotNews() {
+        router.begin()
+        added(1, 4, before)
+        router.reset(mayReturn = true); now = now.plusMinutes(5); router.begin()
+        added(2, 4, before)
+        router.reset(); now = now.plusSeconds(3); router.begin()
+        added(3, 4, before)
+        assertTrue(asked.isEmpty())
+    }
+
+    @Test fun aRingGoesOnWhileTheLinkMoves() {
+        added(1, Ancs.CATEGORY_INCOMING_CALL); answer(1, Ancs.PHONE_APP, "Sato")
+        linkMoves()
+        // The same uid may mean something else on the new link.
+        removed(1)
+        added(7, Ancs.CATEGORY_INCOMING_CALL, before); answer(7, Ancs.PHONE_APP, "Sato")
+        runSteps(AncsRouter.HOLD_MS)
+        assertEquals(listOf(PhoneCalls(PhoneCaller("Sato"))), calls)
+        removed(7)
+        assertEquals(PhoneCalls(), calls.last())
+    }
+
+    @Test fun aRingThatEndedWhileTheLinkMovedEndsAMomentLater() {
+        added(1, Ancs.CATEGORY_INCOMING_CALL); answer(1, Ancs.PHONE_APP, "Sato")
+        linkMoves()
+        assertEquals(1, calls.size)
+        runSteps(AncsRouter.HOLD_MS)
+        assertEquals(PhoneCalls(), calls.last())
     }
 }
