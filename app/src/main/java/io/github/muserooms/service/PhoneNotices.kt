@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.phone.CallRecord
@@ -147,6 +148,7 @@ internal object PhoneNotices {
     private const val ICON_DIR = "app_icons"
     /** A failed icon lookup is tried again after a day. */
     private const val ICON_RETRY_MS = 24 * 60 * 60 * 1000L
+    private const val ICON_FAILED_MS = 5 * 60 * 1000L
 
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -409,7 +411,13 @@ internal object PhoneNotices {
             val miss = File(dir, "${file.name}.${stores.joinToString("-")}.miss")
             val bitmap = if (file.exists()) BitmapFactory.decodeFile(file.path) else {
                 if (miss.exists() && System.currentTimeMillis() - miss.lastModified() < ICON_RETRY_MS) return@launch
-                val fetched = runCatching { stores.firstNotNullOfOrNull { fetchIcon(id, it) } }.onFailure { Log.i(TAG, "no icon: ${it.javaClass.simpleName}") }.getOrNull()
+                if (iconHeld(id)) return@launch
+                // No answer says nothing about the app: it is asked for again soon, not the next day.
+                val fetched = runCatching { stores.firstNotNullOfOrNull { fetchIcon(id, it) } }.getOrElse {
+                    Log.i(TAG, "no icon: ${it.javaClass.simpleName}")
+                    iconFailed[id] = SystemClock.elapsedRealtime()
+                    return@launch
+                }
                 // From before the stores were named.
                 File(dir, "${file.name}.miss").delete()
                 if (fetched == null) { runCatching { miss.writeText("") }; return@launch }
@@ -421,6 +429,9 @@ internal object PhoneNotices {
             _icons.update { it + (id to bitmap) }
         }
     }
+
+    private val iconFailed = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private fun iconHeld(id: String) = iconFailed[id]?.let { SystemClock.elapsedRealtime() - it < ICON_FAILED_MS } == true
 
     private fun fetchIcon(id: String, store: String): ByteArray? {
         val lookup = "https://itunes.apple.com/lookup?bundleId=" + URLEncoder.encode(id, "UTF-8") + "&country=$store"
