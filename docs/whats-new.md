@@ -29,6 +29,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Unpairing during a recorded phone call now stops the recording there and keeps it up to that moment.
 - The switch for starting conversations with "Hey Muse" is gone from the settings. When you do not want to be heard, hold the top button to turn the mic off.
 - After the end of a conversation could not be confirmed, "Hey Muse" sometimes stayed paused. It now comes back by itself.
+- On a phone or tablet, Muse's voice in a conversation is louder, and plays from the speaker the way a video does.
 
 ## 0.5.0 - 2026-12-30
 
