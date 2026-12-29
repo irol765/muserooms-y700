@@ -319,12 +319,16 @@ class MuseWebPanel(
     }
 
     private fun pop() {
-        val view = stack.removeAt(stack.size - 1)
+        discard(stack.last())
+        progress.visibility = View.INVISIBLE
+        showLabel()
+    }
+
+    private fun discard(view: WebView) {
+        stack.remove(view)
         pages.removeView(view)
         view.stopLoading()
         view.destroy()
-        progress.visibility = View.INVISIBLE
-        showLabel()
     }
 
     private fun newWebView(): WebView = WebView(context).apply {
@@ -359,6 +363,11 @@ class MuseWebPanel(
         }
         webChromeClient = object : WebChromeClient() {
             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
+                // Each one takes tens of MB. A page may not fill the memory by itself; for a person the oldest popup makes room.
+                if (stack.size >= MAX_LAYERS) {
+                    if (!isUserGesture) return false
+                    discard(stack[1])
+                }
                 val child = newWebView()
                 push(child)
                 (resultMsg.obj as WebView.WebViewTransport).webView = child
@@ -385,6 +394,8 @@ class MuseWebPanel(
     }
 
     private companion object {
+        /** The page and the popups over it. */
+        const val MAX_LAYERS = 4
         const val BACKGROUND = 0xFF11172E.toInt()
         const val MUSE_BLUE = 0xFF1A6EF0.toInt()
     }
