@@ -10,9 +10,14 @@ object OwnerAsk {
 
     /** The question on screen, which takes an answer said aloud; null when none shows. */
     @Volatile var voiceTarget: ((Answer) -> Unit)? = null
+        set(value) { field = value; if (value != null) timing.asked() }
 
     /** The question whether to make a phone call, which takes a yes or a no said aloud; null when none shows. */
     @Volatile var callTarget: ((Boolean) -> Unit)? = null
+        set(value) { field = value; if (value != null) timing.asked() }
+
+    /** Words from before a question came up do not answer it. */
+    internal val timing = AnswerTiming { System.nanoTime() / 1_000_000 }
 
     /**
      * A yes or a no to making a phone call, or null. Only when nothing else is said: the owner's own request
@@ -27,12 +32,12 @@ object OwnerAsk {
     /** An answer said in the conversation while a question shows; true if it was one. */
     fun answerByVoice(said: String): Boolean {
         callTarget?.let { target ->
-            val yes = callAnswer(said) ?: return false
+            val yes = callAnswer(said)?.takeIf { timing.counts() } ?: return false
             android.os.Handler(android.os.Looper.getMainLooper()).post { target(yes) }
             return true
         }
         val target = voiceTarget ?: return false
-        val answer = voiceAnswer(said) ?: return false
+        val answer = voiceAnswer(said)?.takeIf { timing.counts() } ?: return false
         android.os.Handler(android.os.Looper.getMainLooper()).post { target(answer) }
         return true
     }

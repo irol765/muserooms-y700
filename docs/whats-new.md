@@ -37,6 +37,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - The conversation screen no longer falls apart on a phone: its right side was cut off, and a button's words did not fit.
 - In a video call, words no longer lie over the captions, and without a room the avatar no longer shows twice.
 - Hanging up on the Echo Show no longer ends another call on hold or still ringing.
+- A "yes" said just before a question appeared is no longer taken as permission to make a call or share something with Muse.
 
 ## 0.5.0 - 2026-12-30
 

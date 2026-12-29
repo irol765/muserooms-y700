@@ -75,6 +75,8 @@ All notable changes to this fork are recorded here. The format follows
 - On a phone with a camera in the screen the layout fits what Android leaves of it (`readScreenGeometry`); it ran off the right edge. "Latest" on the conversation card has
   the size of the other words on any screen, a video call no longer writes its mode over the captions, and the avatar of a room without a scene is not shown twice.
 - Hanging up ends only the call the owner is in (`HandsFree.hangUp`). The iPhone was asked once for every call there was, so one on hold, or another still ringing, went too.
+- Words that arrive within 2 s of a question coming up do not answer it (`AnswerTiming`). The text of an earlier "うん" could arrive when the question to make a phone call, or to let Muse read
+  something, was already on the screen, and was taken for a yes.
 
 ## [0.5.0] - 2026-12-30
 
