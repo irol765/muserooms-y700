@@ -34,6 +34,8 @@ All notable changes to this fork are recorded here. The format follows
   (`MuseReadGate`, `RecordAsk`, `CallOut`). Before, it went to whatever Muse asked by then, and Muse was told "declined" while the recording of calls went on.
 - A call keeps its mute and whether it is recorded when its sound goes to the iPhone and comes back (`CallVoice.callEnded`). With the recording of
   every call on, one the owner had stopped began again.
+- A phone call takes away what lies over its card: the browser, the settings, the PIN pad and the dialogs (`MainActivity.uncoverCall`). The card was
+  under them, so nobody could see who called or answer.
 
 ## [0.5.0] - 2026-12-30
 
