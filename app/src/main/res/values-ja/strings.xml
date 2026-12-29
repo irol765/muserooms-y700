@@ -104,6 +104,7 @@
     <string name="dialog_phone_empty">Bluetoothの設定でペアリングした端末が、ここに表示されます。</string>
     <string name="dialog_phone_bluetooth_settings">Bluetooth設定</string>
     <string name="standby_phone_away">設定した端末が接続されていません</string>
+    <string name="standby_wake_unreadable">ウェイクワードを読み込めません</string>
     <string name="ring_on_iphone">iPhoneに着信</string>
     <string name="ring_on_iphone_from">iPhoneに着信・<xliff:g id="caller" example="John Smith">%1$s</xliff:g></string>
     <string name="ring_here">着信</string>

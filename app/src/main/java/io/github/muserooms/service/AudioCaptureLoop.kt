@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -18,6 +19,7 @@ import io.github.muserooms.muse.audio.AndroidMic24kCapture
 import io.github.muserooms.muse.protocol.VoiceCall
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.muse.wakeword.WakeWordBacklogException
+import io.github.muserooms.voice.DeafEar
 import io.github.muserooms.voice.WakeEar
 import io.github.muserooms.voice.WakeOpening
 import java.util.concurrent.atomic.AtomicLong
@@ -54,6 +56,7 @@ internal class AudioCaptureLoop(
     private val onWakeAlone: () -> Unit,
 ) {
     private var audioLoopJob: Job? = null
+    private var repairJob: Job? = null
     @Volatile private var captureRate: Int? = null
 
     internal companion object {
@@ -63,7 +66,8 @@ internal class AudioCaptureLoop(
          * The first reason the wake word is not being listened for, or null while it is. The reason
          * goes to the log and the service dump, so a deaf device can be explained afterwards.
          */
-        fun listenBlock(s: MuseRoomsUiState, now: Long, callActive: Boolean, service: String?, hwMuted: Boolean, micTaken: Boolean = false): String? = when {
+        fun listenBlock(s: MuseRoomsUiState, now: Long, callActive: Boolean, service: String?, hwMuted: Boolean, micTaken: Boolean = false,
+            deaf: Boolean = false): String? = when {
             callActive -> "call"
             service != null -> service
             now < s.postHangupGuardUntilElapsedMs -> "after_hangup"
@@ -74,11 +78,15 @@ internal class AudioCaptureLoop(
             s.phoneCalls.talking -> "phone_call"
             hwMuted -> "mic_muted"
             micTaken -> "mic_in_use"
+            deaf -> "wake_word_unreadable"
             else -> null
         }
 
         /** Over soon by themselves: the detector already hears along, so it is ready when they are. */
         private val SHORT_BLOCKS = setOf("call_closing", "after_hangup")
+        /** Between two tries to read the owner's wake word again. */
+        private const val FIRST_REPAIR_MS = 5_000L
+        private const val REPAIR_MS = 60_000L
         private const val FRAME_MS = VoiceCall.FRAME_SAMPLES / 24
 
         /** RMS of 16-bit little-endian PCM, for the once-a-minute mic log. */
@@ -114,7 +122,8 @@ internal class AudioCaptureLoop(
                 var detector: WakeEar? = null
                 try {
                     val sensitivity = _state.value.wakeSensitivity
-                    detector = WakeWords.open(sensitivity)
+                    detector = WakeWords.openOrDeaf(sensitivity)
+                    val deaf = detector === DeafEar
                     val rate = captureRate ?: AndroidMic24kCapture.captureRateFor(AndroidMic24kCapture.nativeInputRate()).also {
                         // Open the microphone at the rate it really runs at, so Android does not resample
                         // it by linear interpolation, which costs the wake word detector part of its score.
@@ -132,11 +141,17 @@ internal class AudioCaptureLoop(
                     var nearMiss = 0f
                     val recent = ArrayDeque<ByteArray>()
                     var opening: WakeOpening? = null
+                    var repairAt = SystemClock.elapsedRealtime() + FIRST_REPAIR_MS
 
-                    while (isActive && _state.value.hasMicPermission && !loan.wanted) {
+                    // Deaf only until the owner's word can be read: then this opens anew.
+                    while (isActive && _state.value.hasMicPermission && !loan.wanted && !(deaf && !WakeWords.state.value.unreadable)) {
                         val generation = wakeCalls.generation
                         val pcmBytes = record.nextFrame()
                         val nowElapsed = SystemClock.elapsedRealtime()
+                        if (deaf && nowElapsed >= repairAt && repairJob?.isActive != true) {
+                            repairAt = nowElapsed + REPAIR_MS
+                            repairJob = scope.launch(Dispatchers.IO) { WakeWords.repair() }
+                        }
                         val wasSilent = silence.muted
                         silence.hear(pcmBytes)
                         val silent = silence.muted
@@ -183,7 +198,7 @@ internal class AudioCaptureLoop(
                         }
 
                         val curState = _state.value
-                        val block = listenBlock(curState, nowElapsed, callActive, serviceBlock(), hwMuted, silence.taken)
+                        val block = listenBlock(curState, nowElapsed, callActive, serviceBlock(), hwMuted, silence.taken, deaf)
                         val shouldDetect = block == null
                         if (block != lastBlock) {
                             Log.i(TAG, "Wake word ${if (block == null) "listening" else "off: $block"}")

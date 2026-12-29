@@ -14,7 +14,8 @@ class WakeListenBlockTest {
         service: String? = null,
         muted: Boolean = false,
         taken: Boolean = false,
-    ) = AudioCaptureLoop.listenBlock(s, now, call, service, muted, taken)
+        deaf: Boolean = false,
+    ) = AudioCaptureLoop.listenBlock(s, now, call, service, muted, taken, deaf)
 
     @Test
     fun aReadyStandbyListens() {
@@ -26,6 +27,7 @@ class WakeListenBlockTest {
     fun eachReasonIsNamed() {
         assertEquals("call", block(call = true))
         assertEquals("end_unconfirmed", block(service = "end_unconfirmed"))
+        assertEquals("wake_word_unreadable", block(deaf = true))
         assertEquals("after_hangup", block(ready.copy(postHangupGuardUntilElapsedMs = 20_000L)))
         assertEquals("vm_asleep", block(ready.copy(suspendedVmId = "vm")))
         assertEquals("resting", block(ready.copy(resting = true)))

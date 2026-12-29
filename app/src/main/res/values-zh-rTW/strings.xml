@@ -104,6 +104,7 @@
     <string name="dialog_phone_empty">在藍牙設定中配對的裝置會顯示在這裡。</string>
     <string name="dialog_phone_bluetooth_settings">藍牙設定</string>
     <string name="standby_phone_away">指定裝置未連線</string>
+    <string name="standby_wake_unreadable">無法載入喚醒詞</string>
     <string name="ring_on_iphone">iPhone 來電</string>
     <string name="ring_on_iphone_from">iPhone 來電 · <xliff:g id="caller" example="John Smith">%1$s</xliff:g></string>
     <string name="ring_here">來電</string>

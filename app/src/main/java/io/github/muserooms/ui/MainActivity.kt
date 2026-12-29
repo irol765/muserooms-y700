@@ -744,6 +744,7 @@ while(s>16&&t.scrollHeight>document.body.clientHeight-44){s-=1;t.style.fontSize=
         private const val CARD_SLIDE_PX = 140
         private const val CARD_SLIDE_MS = 600L
         // The widget card moves as the talk card does, so the two sides of a swipe match.
+        private const val NOTICE_MAX_W = 840
         private const val SIDE_CARD_SHIFT_PX = 60f
         private const val SIDE_CARD_IN_DELAY_MS = 120L
         private const val SIDE_CARD_IN_MS = 520L
@@ -897,7 +898,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         uiScope.launch { PhoneNotices.icons.collect { renderNotices() } }
         uiScope.launch { MuseReadGate.question.collect { askMuseReads(it) } }
         uiScope.launch { CallOut.card.collect { askCallOut(it) } }
-        uiScope.launch { WakeWords.state.collect { renderWakeWord(it) } }
+        uiScope.launch { WakeWords.state.collect { renderWakeWord(it); renderState(MuseRoomsRuntime.state.value) } }
         uiScope.launch { AppUpdater.notInstalled.collect { showCommandResult(getString(R.string.settings_update_not_installed)) } }
         uiScope.launch { VoiceRecorder.enrollment.session.collect { voiceCard.follow(it) } }
         uiScope.launch { WakeAsk.question.collect { askWakeWord(it) } }
@@ -1682,7 +1683,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             // Room for a long notice on its one line: the screen less the margins of the mark and clock.
-            maxWidth = 840
+            maxWidth = NOTICE_MAX_W
             visibility = View.GONE
         }
         // At the bottom centre, away from the clock; only as wide as its words.
@@ -2807,6 +2808,28 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         return if (lp.leftMargin + lp.width / 2 > parentW / 2) 1f else -1f
     }
 
+    /** The notice at the bottom centre; beside a widget in the middle of the free side, not under the card. */
+    private fun placeNotice() {
+        val lp = talk.layoutParams as FrameLayout.LayoutParams
+        // Centred, so a margin moves it by its whole width: from the screen's middle to the pane's.
+        val aside = geo.rightPaneX + geo.paneW / 2 - geo.designW / 2
+        val (left, right) = when {
+            !widgetCardShown -> 0 to 0
+            widgetOutward() > 0f -> 0 to aside
+            else -> aside to 0
+        }
+        if (lp.leftMargin == left && lp.rightMargin == right) return
+        lp.leftMargin = left
+        lp.rightMargin = right
+        talk.layoutParams = lp
+        talk.maxWidth = if (widgetCardShown) geo.paneW else NOTICE_MAX_W
+        // On the screen already: it fades in at its new place.
+        if (fadeTargets[talk] == true && talk.visibility == View.VISIBLE) {
+            talk.alpha = 0f
+            talk.animate().alpha(1f).setDuration(420L).start()
+        }
+    }
+
     /**
      * Like the talk card, the widget card slides in from its own screen edge as it fades in, and
      * slides back out to that edge as it fades out, with the same timing. The stack dots move with it.
@@ -2815,6 +2838,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         if (show == widgetCardShown) return
         widgetCardShown = show
         placeDate()
+        placeNotice()
         if (show) widgetOut = widgetOutward()
         val shift = SIDE_CARD_SHIFT_PX * widgetOut
         val moving = listOf<View>(widgetCard, stackDots)
@@ -5399,6 +5423,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             // No room yet: how to get one, in place of the other notices.
             room.centred && !talkLook -> getString(R.string.standby_room_hint)
             phoneAway -> getString(R.string.standby_phone_away)
+            WakeWords.state.value.unreadable && !talkLook -> getString(R.string.standby_wake_unreadable)
             !hasAvatar -> getString(R.string.standby_action_tap_to_talk)
             // These two would lie over the talk card's hint; they come back when it goes.
             talkLook -> ""
@@ -5407,18 +5432,19 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         }
         val musicNotice = notice.isNotEmpty() && notice == nowPlayingNotice()
         val updateShown = notice.isNotEmpty() && notice == updateNotice()
+        val wakeShown = notice == getString(R.string.standby_wake_unreadable)
         musicNoticeShown = musicNotice
         // Only a real notice keeps the widgets away; the track name (also while it fades out) and a
-        // newer version, which may wait for days, do not.
+        // newer version or an unreadable wake word, which may wait for days, do not.
         // The room hint and the avatar loading line are only hints: the owner can still look around.
         val hintShown = notice == getString(R.string.standby_room_hint) || notice == getString(R.string.standby_avatar_loading)
-        realNoticeShown = notice.isNotEmpty() && !musicNotice && !updateShown && !hintShown
+        realNoticeShown = notice.isNotEmpty() && !musicNotice && !updateShown && !wakeShown && !hintShown
         // Going away, the pill keeps its words and colours while it fades: emptied, it would shrink
         // to a white dot first.
         if (notice.isNotEmpty() && talk.text != notice) {
             talk.text = notice
             talk.setPadding(24, 0, 24, 0)
-            val calm = blocked || phoneAway || room.centred || room.waiting || musicNotice || updateShown
+            val calm = blocked || phoneAway || room.centred || room.waiting || musicNotice || updateShown || wakeShown
             // Deep enough to read on the white empty room as well as on Muse's rooms.
             talk.background = roundedBg(if (calm) 0xA61B2338.toInt() else mint, 26f, if (calm) 0x33FFFFFF else 0, if (calm) 1 else 0)
             talk.setTextColor(if (calm) Color.WHITE else ink)
@@ -5427,6 +5453,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             else if (!hasAvatar && !room.waiting && st.errorSeverity == ErrorSeverity.NONE && !blocked && !phoneAway) talk.icon(R.drawable.ic_mic, 28, ink)
             else talk.setCompoundDrawables(null, null, null, null)
         }
+        placeNotice()
         talk.fadeTo(notice.isNotEmpty(), rise = 8f)
         talk.setOnClickListener {
             when {
@@ -5439,6 +5466,13 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                     setSettingsShown(true)
                     settingsSelect?.invoke(settingsDevicePage)
                     settingsScroll?.post { updateRow?.let { settingsScroll?.smoothScrollTo(0, it.top - 120) } }
+                }
+                // The settings, where the wake word is chosen.
+                wakeShown -> withOwner {
+                    ownerUnlocked = true
+                    renderSettings(MuseRoomsRuntime.state.value)
+                    setSettingsShown(true)
+                    settingsSelect?.invoke(0)
                 }
                 st.errorSeverity == ErrorSeverity.AUTH_REQUIRED -> MuseRoomsRuntime.openSetupStep(2)
                 outage || st.errorSeverity == ErrorSeverity.NETWORK_WARNING -> MuseRoomsRuntime.reconnectNow()
