@@ -39,6 +39,9 @@ class ScreenGeometry(
         require(widthPx > 0 && heightPx > 0) { "screen size must be positive" }
     }
 
+    /** Whether a landscape window of [w]x[h] px is not the screen this was made for. */
+    fun misses(w: Int, h: Int): Boolean = w > h && h > 0 && (w != widthPx || h != heightPx)
+
     /** Screen px per design unit. */
     val scale: Float = min(widthPx / DESIGN_W.toFloat(), heightPx / DESIGN_H.toFloat())
     /** The design canvas: at least 960x480, the screen's shape. */

@@ -87,8 +87,6 @@
 
     <string name="call_jump_latest">↓ 最新</string>
     <string name="call_hangup">結束</string>
-    <string name="call_mode_video_live">視訊對話 · 即時</string>
-    <string name="call_mode_video">視訊對話</string>
     <string name="call_phase_countdown"><xliff:g id="seconds" example="5">%1$d</xliff:g> 秒後結束，說話即可繼續</string>
 
     <string name="settings_title">設定</string>

@@ -90,8 +90,6 @@
 
     <string name="call_jump_latest">↓ Latest</string>
     <string name="call_hangup">End</string>
-    <string name="call_mode_video_live">Video call · LIVE</string>
-    <string name="call_mode_video">Video call</string>
     <string name="call_phase_countdown">Ending in <xliff:g id="seconds" example="5">%1$d</xliff:g>s. Speak to continue</string>
 
     <string name="settings_title">Settings</string>

@@ -1448,6 +1448,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
     /** What the samples stand in for, to put back at "reset". */
     private var previewFace: io.github.muserooms.phone.CallFace? = null
     private var previewMuseName: String? = null
+    private var previewVideo: Boolean? = null
 
     private fun previewSamples() = PreviewSamples.of(appContext?.resources?.configuration?.locales?.get(0) ?: java.util.Locale.ENGLISH)
 
@@ -1510,6 +1511,11 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     transcriptText = previewSamples().run { "$USER_LINE$question\n\n$answer\n\n$USER_LINE$remark" },
                 )
             }
+            // The conversation as a video call before its picture comes; with "conversation" for the words.
+            "video_call" -> {
+                if (previewVideo == null) previewVideo = _state.value.videoCallEnabled
+                _state.update { it.copy(videoCallEnabled = true, callPhase = CallPhase.SPEAKING) }
+            }
             // A fixed time and a plain name for screenshots; "reset" shows the real ones again.
             "clock" -> {
                 if (previewMuseName == null) previewMuseName = _state.value.museName
@@ -1551,10 +1557,12 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 hangupCall("ui_preview")
                 val face = previewFace.also { previewFace = null }
                 val name = previewMuseName.also { previewMuseName = null }
+                val video = previewVideo.also { previewVideo = null }
                 _state.update {
                     it.copy(
                         callFace = it.callFace.takeIf { now -> now !== face },
                         museName = name ?: it.museName,
+                        videoCallEnabled = video ?: it.videoCallEnabled,
                         museCalling = false,
                         museUnclear = false,
                         museCallTopic = "",
