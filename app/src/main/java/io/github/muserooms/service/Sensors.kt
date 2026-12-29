@@ -52,9 +52,8 @@ object Sensors {
         file = SealedFile(File(ctx.filesDir, "sensors.sealed"), File(ctx.filesDir, "sensors.txt"), AndroidKeystoreSealer("muserooms-sensors"))
         scope.launch(Dispatchers.IO) {
             gate.withLock {
-                val now = System.currentTimeMillis()
                 runCatching { file?.read() }.recoverCatching { file?.read() }
-                    .onSuccess { if (it != null) log.load(it, now) }
+                    .onSuccess { if (it != null) log.load(it, rightNow()) }
                     .onFailure { Log.w(TAG, "log not read: ${it.javaClass.simpleName}") }
             }
             follow()
@@ -97,8 +96,22 @@ object Sensors {
         }
     }
 
+    /**
+     * The time, or null while the clock is not right: an Echo Show has no battery, so after a power cut it starts at a
+     * date long past, until the network tells the time. This app was not there yet at that date.
+     */
+    private fun rightNow(): Long? {
+        val installed = context?.let { runCatching { it.packageManager.getPackageInfo(it.packageName, 0).lastUpdateTime }.getOrNull() } ?: 0L
+        return System.currentTimeMillis().takeIf { it >= installed }
+    }
+
     private fun keep(reading: SensorReading) {
+        // A reading of a wrong time tells nothing, and would push the right ones out.
+        if (rightNow() == null) return
         log.add(reading)
+        file?.takeIf { it.waiting }?.let { f ->
+            runCatching { f.read() }.onSuccess { if (it != null) log.addEarlier(it, reading.at) }
+        }
         runCatching { file?.write(log.toText()) }.onFailure { Log.w(TAG, "log not saved: ${it.javaClass.simpleName}") }
     }
 
@@ -119,7 +132,7 @@ object Sensors {
         if (!_logging.value) return JSONObject().put("logging", false)
         MuseReadGate.pass(what, LOG)
         val lines = gate.withLock {
-            log.prune(System.currentTimeMillis())
+            rightNow()?.let(log::prune)
             log.lines(part, java.time.ZoneId.systemDefault())
         }
         return JSONObject().put("logging", true).put("count", lines.size).put("csv", (listOf(part.columns) + lines).joinToString("\n"))

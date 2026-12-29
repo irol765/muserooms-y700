@@ -27,6 +27,14 @@ internal class SensorLog {
         prune(r.at)
     }
 
+    /** Puts [text], read late, before what came in the meantime. */
+    fun addEarlier(text: String, now: Long) {
+        val since = kept.toList()
+        load(text, now)
+        kept.addAll(since)
+        prune(now)
+    }
+
     /** Drops what is older than a day, or from after [now]: the clock was set back. */
     fun prune(now: Long) { kept.removeAll { now - it.at !in 0..KEEP_MS } }
 
@@ -35,10 +43,11 @@ internal class SensorLog {
     /** For the file: a reading a line. */
     fun toText(): String = kept.joinToString("\n") { "${it.at},${it.lux ?: ""},${it.screen ?: ""},${it.owner},${it.dbm ?: ""}" }
 
-    fun load(text: String, now: Long) {
+    /** [now] is null while the clock is not right yet: then everything stays. */
+    fun load(text: String, now: Long?) {
         kept.clear()
         text.lineSequence().mapNotNull(::reading).sortedBy { it.at }.forEach(kept::addLast)
-        prune(now)
+        now?.let(::prune)
     }
 
     private fun reading(line: String): SensorReading? {

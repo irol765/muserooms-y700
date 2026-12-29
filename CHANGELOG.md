@@ -69,6 +69,8 @@ All notable changes to this fork are recorded here. The format follows
 - When the owner's own wake word cannot be read, the microphone goes on (`DeafEar`). The whole capture loop failed and started again every 1.5 seconds, so a
   conversation started by a tap heard nothing either. The word and its speech model are now tried again, the screen says so, and "Hey Muse" is not turned on by itself.
 - The notice of a newer version stands beside a widget, not half under it (`MainActivity.placeNotice`).
+- The logs of notifications, calls, light and nearness outlive a start at which Android Keystore does not answer (`SealedFile.waiting`): they were taken for empty and written
+  over. The log of light and nearness also outlives a start with a wrong clock, as after a power cut (`Sensors.rightNow`).
 
 ## [0.5.0] - 2026-12-30
 

@@ -61,4 +61,41 @@ class SealedFileTest {
         file.delete()
         assertNull(file.read())
     }
+
+    @Test
+    fun `a text that cannot be read for now is not written over`() {
+        file.write("kept")
+        broken = true
+        assertThrows(IOException::class.java) { file.read() }
+        broken = false
+        assertTrue(file.waiting)
+        assertThrows(IOException::class.java) { file.write("new") }
+        assertEquals("kept", file.read())
+        file.write("kept and new")
+        assertEquals("kept and new", file.read())
+    }
+
+    @Test
+    fun `a spoiled text gives way to a new one`() {
+        sealed.writeText("x")
+        val spoiled = object : SecretSealer by sealer {
+            override fun open(sealed: ByteArray): ByteArray = throw javax.crypto.AEADBadTagException()
+        }
+        val f = SealedFile(sealed, plain, spoiled)
+        assertThrows(javax.crypto.AEADBadTagException::class.java) { f.read() }
+        assertFalse(f.waiting)
+        f.write("new")
+        assertEquals("new", file.read())
+    }
+
+    @Test
+    fun `deleting does not wait for a text that cannot be read`() {
+        file.write("kept")
+        broken = true
+        assertThrows(IOException::class.java) { file.read() }
+        broken = false
+        file.delete()
+        assertFalse(file.waiting)
+        assertNull(file.read())
+    }
 }

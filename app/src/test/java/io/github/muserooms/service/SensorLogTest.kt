@@ -38,4 +38,14 @@ class SensorLogTest {
         log.add(SensorReading(0, 5, 10, "", null)); log.add(SensorReading(1, 5, 10, "unknown", null))
         assertEquals(listOf("01-01 00:00,unknown,"), log.lines(SensorLog.NEARBY, ZoneOffset.UTC))
     }
+
+    @Test fun nothingIsDroppedWhileTheClockIsWrong() {
+        val log = SensorLog().apply { load("1000,5,50,near,\n2000,5,50,near,", null) }
+        assertEquals(listOf(1_000L, 2_000L), log.readings.map { it.at })
+    }
+
+    @Test fun whatIsReadLateComesFirst() {
+        val log = SensorLog().apply { add(at(3_000)); addEarlier("1000,5,50,near,\n2000,5,50,near,", 3_000) }
+        assertEquals(listOf(1_000L, 2_000L, 3_000L), log.readings.map { it.at })
+    }
 }
