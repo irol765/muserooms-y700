@@ -1840,7 +1840,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     }
                     track = createdTrack
                 }
-                val louder = if (VoiceOutput.apart) LoudVoice(createdTrack).also { loudVoice = it } else createdTrack
+                // On a phone too: beside the chimes and the media the voice is quiet as it comes.
+                val louder = LoudVoice(createdTrack).also { loudVoice = it }
 
                 val pcmSource = CallInput(preRollBuffer, frameReady) { isCallGenActive(callGen) }
 

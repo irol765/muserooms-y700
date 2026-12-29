@@ -64,6 +64,8 @@ All notable changes to this fork are recorded here. The format follows
 - The switch that turned the wake word off is gone; holding the top button turns the microphone off. The switch was also the only way back after an end of a
   conversation that could not be confirmed, so that pause now lasts only while the end is still being sent (`PendingEndCalls`). `ACTION_TOGGLE_WAKEWORD` and
   `wake_word_enabled` of `muserooms.health` are gone with it.
+- On a phone Muse's voice plays as media, not as an assistant (`VoiceOutput`), and is turned up as on an Echo Show (`LoudVoice`). A device that can make
+  calls counts as a phone even when it lists no earpiece. The voice was reported to come from the earpiece in a conversation, while the chimes came from the loudspeaker.
 
 ## [0.5.0] - 2026-12-30
 
