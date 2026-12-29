@@ -71,6 +71,7 @@ All notable changes to this fork are recorded here. The format follows
 - The notice of a newer version stands beside a widget, not half under it (`MainActivity.placeNotice`).
 - The logs of notifications, calls, light and nearness outlive a start at which Android Keystore does not answer (`SealedFile.waiting`): they were taken for empty and written
   over. The log of light and nearness also outlives a start with a wrong clock, as after a power cut (`Sensors.rightNow`).
+- The conversation card, widgets and notices have the same rounded corners (`CARD_RADIUS`).
 
 ## [0.5.0] - 2026-12-30
 

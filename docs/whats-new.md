@@ -33,6 +33,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - When your own wake word could not be loaded, Muse did not hear you even after a tap. Fixed: the word is loaded again by itself, and the screen tells you if that does not work.
 - The "New version" notice no longer hides behind a widget.
 - The history of notifications and calls, and the log of light and nearness, are no longer lost after an unlucky restart or a power cut.
+- The conversation card, widgets and notifications now have matching rounded corners.
 
 ## 0.5.0 - 2026-12-30
 
