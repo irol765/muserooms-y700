@@ -31,7 +31,7 @@ Metaの音（`res/raw/earcon_*.wav`）とMuseのロゴ（`res/drawable/ic_wave.p
 | `app/src/main/java/io/github/muserooms/audio/` | 接続時と切断時などの効果音の再生 |
 | `app/src/main/java/io/github/muserooms/voice/` | 持ち主専用のウェイクワードの録音と検出、ウェイクワードに続く言葉の処理 |
 | `gradle/libs.versions.toml` | 依存関係のバージョン。SDKは`museGadget` |
-| `.github/workflows/` | CI（`ci.yml`）とリリース（`release.yml`） |
+| `.github/workflows/` | CI（`ci.yml`）とリリース（`release.yml`）。CIはカバレッジとテストの結果を[Codecov](https://codecov.io/gh/muserooms/android)へ送る。認証はOIDCで行い、Secretsにトークンは置かない |
 | `docs/ja/` | 日本語の文書 |
 
 端末側のもの（キオスクの設定のスクリプト、システムのオーバーレイ、システムアプリ・WebView・SDKトークンのスクリプト）は、[muserooms/echo](https://github.com/muserooms/echo)にあります。持ち主専用のウェイクワードを学習するプログラムは、[muserooms/wakeword](https://github.com/muserooms/wakeword)にあります。

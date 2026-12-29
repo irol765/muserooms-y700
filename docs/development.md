@@ -33,7 +33,7 @@ Meta's sounds (`res/raw/earcon_*.wav`) and the Muse logo (`res/drawable/ic_wave.
 | `app/src/main/java/io/github/muserooms/audio/` | Plays the sound effects, such as the connect and disconnect sounds |
 | `app/src/main/java/io/github/muserooms/voice/` | The owner's own wake word: recording it, recognizing it, and what follows a wake word |
 | `gradle/libs.versions.toml` | Dependency versions. The SDK is `museGadget` |
-| `.github/workflows/` | CI (`ci.yml`) and releases (`release.yml`) |
+| `.github/workflows/` | CI (`ci.yml`) and releases (`release.yml`). CI sends the coverage and the test results to [Codecov](https://codecov.io/gh/muserooms/android), signed in with OIDC, without a token in Secrets |
 | `docs/ja/` | Japanese documents |
 
 The device side (the kiosk setup script, the system overlays, and the scripts for a system app, WebView and the SDK token) is in [muserooms/echo](https://github.com/muserooms/echo). The program that trains the owner's own wake word is in [muserooms/wakeword](https://github.com/muserooms/wakeword).
