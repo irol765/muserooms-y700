@@ -902,7 +902,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         uiScope.launch { AppUpdater.notInstalled.collect { showCommandResult(getString(R.string.settings_update_not_installed)) } }
         uiScope.launch { VoiceRecorder.enrollment.session.collect { voiceCard.follow(it) } }
         uiScope.launch { WakeAsk.question.collect { askWakeWord(it) } }
-        uiScope.launch { RecordAsk.question.collect { q -> if (q != null) askRecordCalls() else recordCallsDialog?.dismiss() } }
+        uiScope.launch { RecordAsk.question.collect { q -> dropPinPad(q); if (q != null) askRecordCalls() else recordCallsDialog?.dismiss() } }
         // A newer version found: the standby pill says so, and the settings row follows.
         uiScope.launch {
             kotlinx.coroutines.flow.combine(AppUpdater.available, AppUpdater.working, AppUpdater.autoHour, AppUpdater.autoOn) { _, _, _, _ -> }
@@ -2431,8 +2431,10 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         val st = MuseRoomsRuntime.state.value
         lastInteractionMs = SystemClock.elapsedRealtime()
         if (st.callFace == null) {
-            if (action == CallAction.CALL) withOwner { CallOut.answer(true) }
-            if (action == CallAction.CANCEL) CallOut.answer(false)
+            CallOut.card.value?.let { card ->
+                if (action == CallAction.CALL) withOwner(card) { CallOut.answer(card, true) }
+                if (action == CallAction.CANCEL) CallOut.answer(card, false)
+            }
             if (action == CallAction.ANSWER) MuseRoomsRuntime.answerMuseCall()
             if (action == CallAction.DECLINE) MuseRoomsRuntime.declineMuseCall()
             return
@@ -3840,13 +3842,13 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
      * already, the device set for the phone switch is connected, or the PIN is entered. With no PIN
      * set it runs at once (the settings then ask for one). Returns true when [action] ran now.
      */
-    private fun withOwner(action: () -> Unit): Boolean {
+    private fun withOwner(question: Any? = null, onCancel: () -> Unit = {}, action: () -> Unit): Boolean {
         val st = MuseRoomsRuntime.state.value
         if (ownerUnlocked || (st.phoneName.isNotEmpty() && st.phoneConnected) || !ownerPin.isSet) {
             action()
             return true
         }
-        showPinPad(getString(R.string.dialog_pin_title), getString(R.string.dialog_pin_lead)) { pin ->
+        showPinPad(getString(R.string.dialog_pin_title), getString(R.string.dialog_pin_lead), question, onCancel) { pin ->
             when (val res = ownerPin.check(pin)) {
                 io.github.muserooms.service.OwnerPin.Result.Ok -> { action(); null }
                 io.github.muserooms.service.OwnerPin.Result.Wrong -> getString(R.string.dialog_pin_wrong)
@@ -3875,20 +3877,35 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     }
 
     private var pinOverlay: View? = null
+    /** The question the pad's PIN answers, if it is for one. */
+    private var pinQuestion: Any? = null
+    /** The pad goes without a PIN. */
+    private var pinCancel: () -> Unit = {}
 
-    private fun closePinPad(view: View? = pinOverlay) {
+    private fun closePinPad(view: View? = pinOverlay, entered: Boolean = false) {
         view ?: return
         rootFrame.removeView(view)
-        if (pinOverlay === view) pinOverlay = null
+        if (pinOverlay === view) {
+            pinOverlay = null
+            pinQuestion = null
+            val cancel = pinCancel
+            pinCancel = {}
+            if (!entered) cancel()
+        }
         // A widget's hosts may still wait for an answer (the pad was cancelled): ask again shortly.
         uiScope.launch { kotlinx.coroutines.delay(800); if (pinOverlay == null) askWidgetHosts() }
+    }
+
+    /** A question went, answered or not: a PIN for it would answer nothing. [now]: the one that shows, or null. */
+    private inline fun <reified T : Any> dropPinPad(now: T?) {
+        if (pinQuestion is T && pinQuestion !== now) closePinPad()
     }
 
     /**
      * A full-screen PIN pad: the text on the left, large keys on the right. [onPin] gets each PIN
      * entered and returns null to close the pad, or a message to show before the next try.
      */
-    private fun showPinPad(title: String, lead: String, onPin: (String) -> String?) {
+    private fun showPinPad(title: String, lead: String, question: Any? = null, onCancel: () -> Unit = {}, onPin: (String) -> String?) {
         closePinPad()
         val k = geo.scale
         fun s(v: Int) = (v * k).toInt()
@@ -3945,7 +3962,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             pin.setLength(0)
             showDots()
             val answer = onPin(entered)
-            if (answer == null) closePinPad(overlay) else message.text = answer
+            if (answer == null) closePinPad(overlay, entered = true) else message.text = answer
         }
         columns.addView(left, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = s(32) })
         columns.addView(keys)
@@ -3961,6 +3978,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         )
         rootFrame.addView(overlay, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         pinOverlay = overlay
+        pinQuestion = question
+        pinCancel = onCancel
     }
 
     /** A dialog drawn as a card in the screen's own style: a dark translucent panel with rounded corners. */
@@ -4033,8 +4052,11 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
      * here or by voice ([OwnerAsk.answerByVoice]). The card goes when the question does.
      */
     private fun askMuseReads(question: MuseReadGate.Question?) {
-        if (question == null) { museReadsDialog?.dismiss(); museReadsDialog = null; return }
-        if (museReadsDialog?.isShowing == true) return
+        dropPinPad(question)
+        // The card of an earlier question would answer that one.
+        museReadsDialog?.dismiss()
+        museReadsDialog = null
+        if (question == null) return
         lateinit var dialog: android.app.Dialog
         val (title, lead) = when (question.what) {
             MuseReads.NOTICES -> getString(R.string.dialog_muse_reads_title) to getString(R.string.dialog_muse_reads_lead)
@@ -4047,12 +4069,14 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             MuseReads.RECORDINGS -> getString(R.string.dialog_muse_recording_title) to getString(R.string.dialog_muse_recording_lead, question.detail)
         }
         dialog = ownerQuestion(title, lead,
-            onDismiss = { if (museReadsDialog === dialog) museReadsDialog = null; askWidgetHosts() }) { MuseReadGate.answer(it) }
+            onDismiss = { if (museReadsDialog === dialog) museReadsDialog = null; askWidgetHosts() },
+            question = question, onPinCancel = { MuseReadGate.answer(question, OwnerAsk.Answer.DENY) }) { MuseReadGate.answer(question, it) }
         museReadsDialog = dialog
     }
 
     /** Muse is asked to call someone: the call card asks the owner, who answers there or by voice. */
     private fun askCallOut(card: CallOut.Card?) {
+        dropPinPad(card)
         OwnerAsk.callTarget = null
         if (card != null && !card.placing) {
             if (MuseRoomsRuntime.state.value.resting) MuseRoomsRuntime.setResting(false)
@@ -4060,7 +4084,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             // The card is under a web page.
             if (musePanel.isOpen) SpaceControls.close()
             // A yes said aloud needs an owner no PIN is needed for.
-            OwnerAsk.callTarget = { yes -> if (!yes || ownerTrusted()) CallOut.answer(yes) }
+            OwnerAsk.callTarget = { yes -> if (!yes || ownerTrusted()) CallOut.answer(card, yes) }
         }
         renderState(MuseRoomsRuntime.state.value)
         if (card == null) askWidgetHosts()
@@ -4089,7 +4113,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
      */
     private fun ownerQuestion(
         title: String, lead: String, extra: ((MuseCard) -> View)? = null, onDismiss: () -> Unit = {},
-        onAnswer: (OwnerAsk.Answer) -> Unit,
+        question: Any? = null, onPinCancel: () -> Unit = {}, onAnswer: (OwnerAsk.Answer) -> Unit,
     ): android.app.Dialog {
         if (MuseRoomsRuntime.state.value.resting) MuseRoomsRuntime.setResting(false)
         lastInteractionMs = SystemClock.elapsedRealtime()
@@ -4107,7 +4131,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             answered = true
             // The PIN pad covers the screen, so this card closes first.
             card.dialog.dismiss()
-            if (a == OwnerAsk.Answer.DENY) onAnswer(a) else withOwner { onAnswer(a) }
+            if (a == OwnerAsk.Answer.DENY) onAnswer(a) else withOwner(question, onPinCancel) { onAnswer(a) }
         }
         card.text(title, 26, bold = true)
         card.text(lead, 19, 0xD9FFFFFF.toInt(), top = 14)
@@ -4522,17 +4546,20 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         lastInteractionMs = SystemClock.elapsedRealtime()
         val card = MuseCard(680)
         recordCallsDialog = card.dialog
-        // Whatever takes the card away is a no, unless the button said yes before.
-        card.dialog.setOnDismissListener { RecordAsk.answer(false) }
+        var pressed = false
+        // Whatever takes the card away is a no, unless the button was pressed: then the PIN may still be asked for.
+        card.dialog.setOnDismissListener { if (!pressed) RecordAsk.question.value?.let { RecordAsk.answer(it, false) } }
         card.text(getString(R.string.dialog_record_calls_title), 26, bold = true)
         card.text(getString(R.string.dialog_record_calls_lead), 20, 0xD9FFFFFF.toInt(), top = 14)
         card.buttons(card.button(getString(R.string.dialog_cancel), false) { card.dialog.dismiss() },
             card.button(getString(R.string.dialog_record_calls_on), true) {
-                withOwner {
-                    // Muse's question sets it itself.
-                    if (RecordAsk.question.value != null) RecordAsk.answer(true) else MuseRoomsRuntime.setRecordCalls(true)
-                }
+                // Muse's question sets it itself.
+                val question = RecordAsk.question.value
+                pressed = true
                 card.dialog.dismiss()
+                withOwner(question, onCancel = { question?.let { RecordAsk.answer(it, false) } }) {
+                    if (question != null) RecordAsk.answer(question, true) else MuseRoomsRuntime.setRecordCalls(true)
+                }
             })
         card.show(cancelable = true)
     }

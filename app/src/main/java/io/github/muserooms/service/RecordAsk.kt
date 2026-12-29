@@ -18,7 +18,8 @@ internal object RecordAsk {
     private val _question = MutableStateFlow<Question?>(null)
     val question: StateFlow<Question?> = _question
 
-    fun answer(on: Boolean) { _question.value?.answer?.complete(on) }
+    /** The owner's answer to [q], and to no other. */
+    fun answer(q: Question, on: Boolean) { q.answer.complete(on) }
 
     suspend fun set(on: Boolean, isOn: Boolean, apply: (Boolean) -> Unit): JSONObject {
         if (on && !isOn) confirm()

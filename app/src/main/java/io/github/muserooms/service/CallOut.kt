@@ -40,8 +40,8 @@ internal object CallOut {
     private val _card = MutableStateFlow<Card?>(null)
     val card: StateFlow<Card?> = _card
 
-    /** The owner's answer to the card that shows. */
-    fun answer(yes: Boolean) { _card.value?.answer?.complete(yes) }
+    /** The owner's answer to [card], and to no other: by the time a PIN is entered another person may show. */
+    fun answer(card: Card, yes: Boolean) { card.answer.complete(yes) }
 
     /** The phone's own call shows from here on. */
     fun begun() { _card.value?.let { if (it.placing) _card.compareAndSet(it, null) } }

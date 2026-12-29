@@ -55,8 +55,8 @@ object MuseReadGate {
     /** A new owner: Muse may read nothing until they allow it. */
     fun forgetOwner() = MuseReads.entries.forEach { setAlways(it, false) }
 
-    /** The owner's answer to the question that shows. */
-    fun answer(answer: OwnerAsk.Answer) { _question.value?.answer?.complete(answer) }
+    /** The owner's answer to [q], and to no other: by the time a PIN is entered another question may show. */
+    fun answer(q: Question, answer: OwnerAsk.Answer) { q.answer.complete(answer) }
 
     /** Returns once Muse may read [what]; throws what to tell Muse when it may not. */
     suspend fun pass(what: MuseReads, detail: String = "") {
