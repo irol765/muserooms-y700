@@ -2,8 +2,6 @@ package io.github.muserooms.service
 
 import io.github.muserooms.service.OwnerAsk.Answer
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -47,19 +45,26 @@ class OwnerAskTest {
         for (said in listOf("LINEの通知読んで", "さっきの電話要約して、お願い", "Read my notifications please")) assertNull(said, answer(said))
     }
 
-    @Test fun onlyAClearYesTakesMusesCall() {
-        for (yes in listOf("いいよ", "いいよ！", "うん、いいよ", "はい", "どうぞ", "大丈夫", "ヘイミューズ、いいよ", "OK", "Sure",
-            "いいですよ", "うんうん", "はい、お願いします", "もちろんいいよ", "Yeah sure",
-            "いいよどうした？", "いいよ、どうしたの？", "うん、なに？", "はい、何？",
-            "良いよ、どう？", "良いよどうした？", "イイヨ", "オッケー", "ええよ", "了解", "よろしくお願いします")) {
-            assertTrue(yes, OwnerAsk.clearYes(yes))
-        }
-        for (no in listOf("だめ", "今はだめ", "あとで", "いいよ、でもあとで", "大丈夫じゃない", "見ない", "いや",
-            "音量下げて", "今日の天気は", "", "うーん",
-            "うん、ちょっと待って", "はい、今忙しい", "大丈夫、今忙しい", "いいよって言いたいけど", "無理")) {
-            assertFalse(no, OwnerAsk.clearYes(no))
-        }
-    }
+    private fun museCall(expected: Boolean?, vararg said: String) =
+        said.forEach { assertEquals(it, expected, OwnerAsk.museCallAnswer(it)) }
+
+    @Test fun aClearYesTakesMusesCall() = museCall(true,
+        "いいよ", "いいよ！", "いい よ", "うん、いいよ", "はい", "どうぞ", "いいですよ", "うんうん", "はい、お願いします", "もちろんいいよ",
+        "いいよどうした？", "いいよ、どうしたの？", "うん、なに？", "はい、何？", "良いよ、どう？", "イイヨ", "オッケー", "ええよ", "了解",
+        "よろしくお願いします", "あ、いいよ", "今いいよ", "今なら大丈夫だよ", "大丈夫だよ", "全然いいよ", "ヘイミューズ、いいよ", "もしもし、はい",
+        "問題ないよ", "うん、かまわないよ", "OK", "あ、OK", "OKだよ", "Sure", "Yeah sure", "Oh, sure", "Yes, go ahead")
+
+    @Test fun aClearNoOrNotNowEndsMusesCall() = museCall(false,
+        "だめ", "ダメ", "今はだめ", "いいえ", "ううん", "いや", "無理", "あとで", "いいよ、でもあとで", "大丈夫じゃない", "見ない", "結構です",
+        "うん、ちょっと待って", "はい、今忙しい", "大丈夫、今忙しい", "No", "No, thanks", "Not now", "Yes, wait a moment", "I'm busy")
+
+    @Test fun wordsThatSayNeitherAreNotGuessedAt() = museCall(null,
+        // A yes word that may say no.
+        "もういいよ", "モウイイヨ", "うん、もういいよ", "いいよ、もう", "もう大丈夫", "今日はいいよ", "それはいいよ", "今はいいよ", "いまはいいよ",
+        "別にいいよ", "いや、いいよ", "結構いいよ", "大丈夫", "大丈夫です", "いいよって言われた", "いいよって言いたいけど",
+        // Other talk, some of it with a yes word inside another word.
+        "", "うーん", "音量下げて", "今日の天気は", "これはいい曲", "わからない", "聞こえないよ", "Tokyoの天気", "yesterday", "measure it", "I said ok",
+        "not sure", "I don't know", "うん、昨日の話の続きなんだけど、あの映画の最後のところがすごく良くてね")
 
     @Test fun `only a bare yes makes a phone call`() {
         for (yes in listOf("はい", "うん、お願い。", "かけて", "OK", "Yes, please")) assertEquals(yes, true, OwnerAsk.callAnswer(yes))
@@ -75,7 +80,8 @@ class OwnerAskTest {
         for (t in listOf("好的", "拨打", "可以")) assertEquals(t, true, OwnerAsk.callAnswer(t))
         for (t in listOf("不要", "取消", "別打")) assertEquals(t, false, OwnerAsk.callAnswer(t))
         for (t in listOf("给花子打电话", "打电话给花子好吗", "可以吗")) assertNull(t, OwnerAsk.callAnswer(t))
-        for (t in listOf("好的", "好的，怎么了？", "可以", "請說")) assertTrue(t, OwnerAsk.clearYes(t))
-        for (t in listOf("不要", "等一下", "好的，等一下", "可以吗", "现在很忙", "取消")) assertFalse(t, OwnerAsk.clearYes(t))
+        for (t in listOf("好的", "好的，怎么了？", "可以", "請說")) assertEquals(t, true, OwnerAsk.museCallAnswer(t))
+        for (t in listOf("不要", "等一下", "好的，等一下", "现在很忙", "取消")) assertEquals(t, false, OwnerAsk.museCallAnswer(t))
+        for (t in listOf("可以吗", "好像不对")) assertNull(t, OwnerAsk.museCallAnswer(t))
     }
 }

@@ -49,15 +49,26 @@ object OwnerAsk {
     }
 
     /**
-     * A yes to Muse's call: a yes word, and nothing that puts it off. "いいよ、どうした？" is a yes;
-     * "うん、ちょっと待って", "はい、今忙しい" and "いいよって言いたいけど" are not.
+     * The answer to Muse's call: a yes, a no, or null when the words do not say which. Nothing is guessed: "もういいよ",
+     * "今日はいいよ" and a bare "大丈夫" can mean either, and other talk is no answer, so the owner is asked again.
+     * "いいよ、どうした？" is a yes; "うん、ちょっと待って" and "はい、今忙しい" put it off, which is a no.
      */
-    internal fun clearYes(said: String): Boolean {
+    internal fun museCallAnswer(said: String): Boolean? {
         val t = kana(said.filterNot { it.isWhitespace() || it in "、。，,.!！?？「」~〜" }.lowercase())
-        if (t.isEmpty() || t.length > 20) return false
+        val english = said.lowercase().replace('\u2019', '\'')
+        if (t.isEmpty() || t.length > 30 || CANNOT_TELL.any { it in t } || ENGLISH_CANNOT_TELL.containsMatchIn(english)) return null
         if (ChineseAnswers.clearYes(t)) return true
-        if (t == "no" || DENY_WORDS.any { it in t } || NOT_NOW_WORDS.any { it in t }) return false
-        return YES_WORDS.any { it in t }
+        if (ChineseAnswers.clearNo(t)) return false
+        // "問題ない" and "かまわない" hold a "ない", but say yes.
+        val rest = NO_OBJECTION.fold(t) { text, word -> text.replace(word, "") }
+        if (NOT_NOW_WORDS.any { it in rest } || ENGLISH_NO.containsMatchIn(english)) return false
+        if (DENY_WORDS.any { it in rest }) {
+            // "いや、いいよ" says both.
+            val without = DENY_WORDS.fold(t) { text, word -> text.replace(word, "") }
+            return if (YES_WORDS.any { it in without }) null else false
+        }
+        if (EITHER_WAY.any { it in t } || BARE_FINE.matches(t)) return null
+        return if (YES.find(t) != null || ENGLISH_YES.find(english) != null) true else null
     }
 
     /**
@@ -71,11 +82,24 @@ object OwnerAsk {
             .replace("宜しく", "よろしく").replace("願い", "ねがい")
     }
 
+    private val NO_OBJECTION = listOf("問題ない", "問題なし", "構わない", "かまわない")
     private val YES_WORDS = listOf("いいよ", "いいですよ", "いいね", "いいっすよ", "ええよ", "おっけー", "どうぞ", "おねがい",
-        "よろしく", "大丈夫", "うん", "はい", "了解", "okay", "yeah", "sure", "yes", "ok")
-    /** Words that put the yes off: wait, busy, later, but. */
-    private val NOT_NOW_WORDS = listOf("待って", "まって", "忙し", "いそがし", "ちょっと", "無理", "むり", "あとで", "後で", "今は",
-        "今度", "また", "けど", "でも", "ない", "later", "wait", "busy", "but", "not")
+        "よろしく", "大丈夫", "うん", "はい", "了解") + NO_OBJECTION
+    /** What may come before the yes. Not "今日は" or "それは": "今日はいいよ" can say no. */
+    private val BEFORE_YES = listOf("へいみゅーず", "みゅーず", "もしもし", "もちろん", "全然", "ぜんぜん", "今なら", "いまなら", "今", "いま",
+        "えっと", "えーと", "ああ", "あ", "おお", "お", "heymuse", "muse", "oh", "well", "ofcourse")
+    private val YES = Regex(BEFORE_YES.joinToString("|", "^(?:", ")*(?:") + YES_WORDS.joinToString("|") + ")")
+    /** English words are read whole, in the text with its spaces: "yesterday" and "Tokyo" say nothing. */
+    private val ENGLISH_YES = Regex("^(?:(?:あ+|お+|うん|はい|oh|well|hey|muse|of course)[\\s、。，,.!！?？]*)*(?:okay|ok|yeah|sure|yes)(?![a-z])")
+    private val ENGLISH_NO = Regex("\\b(?:no|nope|nah|not now|not today|later|wait|busy|can't|cannot|don't|stop|cancel|never mind)\\b")
+    private val ENGLISH_CANNOT_TELL = Regex("\\b(?:not sure|don't know|no problem|no worries|why not|can't hear)\\b")
+    private val CANNOT_TELL = listOf("わからない", "分からない", "聞こえない", "きこえない")
+    /** Words that put it off: wait, busy, later. */
+    private val NOT_NOW_WORDS = listOf("待って", "まって", "忙し", "いそがし", "無理", "むり", "あとで", "後で", "今度", "ない")
+    /** Words that turn a yes word around, or may: enough, for now, but. */
+    private val EITHER_WAY = listOf("もう", "今は", "いまは", "別に", "べつに", "って言", "けど", "でも", "ちょっと", "また", "but", "not")
+    /** "I am fine": come on, or no thanks. "今なら大丈夫" and "大丈夫だよ" do say yes. */
+    private val BARE_FINE = Regex("(?:ああ|あ|うん|へいみゅーず|みゅーず)*大丈夫(?:です)?")
 
     private val CALL_YES = setOf("はい", "うん", "ええ", "お願い", "お願いします", "おねがい", "おねがいします", "発信", "発信して", "かけて", "かけてください",
         "いいよ", "はいお願いします", "うんお願い", "はいかけて", "うんかけて", "ok", "okay", "オッケー", "yes", "yesplease", "sure", "callthem", "goahead")

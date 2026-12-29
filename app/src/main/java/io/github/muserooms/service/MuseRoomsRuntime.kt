@@ -201,8 +201,9 @@ object MuseRoomsRuntime {
     /**
      * `muserooms.call`: the ring card and Muse's recorded message, then the microphone opens for
      * the answer, under the ring card, for [MUSE_ANSWER_WAIT_MS] once it listens. On a clear yes
-     * ("いいよ") that same call goes on as the conversation: one session, so Muse answers once. Any
-     * other first words, or silence, end it ([CallCoordinator], [museCallAnswered]). The answer
+     * ("いいよ") that same call goes on as the conversation: one session, so Muse answers once. A no or silence
+     * ends it ([CallCoordinator], [museCallAnswered]). Words that say neither are not guessed at: the screen asks
+     * for a yes or a no, and the microphone opens again, up to [MUSE_ASK_AGAIN] times. The answer
      * button opens the conversation at once.
      */
     private suspend fun callOwner(session: LinkSession, path: String, topic: String): JSONObject {
@@ -217,8 +218,12 @@ object MuseRoomsRuntime {
         if (!st.wakeWordEnabled) busy("the owner has turned listening off")
         if (st.resting && !st.restListens) busy("the owner has set the Echo Show to rest")
         museAnswer = null
-        _state.update { it.copy(museCalling = true, museCallTopic = topic) }
+        museUnclearGen = 0L
+        _state.update { it.copy(museCalling = true, museUnclear = false, museCallTopic = topic) }
         var answeringGen = 0L
+        var askedAgain = 0
+        /** Until when the microphone may still open again after an unclear answer; 0 for the first time. */
+        var reopenUntil = 0L
         try {
             speak(session, path) { _state.value.museCalling && museAnswer == null }
             var until = 0L
@@ -228,10 +233,20 @@ object MuseRoomsRuntime {
                     // The message is over: the microphone opens for the answer, the ring card still up.
                     // "Hey Muse" during the message opened it already.
                     if (!isCallActive && !startVoiceCall(answering = true)) {
+                        // The call with the unclear answer may still be closing.
+                        if (SystemClock.elapsedRealtime() < reopenUntil) { delay(150L); continue }
                         museAnswer = "no_answer"
                         break
                     }
                     answeringGen = activeCallGen
+                }
+                if (museUnclearGen == answeringGen) {
+                    if (askedAgain == MUSE_ASK_AGAIN) { museAnswer = "unclear"; break }
+                    askedAgain++
+                    answeringGen = 0L
+                    until = 0L
+                    reopenUntil = SystemClock.elapsedRealtime() + MUSE_REOPEN_MS
+                    continue
                 }
                 if (!isCallGenActive(answeringGen)) { museAnswer = "no_answer"; break }
                 // The answer time below rules while it waits, not the call's silence timer.
@@ -252,13 +267,15 @@ object MuseRoomsRuntime {
                 if (answeringGen != 0L && isCallGenActive(answeringGen)) hangupCall("muse_call_cancelled", expectedCall = answeringGen)
                 stopVoice()
             }
-            _state.update { it.copy(museCalling = false) }
+            _state.update { it.copy(museCalling = false, museUnclear = false) }
         }
         fun ended(answer: String, note: String) = JSONObject().put("answer", answer).put("note", note)
         return when (museAnswer) {
             "accepted" -> ended("accepted", "They said yes and the conversation is on: go on to your point. " +
                 "They have heard your call, so do not ask again.")
             "declined" -> ended("declined", "The owner cannot talk now.")
+            "unclear" -> ended("unclear", "They said something, but not whether it is a yes or a no, so the conversation did not start. " +
+                "Take it as neither: write to them in the chat, or try later.")
             else -> ended("no_answer", "No answer. Try later, or pin a note with display.card.")
         }
     }
@@ -266,12 +283,22 @@ object MuseRoomsRuntime {
     /** The silence timer of the call on now, so Muse's call can hold it while it waits for the answer. */
     @Volatile private var activeSilenceTimer: CallSilenceTimer? = null
 
-    /** How Muse's call was answered: accepted, declined or no_answer; null while it rings. */
+    /** How Muse's call was answered: accepted, declined, unclear or no_answer; null while it rings. */
     @Volatile private var museAnswer: String? = null
+    /** The call whose answer said neither yes nor no; 0 when none did. */
+    @Volatile private var museUnclearGen = 0L
 
-    /** The owner's first words to Muse's call: a yes goes on as the conversation in this call; anything else ends it. */
-    private fun museCallAnswered(yes: Boolean) {
-        if (!_state.value.museCalling || museAnswer != null) return
+    /** The owner's first words to Muse's call: a yes goes on as the conversation in this call, a no ends it, and null (neither) has [callOwner] ask again. */
+    private fun museCallAnswered(yes: Boolean?, callGen: Long) {
+        if (!_state.value.museCalling || museAnswer != null || museUnclearGen == callGen) return
+        if (yes == null) {
+            Log.i(TAG, "Muse's call: the answer was not clear")
+            _state.update { it.copy(museUnclear = true) }
+            museUnclearGen = callGen
+            // Muse heard the words as talk: this call closes before it replies to them.
+            hangupCall("muse_call_unclear", expectedCall = callGen, chime = false)
+            return
+        }
         Log.i(TAG, "Muse's call: ${if (yes) "accepted" else "declined"} by voice")
         museAnswer = if (yes) "accepted" else "declined"
         // The conversation opens on the right at once, as one answered by the button.
@@ -326,6 +353,9 @@ object MuseRoomsRuntime {
 
     /** How long the microphone listens for the answer to Muse's call. */
     private const val MUSE_ANSWER_WAIT_MS = 15_000L
+    /** How often an unclear answer is asked for again: the room's own talk must not keep the microphone open. */
+    private const val MUSE_ASK_AGAIN = 2
+    private const val MUSE_REOPEN_MS = 6_000L
 
 
     /** Muse's recorded voice ended or was stopped: Muse stops talking, and the music comes back up unless a call holds it down. */
@@ -1484,8 +1514,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 _state.update { if (it.callFace == null || it.callFace === previewFace) it.copy(callFace = face) else it }
                 previewFace = face
             }
-            "muse_calling" -> _state.update {
-                it.copy(museCalling = true, museCallTopic = previewSamples().topic)
+            "muse_calling", "muse_unclear" -> _state.update {
+                it.copy(museCalling = true, museUnclear = mode == "muse_unclear", museCallTopic = previewSamples().topic)
             }
             "speaking-long" -> _state.update {
                 it.copy(
@@ -1520,6 +1550,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                         callFace = it.callFace.takeIf { now -> now !== face },
                         museName = name ?: it.museName,
                         museCalling = false,
+                        museUnclear = false,
                         museCallTopic = "",
                         previewTime = null,
                         callPhase = CallPhase.IDLE,
@@ -1822,7 +1853,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     onEndWord = { scope.launch { hangupCall("end_word") } },
                     onQuickAction = { said -> endsPhoneCall(said, callGen) || byWake && quickAction(said, callStartedAt, callGen, ownerKey) },
                     onTalk = { endQuickCandidate(callGen) },
-                    onMuseAnswer = { yes -> scope.launch { if (isCallGenActive(callGen)) museCallAnswered(yes) } },
+                    onMuseAnswer = { yes -> scope.launch { if (isCallGenActive(callGen)) museCallAnswered(yes, callGen) } },
                 ) {
                     // After the wake word the user may still be speaking: no sound, nothing cut.
                     if (!byWake) {
@@ -2128,7 +2159,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         }
     }
 
-    fun hangupCall(reason: String = "user_hangup", expectedCall: Long? = null) {
+    fun hangupCall(reason: String = "user_hangup", expectedCall: Long? = null, chime: Boolean = true) {
         var jobToCancel: Job? = null
         var callToStop: RealtimeCall? = null
         var wasActive = false
@@ -2150,7 +2181,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         }
 
         resetCallState(guardUntil)
-        if (wasActive) EarconPlayer.playEndChime()
+        if (wasActive && chime) EarconPlayer.playEndChime()
 
         // Leave the transport and playback owner alive until end-call completes.
         callToStop?.requestHangup(reason) ?: jobToCancel?.cancel()
@@ -2872,8 +2903,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     "first make an MP3 with your TTS of that (動画できたよ。一緒に見る？). " +
                     "The conversation opens in the Echo Show's current chat (chat.current names it): write the same words there before calling, " +
                     "so its log starts from your call. Pass the MP3's path and the topic. The Echo Show rings and plays it, then listens about 15 seconds for the answer. " +
-                    "Only a clear yes (いいよ, うん, はい, どうぞ) or the answer button starts the conversation; a no, anything else or silence ends the call. " +
-                    "This returns when they answer: accepted, declined or no_answer. " +
+                    "Only a clear yes (いいよ, うん, はい, どうぞ) or the answer button starts the conversation; a no or silence ends the call. When the words say neither, the Echo Show asks for a yes or a no itself. " +
+                    "This returns when they answer: accepted, declined, no_answer or unclear (neither a yes nor a no: do not take it as one). " +
                     "When accepted, the conversation is on (if they answered by voice, their yes is its first words): go on to your point, without asking again. " +
                     "Fails with busy during a conversation, a ringing phone, while the owner's phone is away, or when the owner has set the Echo Show to rest or turned listening off.",
                 required = mapOf(

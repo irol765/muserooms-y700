@@ -421,6 +421,7 @@
     <string name="ring_muse">Muse 來電</string>
     <string name="ring_muse_about">Muse 來電 · <xliff:g id="subject" example="Dinner">%1$s</xliff:g></string>
     <string name="ring_muse_listening">等待你的回答</string>
+    <string name="ring_muse_unclear">也可以說 <b>好的</b> 或 <b>不要</b></string>
     <string name="ring_muse_connecting">正在連線…</string>
     <string name="cd_ring_accept">接聽</string>
     <string name="cd_ring_decline">拒絕</string>

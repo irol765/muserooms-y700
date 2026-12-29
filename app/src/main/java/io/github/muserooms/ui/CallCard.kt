@@ -101,7 +101,7 @@ internal class CallCard(
     private fun showSub() {
         val now = look ?: return
         val text = if (peeking) now.number else now.sub
-        if (sub.text != text) sub.fit(text, SUB_SIZE)
+        if (sub.text.toString() != text.toString()) sub.fit(text, if (now.hint && !peeking) HINT_SIZE else SUB_SIZE)
     }
 
     /** Muse's mark, or the person: the photo, else the initials, else a figure. */
@@ -274,9 +274,9 @@ internal class CallCard(
     }
 
     /** All of [text] in one line: smaller when it is long, so that no digit of a number is cut off. */
-    private fun TextView.fit(text: String, size: Int) {
+    private fun TextView.fit(text: CharSequence, size: Int) {
         var px = size
-        do setTextSize(TypedValue.COMPLEX_UNIT_PX, px.toFloat()) while (paint.measureText(text) > textW && --px >= MIN_SIZE)
+        do setTextSize(TypedValue.COMPLEX_UNIT_PX, px.toFloat()) while (android.text.Layout.getDesiredWidth(text, paint) > textW && --px >= MIN_SIZE)
         this.text = text
     }
 
@@ -314,6 +314,7 @@ internal class CallCard(
         const val MIN_SIZE = 18
         const val SUB_GAP = 6
         const val SUB_SIZE = 20
+        const val HINT_SIZE = 17
         const val SUB_H = 26
         const val BUTTONS_GAP = 32
         const val BUTTON = 64

@@ -19,8 +19,8 @@ internal class CallCoordinator(
     private val onThinking: () -> Unit = {},
     /** Muse started speaking, or the user said more: not a quick action any more. */
     private val onTalk: () -> Unit = {},
-    /** The owner's first words while Muse's call waits for an answer: a clear yes or not. */
-    private val onMuseAnswer: (Boolean) -> Unit = {},
+    /** The owner's first words while Muse's call waits for an answer: a yes, a no, or null when they do not say which. */
+    private val onMuseAnswer: (Boolean?) -> Unit = {},
     private val playReady: () -> Unit,
 ) {
     private val transcript = CallTranscript()
@@ -85,7 +85,7 @@ internal class CallCoordinator(
             is VoiceCallEvent.UserTranscript -> {
                 val cleaned = sanitizeDisplayText(ev.text)
                 // Muse called the owner: a clear yes ("いいよ") goes on as the conversation, in this same
-                // call (one session); anything else ends the call. The words are the answer only: not a
+                // call (one session); a no ends it, and words that say neither are asked for again. The words are the answer only: not a
                 // quick action, an end word ("大丈夫"), or an answer to a question on screen.
                 val museAnswer = cleaned.isNotBlank() && _state.value.museCalling
                 // "Hey Muse, next song": the device runs it and the call closes without the card.
@@ -94,11 +94,11 @@ internal class CallCoordinator(
                     return
                 }
                 if (museAnswer) {
-                    val yes = OwnerAsk.clearYes(cleaned)
-                    Log.i("MuseRoomsCall", "Muse's call answered: ${if (yes) "yes" else "not a yes"} (${cleaned.length} chars)")
+                    val yes = OwnerAsk.museCallAnswer(cleaned)
+                    Log.i("MuseRoomsCall", "Muse's call answered: ${when (yes) { true -> "yes"; false -> "no"; null -> "unclear" }} (${cleaned.length} chars)")
                     onMuseAnswer(yes)
-                    if (!yes) {
-                        CallDiagnostics.record("call", "muse_call_declined")
+                    if (yes != true) {
+                        CallDiagnostics.record("call", if (yes == false) "muse_call_declined" else "muse_call_unclear")
                         return
                     }
                 }
