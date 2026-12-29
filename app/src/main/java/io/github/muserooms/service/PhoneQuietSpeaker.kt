@@ -6,7 +6,7 @@ import android.media.AudioManager
 import android.util.Log
 
 /** The Echo Show's music stream and the phone's player, for [PhoneQuiet]. */
-internal class PhoneQuietSpeaker(context: Context, private val prefs: SharedPreferences) : PhoneQuiet.Speaker {
+internal class PhoneQuietSpeaker(private val context: Context, private val prefs: SharedPreferences) : PhoneQuiet.Speaker {
     private val audio = context.getSystemService(AudioManager::class.java)
 
     override var muted: Boolean
@@ -21,6 +21,7 @@ internal class PhoneQuietSpeaker(context: Context, private val prefs: SharedPref
                 audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC,
                     if (on) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE, 0)
             }
+            if (!on) CallVolume.unmuted(context)
         }
 
     private var orders = 0
