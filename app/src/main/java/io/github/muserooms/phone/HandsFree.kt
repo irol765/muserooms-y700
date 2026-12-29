@@ -46,7 +46,12 @@ internal data class HandsFreeState(
  * Works on its own thread, as the Bluetooth service can take its time. [onChange] comes from there too.
  */
 @SuppressLint("MissingPermission")
-internal class HandsFree(private val context: Context, private val onChange: (HandsFreeState) -> Unit) {
+internal class HandsFree(
+    private val context: Context,
+    /** The address of the phone the owner set, or null. */
+    private val chosen: () -> String?,
+    private val onChange: (HandsFreeState) -> Unit,
+) {
     private val worker by lazy { Handler(HandlerThread("hands-free").apply { start() }.looper) }
     private val book by lazy { PhoneBook(context, worker) { if (state.inCall && state.name.isEmpty()) look() } }
     private var client: BluetoothProfile? = null
@@ -75,6 +80,9 @@ internal class HandsFree(private val context: Context, private val onChange: (Ha
         }, HEADSET_CLIENT)
         book.start()
     }
+
+    /** The owner set another phone. */
+    fun chosenChanged() { worker.post { look() } }
 
     fun answer() = ask("answer") { hf, phone ->
         hf.javaClass.getMethod("acceptCall", BluetoothDevice::class.java, Int::class.javaPrimitiveType).invoke(hf, phone, 0)
@@ -108,7 +116,7 @@ internal class HandsFree(private val context: Context, private val onChange: (Ha
     private fun ask(what: String, step: (BluetoothProfile, BluetoothDevice) -> Any?) {
         worker.post {
             val hf = client
-            val phone = hf?.connectedDevices?.firstOrNull()
+            val phone = hf?.connectedDevices?.let { theirs(it, chosen(), BluetoothDevice::getAddress) }
             if (hf == null || phone == null) { Log.w(TAG, "cannot $what: no phone"); return@post }
             runCatching { step(hf, phone) }
                 .onSuccess { Log.i(TAG, "$what: ${if (it == false) "refused" else "asked"}") }
@@ -120,7 +128,7 @@ internal class HandsFree(private val context: Context, private val onChange: (Ha
     private fun look() {
         val next = runCatching {
             val hf = client
-            val phone = hf?.connectedDevices?.firstOrNull()
+            val phone = hf?.connectedDevices?.let { theirs(it, chosen(), BluetoothDevice::getAddress) }
             book.follow(phone)
             if (hf == null || phone == null) HandsFreeState().also { count = 0 } else {
                 val all = calls(hf, phone)
@@ -156,18 +164,25 @@ internal class HandsFree(private val context: Context, private val onChange: (Ha
         fun <T> theOneToEnd(calls: List<T>, state: (T) -> Int): T? =
             listOf(ACTIVE, DIALING, ALERTING).firstNotNullOfOrNull { wanted -> calls.firstOrNull { state(it) == wanted } }
 
-        const val TAG = "MuseRoomsCall"
+        /**
+         * The phone whose calls these are: the one the owner set, and no other, so nobody's phone is called from in its
+         * place. Without one set, the first that is connected.
+         */
+        fun <T> theirs(connected: List<T>, chosen: String?, address: (T) -> String): T? =
+            if (chosen == null) connected.firstOrNull() else connected.firstOrNull { address(it).equals(chosen, ignoreCase = true) }
+
+        private const val TAG = "MuseRoomsCall"
         /** Hidden in the public SDK: BluetoothProfile.HEADSET_CLIENT, and names and values of BluetoothHeadsetClient. */
-        const val HEADSET_CLIENT = 16
-        const val AUDIO_CONNECTED = 2
-        const val ACTIVE = 0
-        const val DIALING = 2
+        private const val HEADSET_CLIENT = 16
+        private const val AUDIO_CONNECTED = 2
+        private const val ACTIVE = 0
+        private const val DIALING = 2
         /** It rings at the other end. */
-        const val ALERTING = 3
-        const val INCOMING = 4
-        const val ENDED = 7
-        const val SOUND_WAIT_MS = 2_000L
-        val CHANGES = listOf("AG_CALL_CHANGED", "AUDIO_STATE_CHANGED", "CONNECTION_STATE_CHANGED")
+        private const val ALERTING = 3
+        private const val INCOMING = 4
+        private const val ENDED = 7
+        private const val SOUND_WAIT_MS = 2_000L
+        private val CHANGES = listOf("AG_CALL_CHANGED", "AUDIO_STATE_CHANGED", "CONNECTION_STATE_CHANGED")
             .map { "android.bluetooth.headsetclient.profile.action.$it" }
     }
 }

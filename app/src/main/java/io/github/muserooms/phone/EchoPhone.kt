@@ -11,6 +11,7 @@ import android.util.Log
 internal class EchoPhone private constructor(
     context: Context,
     mic: MicLoan,
+    chosen: () -> String?,
     /** The call or [muted] changed. Comes from other threads. */
     private val onChange: (HandsFreeState, muted: Boolean) -> Unit,
     openEar: () -> CallEar?,
@@ -19,7 +20,7 @@ internal class EchoPhone private constructor(
 ) {
     private val voice = CallVoice(::CallAudioSocket, ::EchoSpeaker, { EchoMic(mic) }, ::noSound, { Log.i(TAG, it) }, openEar, recordsAll, openTape)
     val loudness = CallLoudness(context)
-    val line = HandsFree(context, ::follow)
+    val line = HandsFree(context, chosen, ::follow)
     @Volatile private var state = HandsFreeState()
 
     /** The owner talks through the Echo Show now. */
@@ -76,9 +77,9 @@ internal class EchoPhone private constructor(
     companion object {
         private const val TAG = "MuseRoomsCall"
 
-        fun install(context: Context, mic: MicLoan, openEar: () -> CallEar?, recordsAll: () -> Boolean, openTape: () -> CallTape?,
+        fun install(context: Context, mic: MicLoan, chosen: () -> String?, openEar: () -> CallEar?, recordsAll: () -> Boolean, openTape: () -> CallTape?,
             onChange: (HandsFreeState, muted: Boolean) -> Unit): EchoPhone? =
-            if (CallAudioSocket.installed()) EchoPhone(context, mic, onChange, openEar, recordsAll, openTape).also { it.line.start() } else null
+            if (CallAudioSocket.installed()) EchoPhone(context, mic, chosen, onChange, openEar, recordsAll, openTape).also { it.line.start() } else null
 
         /**
          * The sound is here while a call comes in too (the phone sends its ringtone), but nobody talks before

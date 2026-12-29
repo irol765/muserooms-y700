@@ -41,6 +41,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - The notice that the wake word is paused now stays on the screen until the wake word is heard again.
 - "Answer" on Muse's call opens the conversation even when the connection is slow.
 - A conversation no longer ends by itself when you ask for something like "turn it down" soon after your first words.
+- With two phones connected, the Echo Show makes and takes calls with the phone you set, not the one that connected first.
 
 ## 0.5.0 - 2026-12-30
 

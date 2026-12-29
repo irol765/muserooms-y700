@@ -82,6 +82,8 @@ All notable changes to this fork are recorded here. The format follows
 - "Answer" on Muse's call opens the conversation also when the call that listened for the answer closes slowly. It gave up after 3 seconds, while a closing call may hold the next one back for 8.
 - A conversation does not close when Muse runs a command such as the volume for something said later. Only the first words after the wake word can be a quick action, but the window for them stayed
   open for 10 seconds.
+- With two phones connected, calls are those of the set phone (`HandsFree.theirs`): it is the one that rings, is called from, and whose contacts are used. It was whichever connected first. Without a
+  set phone it still is.
 
 ## [0.5.0] - 2026-12-30
 

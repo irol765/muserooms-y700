@@ -729,7 +729,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     followCalls(noticed.with(line))
                 }
             }
-            echoPhone = EchoPhone.install(ctx, micLoan, ::callEar, { _state.value.recordCalls }, ::callTape) { now, muted ->
+            echoPhone = EchoPhone.install(ctx, micLoan, ::phoneAddress, ::callEar, { _state.value.recordCalls }, ::callTape) { now, muted ->
                 main.post {
                     line = now
                     faces.line(now, muted)
@@ -1221,6 +1221,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         val connected = address != null && phoneWatcher?.isConnected(address) == true
         synchronized(phoneGate) { phoneGate.choose(address, connected) }
         _state.update { it.copy(phoneName = if (address == null) "" else name ?: address, phoneConnected = connected) }
+        echoPhone?.line?.chosenChanged()
         followPhone()
     }
 
