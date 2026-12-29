@@ -14,11 +14,11 @@ class RecordAskTest {
     @Test
     fun `on needs the owner's press, off does not`() = runBlocking {
         val no = async(start = CoroutineStart.UNDISPATCHED) { runCatching { RecordAsk.set(true, isOn = false) { set += it } } }
-        RecordAsk.answer(false)
+        RecordAsk.answer(RecordAsk.question.value!!, false)
         assertEquals("declined", (no.await().exceptionOrNull() as CommandFailure).code)
         assertEquals(emptyList<Boolean>(), set)
         val yes = async(start = CoroutineStart.UNDISPATCHED) { RecordAsk.set(true, isOn = false) { set += it } }
-        RecordAsk.answer(true)
+        RecordAsk.answer(RecordAsk.question.value!!, true)
         assertEquals(true, yes.await().getBoolean("auto_record"))
         RecordAsk.set(false, isOn = true) { set += it }
         assertEquals(listOf(true, false), set)

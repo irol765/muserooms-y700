@@ -30,6 +30,8 @@ All notable changes to this fork are recorded here. The format follows
   the next one.
 - A spoken answer to a question of Muse's access counts only when nothing else is said (`OwnerAsk.voiceAnswer`). "これから出かけるね" was taken for
   "from now on", and a request that came late ("LINEの通知読んで") for a yes.
+- A yes that waits for the PIN answers the question it was given to, and no other; the PIN pad goes with its question, and closing it without a PIN is a no
+  (`MuseReadGate`, `RecordAsk`, `CallOut`). Before, it went to whatever Muse asked by then, and Muse was told "declined" while the recording of calls went on.
 
 ## [0.5.0] - 2026-12-30
 

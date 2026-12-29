@@ -12,6 +12,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed: the avatar's video for music went on for some seconds after you asked to stop the music.
 - Fixed: the iPhone's notifications could stop coming to the Echo Show, for example after an update of the app or a restart of the iPhone.
 - Fixed: while the screen asked whether Muse may see something, other talk could be taken for a yes. Only the answer itself counts now, such as "Allow once" or "Always allow".
+- Fixed: with a PIN needed, a yes entered late could allow something else Muse had asked for meanwhile, and a yes to recording calls was told to Muse as a no although it was turned on.
 
 ## 0.5.0 - 2026-12-30
 
