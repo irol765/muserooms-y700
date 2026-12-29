@@ -51,6 +51,8 @@ All notable changes to this fork are recorded here. The format follows
 - The browser keeps at most three popups over a page. A page cannot open more by itself; when a person does, the oldest one closes.
 - Music that was turned down for a conversation comes back to its level after a phone call that ended the conversation (`MusicDuck`). The call
   mutes the music, and its 0 was taken for a level someone had set, so the music stayed quiet.
+- A voice Muse sent (`sound.speak`, `muserooms.call`) stops when the owner's phone rings or a call starts, and none begins during a call
+  (`busy`). Muse's own call then ends as `no_answer`, with the phone given as the reason.
 
 ## [0.5.0] - 2026-12-30
 

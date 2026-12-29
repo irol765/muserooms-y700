@@ -171,6 +171,8 @@ object MuseRoomsRuntime {
             throw CommandFailure("bad_params", "Give the MP3's path on this VM, e.g. workspace/hello.mp3")
         }
         if (isCallActive) throw CommandFailure("busy", "A conversation is open, so no voice can play. Write the message in the chat of that conversation: the owner sees it there at once. Or wait until it ends")
+        fun phoneFirst() { if (ownerOnPhone()) throw CommandFailure("busy", "The owner's phone is ringing or in a call, so no voice can play. Write in the chat, or wait until the call ends") }
+        phoneFirst()
         if (MuseVoice.playing || runtimeSoundPlayer.state == SoundPlayer.State.BUSY) {
             throw CommandFailure("busy", "Wait until the current sound or conversation ends")
         }
@@ -181,6 +183,7 @@ object MuseRoomsRuntime {
         // Muse's call answered or declined, or a conversation opened, while it downloaded: no message.
         if (onlyIf != null && (!onlyIf() || isCallActive)) return JSONObject().put("queued", false)
         if (isCallActive) throw CommandFailure("interrupted", "A conversation started")
+        phoneFirst()
         // The phone's music goes down under Muse's voice, as in a conversation.
         val music = BluetoothMusic.state.value.let { it.active && it.playback == "playing" }
         if (music) CallVolume.duck(ctx) else CallVolume.syncVoice(ctx)
@@ -194,6 +197,8 @@ object MuseRoomsRuntime {
             voiceEnded()
             throw CommandFailure("not_mp3", "Give an MP3 that plays (11 kHz or more)")
         }
+        // It rang in the moment the voice took to start.
+        if (ownerOnPhone()) stopVoice()
         return JSONObject().put("queued", true).put("bytes", bytes.size)
             .put("duration_ms", minOf(duration, SPEAK_MAX_MS)).put("truncated", duration > SPEAK_MAX_MS)
     }
@@ -225,9 +230,10 @@ object MuseRoomsRuntime {
         /** Until when the microphone may still open again after an unclear answer; 0 for the first time. */
         var reopenUntil = 0L
         try {
-            speak(session, path) { _state.value.museCalling && museAnswer == null }
+            speak(session, path) { _state.value.museCalling && museAnswer == null && !ownerOnPhone() }
             var until = 0L
             while (museAnswer == null && _state.value.museCalling) {
+                if (ownerOnPhone()) { museAnswer = "phone"; break }
                 if (MuseVoice.playing || _state.value.museSpeaking) { delay(150L); continue }
                 if (answeringGen == 0L) {
                     // The message is over: the microphone opens for the answer, the ring card still up.
@@ -276,6 +282,7 @@ object MuseRoomsRuntime {
             "declined" -> ended("declined", "The owner cannot talk now.")
             "unclear" -> ended("unclear", "They said something, but not whether it is a yes or a no, so the conversation did not start. " +
                 "Take it as neither: write to them in the chat, or try later.")
+            "phone" -> ended("no_answer", "The owner's phone rang or is in a call, so your call ended. Try later, or pin a note with display.card.")
             else -> ended("no_answer", "No answer. Try later, or pin a note with display.card.")
         }
     }
@@ -283,7 +290,7 @@ object MuseRoomsRuntime {
     /** The silence timer of the call on now, so Muse's call can hold it while it waits for the answer. */
     @Volatile private var activeSilenceTimer: CallSilenceTimer? = null
 
-    /** How Muse's call was answered: accepted, declined, unclear or no_answer; null while it rings. */
+    /** How Muse's call was answered: accepted, declined, unclear, phone (the owner's phone needs them) or no_answer; null while it rings. */
     @Volatile private var museAnswer: String? = null
     /** The call whose answer said neither yes nor no; 0 when none did. */
     @Volatile private var museUnclearGen = 0L
@@ -363,6 +370,9 @@ object MuseRoomsRuntime {
         _state.update { it.copy(museSpeaking = false) }
         if (!isCallActive) appContext?.let { CallVolume.restore(it) }
     }
+
+    /** The owner's phone rings or is in a call: what is said there comes first. */
+    private fun ownerOnPhone(): Boolean = _state.value.phoneCalls.busy || echoPhone?.talking == true
 
     private fun stopVoice() {
         if (!MuseVoice.playing && !_state.value.museSpeaking) return
@@ -1141,9 +1151,13 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         phoneQuiet?.follow(calls.busy)
         // The phone call is the owner's: Muse stops, and the room's microphone stops sending. Not when the
         // call is held for this conversation, unless another one rings.
-        if (calls.busy && isCallActive && !(aside.on && calls.ringing == null)) {
-            Log.i(TAG, "phone call; ending the conversation")
-            hangupCall("phone_ringing")
+        if (calls.busy && !(aside.on && calls.ringing == null)) {
+            if (isCallActive) {
+                Log.i(TAG, "phone call; ending the conversation")
+                hangupCall("phone_ringing")
+            }
+            // Nor does a voice Muse sent talk over the call.
+            stopVoice()
         }
     }
 
@@ -1587,7 +1601,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             return false
         }
         // The owner is on the phone, or about to be: what is said there must not reach Muse.
-        if (!inPhoneCall && (_state.value.phoneCalls.busy || echoPhone?.talking == true)) {
+        if (!inPhoneCall && ownerOnPhone()) {
             Log.i(TAG, "Call refused: the owner is on the phone")
             _talkRefused.tryEmit(Unit)
             return false
