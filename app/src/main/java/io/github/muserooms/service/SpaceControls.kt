@@ -28,7 +28,7 @@ object SpaceControls {
     }
 
     /**
-     * The page for what was typed or asked for: an http(s) address as it is, a bare address
+     * The page for what was typed or asked for: an http(s) address over https, a bare address
      * ("youtube.com", "muse.ai/spaces") over https, a path on muse.ai, else a web search.
      */
     fun addressFor(raw: String): String {
@@ -37,13 +37,16 @@ object SpaceControls {
         if (t.startsWith("/")) return "https://muse.ai$t"
         val scheme = t.substringBefore("://", "").lowercase()
         if (scheme.isNotEmpty()) {
-            if (scheme == "http" || scheme == "https") return t
+            if (scheme == "http" || scheme == "https") return secured(t)
             throw CommandFailure("invalid_params", "Only http and https pages can be opened")
         }
         val host = t.substringBefore('/').substringBefore('?').substringBefore(':')
         val bare = ' ' !in t && (host.contains('.') && !host.startsWith('.') && !host.endsWith('.') || host == "localhost")
         return if (bare) "https://$t" else SEARCH + java.net.URLEncoder.encode(t, "UTF-8")
     }
+
+    /** The https address of an http page: Android opens nothing unencrypted here. */
+    fun secured(url: String): String = if (url.startsWith("http://", ignoreCase = true)) "https://" + url.substring(7) else url
 
     /** What the address bar shows while not typed in: the site, without www. */
     fun label(url: String?): String {

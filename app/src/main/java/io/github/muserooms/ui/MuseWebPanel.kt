@@ -366,8 +366,21 @@ class MuseWebPanel(
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
         webViewClient = object : WebViewClient() {
             // Any http(s) page; app links (intent:, market:) would leave the kiosk, so they do nothing.
-            override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean =
-                !SpaceControls.mayNavigate(req.url.scheme, req.url.host)
+            override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
+                if (!SpaceControls.mayNavigate(req.url.scheme, req.url.host)) return true
+                val page = req.url.toString()
+                val secured = SpaceControls.secured(page)
+                // A site that sends its https page back to http would go round for ever: that one shows its error.
+                if (!req.isForMainFrame || secured == page) return false
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (secured == lastSecured && now - securedAt < ROUND_MS) return false
+                lastSecured = secured
+                securedAt = now
+                view.loadUrl(secured)
+                return true
+            }
+            private var lastSecured: String? = null
+            private var securedAt = 0L
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 if (view === stack.lastOrNull()) showLabel()
                 setProgress(view, 0)
@@ -421,6 +434,8 @@ class MuseWebPanel(
     private companion object {
         /** A page that crashes twice within this time is not opened again. */
         const val CRASH_AGAIN_MS = 60_000L
+        /** A page that comes back as http this soon was sent there by its https one. */
+        const val ROUND_MS = 10_000L
         /** The page and the popups over it. */
         const val MAX_LAYERS = 4
         const val BACKGROUND = 0xFF11172E.toInt()
