@@ -3,6 +3,8 @@ package io.github.muserooms.service
 import io.github.muserooms.service.QuickIntent.Act
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class QuickIntentTest {
@@ -101,5 +103,10 @@ class QuickIntentTest {
         assertEquals(true, QuickIntent.parse("音量调高一点", emptyList(), emptyMap())?.small)
         for (said in listOf("显示音乐播放器", "顯示音樂播放器")) assertEquals(said, WidgetControls.PLAYER, QuickIntent.parse(said, emptyList(), emptyMap())?.widget)
         for (said in listOf("今天天气怎么样", "下一首是什么歌", "播放周杰伦的歌", "可以暂停吗", "关闭电视")) assertNull(said, QuickIntent.parse(said, emptyList(), emptyMap()))
+    }
+
+    @Test fun onlyAShortRequestMayBecomeAQuickAction() {
+        listOf("Hey Muse、照明を消して", "turn off the light", "关灯").forEach { assertTrue(it, QuickIntent.mayBeRequest(it)) }
+        listOf("", "天気を教えて", "what's the weather", "这是什么", "あ".repeat(31)).forEach { assertFalse(it, QuickIntent.mayBeRequest(it)) }
     }
 }
