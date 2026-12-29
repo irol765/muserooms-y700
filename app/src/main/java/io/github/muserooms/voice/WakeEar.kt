@@ -14,3 +14,11 @@ internal class HeyMuseEar(private val detector: WakeWordDetector) : WakeEar, Wak
     override fun takePeakScore() = detector.takePeakScore()
     override fun close() = detector.close()
 }
+
+/** In place of the owner's own word while it cannot be read: hears nothing, so the microphone stays in use for conversations. */
+internal object DeafEar : WakeEar {
+    override fun reset() = Unit
+    override fun feed(pcm24k: ShortArray, frames: Int) = false
+    override fun takePeakScore() = 0f
+    override fun close() = Unit
+}

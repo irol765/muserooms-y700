@@ -41,6 +41,7 @@ You can start a conversation with a word you like, such as "Hey Jolly", instead 
 5. When it is done, [Muse calls you](#when-muse-calls-you). In that conversation the screen asks you to confirm: press "Change".
 
 - From then on "Hey Muse" no longer starts a conversation. You can go back at any time with "Wake word" under "Conversation" in the settings. The new wake word works in an iPhone call too.
+- If "Can't load your wake word" shows on the screen, your word does not work for now. The app keeps trying by itself. Tap the notice to go to the settings, where you can switch to "Hey Muse". You can still start a conversation with a tap.
 - The training needs 3 GB of free disk, 1.5 GB of free memory and Python 3.10 to 3.14. Muse's VM may not have enough memory.
 - It may react to someone with a similar voice, or to a recording of yours. It is not a lock. With other people's voices it was tested only with synthetic ones.
 - So far it was tried with Japanese words. English ones can be set up, but how well they work is not tested yet.

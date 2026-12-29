@@ -30,6 +30,8 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - The switch for starting conversations with "Hey Muse" is gone from the settings. When you do not want to be heard, hold the top button to turn the mic off.
 - After the end of a conversation could not be confirmed, "Hey Muse" sometimes stayed paused. It now comes back by itself.
 - On a phone or tablet, Muse's voice in a conversation is louder, and plays from the speaker the way a video does.
+- When your own wake word could not be loaded, Muse did not hear you even after a tap. Fixed: the word is loaded again by itself, and the screen tells you if that does not work.
+- The "New version" notice no longer hides behind a widget.
 
 ## 0.5.0 - 2026-12-30
 

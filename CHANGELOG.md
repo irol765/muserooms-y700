@@ -66,6 +66,9 @@ All notable changes to this fork are recorded here. The format follows
   `wake_word_enabled` of `muserooms.health` are gone with it.
 - On a phone Muse's voice plays as media, not as an assistant (`VoiceOutput`), and is turned up as on an Echo Show (`LoudVoice`). A device that can make
   calls counts as a phone even when it lists no earpiece. The voice was reported to come from the earpiece in a conversation, while the chimes came from the loudspeaker.
+- When the owner's own wake word cannot be read, the microphone goes on (`DeafEar`). The whole capture loop failed and started again every 1.5 seconds, so a
+  conversation started by a tap heard nothing either. The word and its speech model are now tried again, the screen says so, and "Hey Muse" is not turned on by itself.
+- The notice of a newer version stands beside a widget, not half under it (`MainActivity.placeNotice`).
 
 ## [0.5.0] - 2026-12-30
 

@@ -6,6 +6,7 @@ import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.muse.protocol.SecretSealer
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.muse.wakeword.WakeWordDetector
+import io.github.muserooms.voice.DeafEar
 import io.github.muserooms.voice.HeyMuseEar
 import io.github.muserooms.voice.OwnVoiceDetector
 import io.github.muserooms.voice.SpeechEmbedding
@@ -14,13 +15,14 @@ import io.github.muserooms.voice.WakeEar
 import io.github.muserooms.voice.WakeModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import java.io.File
 import java.io.IOException
 
 /**
  * Which word wakes Muse: "Hey Muse" from anyone, always there, or one learned from the owner's voice. The learned one
  * is kept encrypted, as it is made from a person's voice. While it is in use nothing else wakes Muse: should it not
- * run, the device stays silent instead of listening to everyone again.
+ * run, the device tries again, says so on the screen, and does not listen to everyone again by itself.
  */
 internal object WakeWords {
     const val HEY_MUSE = "Hey Muse"
@@ -28,8 +30,8 @@ internal object WakeWords {
     const val FILE = "wake-word.sealed"
     const val MOST_BYTES = 1_000_000
 
-    /** [own]: the learned word, if there is one. */
-    data class State(val own: String? = null, val useOwn: Boolean = false) {
+    /** [own]: the learned word, if there is one. [unreadable]: it is in use, but cannot run now. */
+    data class State(val own: String? = null, val useOwn: Boolean = false, val unreadable: Boolean = false) {
         val phrase get() = if (useOwn) own ?: HEY_MUSE else HEY_MUSE
     }
 
@@ -46,9 +48,29 @@ internal object WakeWords {
         val file = file() ?: return
         if (!file.exists()) return
         val use = prefs()?.getBoolean("own", false) == true
-        model = runCatching { WakeModel.parse(sealer.open(file.readBytes())) }
-            .onFailure { Log.w("MuseRoomsVoice", "the owner's wake word cannot be read: ${it.javaClass.simpleName}") }.getOrNull()
+        model = readModel(file)
         _state.value = State(model?.phrase ?: "?", use)
+    }
+
+    private fun readModel(file: File): WakeModel? = runCatching { WakeModel.parse(sealer.open(file.readBytes())) }
+        .onFailure { Log.w("MuseRoomsVoice", "the owner's wake word cannot be read: ${it.javaClass.simpleName}") }.getOrNull()
+
+    /** Reads the learned word again when that failed before: the keystore may only have been busy. */
+    @Synchronized
+    private fun ensureModel(): Boolean {
+        if (model != null) return true
+        val next = file()?.takeIf { it.exists() }?.let(::readModel) ?: return false
+        model = next
+        _state.value = _state.value.copy(own = next.phrase)
+        return true
+    }
+
+    /** Tries to get what [open] lacked: the word, and the speech model, which is fetched again. Not for the main thread. */
+    fun repair() {
+        if (!ensureModel()) return
+        runCatching { (speech() ?: return).ensure() }
+            .onFailure { Log.w("MuseRoomsVoice", "the speech model is not back: ${it.javaClass.simpleName}"); return }
+        _state.update { it.copy(unreadable = false) }
     }
 
     /**
@@ -83,9 +105,9 @@ internal object WakeWords {
     /** For the owner's press only: never at the request of Muse. False when there is no usable learned word. */
     @Synchronized
     fun use(own: Boolean): Boolean {
-        if (own && model == null) return false
+        if (own && !ensureModel()) return false
         prefs()?.edit()?.putBoolean("own", own)?.apply()
-        _state.value = _state.value.copy(useOwn = own)
+        _state.value = _state.value.copy(useOwn = own, unreadable = false)
         return true
     }
 
@@ -96,6 +118,15 @@ internal object WakeWords {
         model = null
         prefs()?.edit()?.remove("own")?.apply()
         _state.value = State()
+    }
+
+    /** [open], or [DeafEar] while the owner's own word cannot run. */
+    fun openOrDeaf(sensitivity: WakeSensitivity): WakeEar {
+        if (!_state.value.useOwn) return open(sensitivity)
+        val ear = runCatching { open(sensitivity) }
+            .onFailure { Log.w("MuseRoomsVoice", "the owner's wake word does not run: ${it.message}") }.getOrNull()
+        _state.update { it.copy(unreadable = it.useOwn && ear == null) }
+        return ear ?: DeafEar
     }
 
     /** Opens what listens now. Throws when it cannot run. */

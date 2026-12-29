@@ -107,6 +107,7 @@
     <string name="dialog_phone_empty">Devices you pair in Bluetooth settings appear here.</string>
     <string name="dialog_phone_bluetooth_settings">Bluetooth settings</string>
     <string name="standby_phone_away">The selected device is not connected</string>
+    <string name="standby_wake_unreadable">Can\'t load your wake word</string>
     <string name="ring_on_iphone">Incoming call on iPhone</string>
     <string name="ring_on_iphone_from">Incoming call on iPhone · <xliff:g id="caller" example="John Smith">%1$s</xliff:g></string>
     <string name="ring_here">Incoming call</string>

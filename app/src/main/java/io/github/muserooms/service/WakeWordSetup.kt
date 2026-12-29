@@ -56,7 +56,7 @@ internal object WakeWordSetup {
         "After their yes, use wakeword.add in that conversation. All steps are in muserooms.guide topic wakeword."
 
     fun status(ctx: Context): JSONObject = WakeWords.state.value.let { words ->
-        JSONObject().put("wake_word", words.phrase).put("owners_voice_only", words.useOwn).put("learned", words.own ?: JSONObject.NULL)
+        JSONObject().put("wake_word", words.phrase).put("owners_voice_only", words.useOwn).put("learned", words.own ?: JSONObject.NULL).put("works", !words.unreadable)
             .put("setup", step(ctx).name.lowercase()).put("setup_phrase", wish(ctx)?.phrase ?: JSONObject.NULL)
             .put("recordings", VoiceRecorder.count(WakeCourse.KINDS))
             .apply { if (step(ctx) == Step.SENT) put("next", AFTER_TRAINING) }
