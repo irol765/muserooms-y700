@@ -48,6 +48,7 @@ All notable changes to this fork are recorded here. The format follows
 - A failure in one round of a repeating job (scheduled notices, following the phone, turning the music down, avatar updates, old recordings,
   the light and nearby log) no longer ends the job until the next start (`oneRound`).
 - A notification whose app icon cannot be saved (a full disk) no longer stops the app; the icon shows and is fetched again next time.
+- The browser keeps at most three popups over a page. A page cannot open more by itself; when a person does, the oldest one closes.
 
 ## [0.5.0] - 2026-12-30
 
