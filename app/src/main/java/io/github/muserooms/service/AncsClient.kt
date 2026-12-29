@@ -61,6 +61,9 @@ internal object Ancs {
     /** Whether a notification of [category] from [app] is a call going on. */
     fun isTalking(category: Int, app: String) = category == CATEGORY_ACTIVE_CALL && app == PHONE_APP
 
+    /** One like [isNews], but from before the link came up. */
+    fun isEarlierNews(e: Event) = e.flags and FLAG_PRE_EXISTING != 0 && isNews(e.copy(flags = e.flags and FLAG_PRE_EXISTING.inv()))
+
     /** A new notification to show: not a call, not one the phone had already, not a silent one. */
     fun isNews(e: Event) = !mayBeCall(e.category) && e.category != CATEGORY_MISSED_CALL &&
         e.flags and (FLAG_PRE_EXISTING or FLAG_SILENT) == 0
@@ -253,7 +256,8 @@ internal class AncsClient(
         if (target == address && gatt != null) return
         if (target != address) unsupported = false
         overLe = false
-        close()
+        // Another phone, or none: nothing of this one stays.
+        close(mayReturn = target != null && target == address)
         address = target
         retryMs = FIRST_RETRY_MS
         if (target == null) status = Phase.IDLE
@@ -276,7 +280,7 @@ internal class AncsClient(
         main.postDelayed(stuck, if (overLe) LE_WAIT_MS else CLASSIC_WAIT_MS)
     }
 
-    private fun close() {
+    private fun close(mayReturn: Boolean = true) {
         main.removeCallbacks(setupStuck)
         discovering = false
         subscribeTries = 0
@@ -288,7 +292,7 @@ internal class AncsClient(
         gatt?.let { it.disconnect(); it.close() }
         gatt = null
         cccds.clear(); asks.clear(); asking = false; askTries = 0; answer.reset()
-        router.reset()
+        router.reset(mayReturn)
     }
 
     private val reopen = Runnable { if (address != null && gatt == null && !unsupported) open() }
@@ -336,6 +340,8 @@ internal class AncsClient(
     }
 
     private fun subscribeNext(g: BluetoothGatt) {
+        // The phone may list what it has as soon as the last subscription is written.
+        if (cccds.size == 1) router.begin()
         val d = cccds.removeFirstOrNull() ?: run { note("reading notices"); status = Phase.READING; retryMs = FIRST_RETRY_MS; PhoneNotices.markShared(); return }
         subscribe(g, d)
     }
