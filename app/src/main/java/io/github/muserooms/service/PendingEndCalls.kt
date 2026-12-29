@@ -19,13 +19,15 @@ internal class PendingEndCalls(
     }
 
     private val queue = ArrayDeque<Item>()
-    // Expiration, rejection and retry exhaustion are not acknowledgements. In those
-    // cases the user must explicitly enable listening again.
+    // The wake word is off only while the end is still being sent. Once that is given up
+    // (rejected, tried often enough, or too old) nothing would ever turn it on again.
     @Volatile private var waitingFor: Item? = null
-    val paused get() = waitingFor != null
+    val paused get() = waitingFor?.let { !expired(it, elapsedMs()) } == true
+
+    private fun expired(item: Item, now: Long) = now - item.createdAt > 10 * 60_000L
 
     private fun prune(owner: String?, now: Long) {
-        queue.removeIf { (owner != null && it.ownerKey != owner) || now - it.createdAt > 10 * 60_000L }
+        queue.removeIf { (owner != null && it.ownerKey != owner) || expired(it, now) }
         if (owner != null && waitingFor?.ownerKey != owner) waitingFor = null
     }
 
@@ -35,10 +37,6 @@ internal class PendingEndCalls(
 
     @Synchronized fun clear() {
         queue.clear()
-        waitingFor = null
-    }
-
-    @Synchronized fun resumeListening() {
         waitingFor = null
     }
 
@@ -63,11 +61,15 @@ internal class PendingEndCalls(
 
     @Synchronized fun hasPending(owner: String) = queue.any { it.ownerKey == owner }
 
-    /** Only the exact entry that paused listening can resume it, even after a replacement. */
+    /**
+     * True when listening goes on: the entry that paused it is settled or given up.
+     * Only that exact entry can resume it, even after a replacement.
+     */
     @Synchronized fun complete(item: Item, result: EndCallResult): Boolean {
         prune(currentOwner(), elapsedMs())
-        if (result != EndCallResult.UNCONFIRMED || ++item.attempts >= 3) queue.remove(item)
-        if (result != EndCallResult.ACKNOWLEDGED || waitingFor !== item) return false
+        if (result == EndCallResult.UNCONFIRMED && ++item.attempts < 3) return false
+        queue.remove(item)
+        if (waitingFor !== item) return false
         waitingFor = null
         return true
     }

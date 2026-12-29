@@ -74,7 +74,6 @@
     <string name="browser_take_over">由我操作</string>
     <string name="browser_muse_working">Muse 正在操作 · <xliff:g id="site" example="example.com">%1$s</xliff:g></string>
     <string name="cd_close">關閉</string>
-    <string name="cd_wake_listening">正在等待「Hey Muse」喚醒</string>
     <string name="cd_mic_off">麥克風已關閉</string>
     <string name="cd_mic_on">麥克風已開啟</string>
 
@@ -229,7 +228,6 @@
     <string name="settings_row_call_mode">對話方式</string>
     <string name="settings_mode_voice">語音</string>
     <string name="settings_mode_video">視訊</string>
-    <string name="settings_row_wake">「<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>」語音喚醒</string>
     <string name="settings_row_wake_word">喚醒詞</string>
     <string name="settings_wake_quoted">「<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>」</string>
     <string name="settings_row_sensitivity">「<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>」靈敏度</string>

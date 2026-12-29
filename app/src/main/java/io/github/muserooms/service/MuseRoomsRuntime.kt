@@ -220,7 +220,6 @@ object MuseRoomsRuntime {
         if (synchronized(phoneGate) { phoneGate.blocksTalk }) busy("the owner's phone is away")
         if (st.museCalling) busy("it is already calling")
         // The owner chose not to be heard: no ring that opens the microphone.
-        if (!st.wakeWordEnabled) busy("the owner has turned listening off")
         if (st.resting && !st.restListens) busy("the owner has set the Echo Show to rest")
         museAnswer = null
         museUnclearGen = 0L
@@ -1060,7 +1059,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             echoPhone?.held = on
             _state.update { it.copy(phoneHeld = on) }
         },
-        startTalk = { startVoiceCall(wakeGeneration = wakeCalls.generation.takeIf { _state.value.wakeWordEnabled }, inPhoneCall = true) },
+        startTalk = { startVoiceCall(wakeGeneration = wakeCalls.generation, inPhoneCall = true) },
         talking = { isCallActive || _state.value.callPhase != CallPhase.IDLE },
     )
 
@@ -1069,7 +1068,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         scope.launch { if (echoPhone?.talking == true) aside.begin() }
     }
 
-    private fun callEar(): CallEar? = if (!_state.value.wakeWordEnabled) null else
+    private fun callEar(): CallEar =
         OwnerWakeEar({ WakeWords.open(_state.value.wakeSensitivity) }, onWake = {
             CallDiagnostics.note("wake heard in a phone call")
             talkInPhoneCall()
@@ -1238,18 +1237,6 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         if (cur.resting == on && (!on || cur.restListens == listens)) return
         _state.update { it.copy(resting = on, restListens = on && listens) }
         wakeCalls.reset()
-    }
-
-    fun setWakeWordEnabled(enabled: Boolean) {
-        if (enabled) pendingEndCalls.resumeListening()
-        val stop = synchronized(callLock) {
-            _state.update { it.copy(wakeWordEnabled = enabled).clearEndWarning() }
-            if (enabled) {
-                wakeCalls.reset()
-                null
-            } else wakeCalls.disable(activeCallGen)
-        }
-        if (stop != null) hangupCall(expectedCall = stop)
     }
 
     fun setWakeSensitivity(next: WakeSensitivity) {
@@ -1493,7 +1480,6 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                         isPaired = true,
                         linkConnected = true,
                         linkStatusText = sf(R.string.status_connected, "%1\$s connected", "Muse"),
-                        wakeWordEnabled = true,
                         callPhase = CallPhase.IDLE,
                         hangupSeconds = 0,
                         setupOverrideStep = null,
@@ -1652,7 +1638,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 return false
             }
             callGen = ++nextCallGen
-            if (!wakeCalls.register(callGen, wakeGeneration, _state.value.wakeWordEnabled)) return false
+            if (!wakeCalls.accepts(wakeGeneration)) return false
             // Arm capture before exposing the call so a concurrent disable cannot be undone.
             // A hang-up racing the previous start can leave capture on with no call; clear it first.
             preRollBuffer.reset()
@@ -2277,6 +2263,10 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                         flushPendingEndCalls(ownerKey)
                     }
                     waitMs = (waitMs * 2).coerceAtMost(30_000L)
+                }
+                // Given up without an answer: the wake word is heard again.
+                if (!pendingEndCalls.paused) {
+                    _state.update { if (it.pairedOwnerKey == ownerKey) it.clearEndWarning() else it }
                 }
             }
         }
@@ -2932,7 +2922,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     "Only a clear yes (いいよ, うん, はい, どうぞ) or the answer button starts the conversation; a no or silence ends the call. When the words say neither, the Echo Show asks for a yes or a no itself. " +
                     "This returns when they answer: accepted, declined, no_answer or unclear (neither a yes nor a no: do not take it as one). " +
                     "When accepted, the conversation is on (if they answered by voice, their yes is its first words): go on to your point, without asking again. " +
-                    "Fails with busy during a conversation, a ringing phone, while the owner's phone is away, or when the owner has set the Echo Show to rest or turned listening off.",
+                    "Fails with busy during a conversation, a ringing phone, while the owner's phone is away, or when the owner has set the Echo Show to rest.",
                 required = mapOf(
                     "path" to Parameter(JsonType.STRING, "MP3 path on the VM: your call to them, with what it is about, concisely, as a yes-or-no question."),
                     "topic" to Parameter(JsonType.STRING, "What it is about, a few words for the ring card (動画できた)."),

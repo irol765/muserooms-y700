@@ -67,7 +67,7 @@ adb shell am broadcast -n io.github.muserooms/io.github.muserooms.service.AdminC
 | Action (after `io.github.muserooms.`) | What it does |
 | --- | --- |
 | `ACTION_SET_TOKEN`, `ACTION_START_PAIRING`, `ACTION_STOP_PAIRING` | Registering the SDK token and pairing (used by `set-sdk-token.*` in [muserooms/echo](https://github.com/muserooms/echo)) |
-| `ACTION_START_CALL`, `ACTION_HANGUP`, `ACTION_TOGGLE_WAKEWORD` | Start or end a conversation. Turn listening for "Hey Muse" on or off |
+| `ACTION_START_CALL`, `ACTION_HANGUP` | Start or end a conversation |
 | `ACTION_KIOSK_ON`, `ACTION_KIOSK_OFF`, `ACTION_KIOSK_REMOVE_OWNER` | The kiosk ([kiosk.md](kiosk.md)) |
 | `ACTION_RESET_PIN` | Clears the settings passcode |
 | `ACTION_CHECK_UPDATE` | Checks for a new version now. With `--ez install true`, also installs it if there is one (installing works in release builds only) |

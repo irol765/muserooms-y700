@@ -123,7 +123,7 @@ The limit for the whole call is 30 minutes, not the official 300 seconds. A sile
 
 In the official design, the wake word is off by default. The model is described as "experimental, and turned on by the user's choice" (linux/README.md:319).
 
-In MuseRooms, it is on from the start (`wakeWordEnabled = true`). The microphone keeps reading even when the wake word is off, so that the app can detect mute.
+In MuseRooms, it is always on, with no switch in the settings. To stop it from listening, turn the microphone off by holding the top button.
 
 Audio is not sent outside unless a conversation is in progress, so no audio leaks. Still, this departs from the official rule that "the user chooses to turn it on".
 
@@ -228,7 +228,7 @@ These are features that MuseRooms added and the official design does not have. T
 | Quick actions | When the first words after the wake word are only "next song", "show the weather forecast" or a registered phrase, the app performs the action and ends the call. The official design does not have this. |
 | Captions of the user's own words | The ESP32 firmware reads the transcript, but the Linux client does not. Not shown in video calls. |
 | Quiet voice detection | When the RMS level stays at 120 or more for 80 ms, the app extends the silence timer. It never mutes audio. |
-| Handling of unconfirmed conversation ends | Follows the ESP32 firmware rules (up to 3 times in 10 minutes, no retry on 4xx). Unlike the Linux client, the app goes back to listening for the wake word once the user turns it on again. |
+| Handling of unconfirmed conversation ends | Follows the ESP32 firmware rules (up to 3 times in 10 minutes, no retry on 4xx). Unlike the Linux client, the app goes back to listening for the wake word by itself once it gives up. |
 | Preparing before a conversation | The app connects the voice call session ahead of time, so conversations start sooner. The official client connects for each call. |
 | A 1-second wait after a conversation, and dropping audio between sound effects | The official design does not have these. |
 | Interrupting a video call | The app stops local playback and opens the microphone, but sends nothing to Muse. |

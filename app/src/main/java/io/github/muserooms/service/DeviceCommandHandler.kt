@@ -90,7 +90,6 @@ internal class DeviceCommandHandler(
                     .put("sdk_version", BuildConfig.MUSE_GADGET_SDK_VERSION)
                     .put("uptime_seconds", SystemClock.elapsedRealtime() / 1000L)
                     .put("jvm_used_mb", (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024))
-                    .put("wake_word_enabled", s.wakeWordEnabled)
                     .put("wake_listening_active", s.wakeListeningActive)
                     .put("hardware_mic_muted", s.hardwareMicMuted)
             }

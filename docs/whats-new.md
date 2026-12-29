@@ -27,6 +27,8 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed: an iPhone notification that arrived while the connection was being renewed was lost.
 - Fixed: a web page or a widget that ran out of memory could make the app stop.
 - Unpairing during a recorded phone call now stops the recording there and keeps it up to that moment.
+- The switch for starting conversations with "Hey Muse" is gone from the settings. When you do not want to be heard, hold the top button to turn the mic off.
+- After the end of a conversation could not be confirmed, "Hey Muse" sometimes stayed paused. It now comes back by itself.
 
 ## 0.5.0 - 2026-12-30
 

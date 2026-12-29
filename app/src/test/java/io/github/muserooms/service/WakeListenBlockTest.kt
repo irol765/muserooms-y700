@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class WakeListenBlockTest {
-    private val ready = MuseRoomsUiState(isPaired = true, hasSdkToken = true, wakeWordEnabled = true)
+    private val ready = MuseRoomsUiState(isPaired = true, hasSdkToken = true)
 
     private fun block(
         s: MuseRoomsUiState = ready,
@@ -27,7 +27,6 @@ class WakeListenBlockTest {
         assertEquals("call", block(call = true))
         assertEquals("end_unconfirmed", block(service = "end_unconfirmed"))
         assertEquals("after_hangup", block(ready.copy(postHangupGuardUntilElapsedMs = 20_000L)))
-        assertEquals("switched_off", block(ready.copy(wakeWordEnabled = false)))
         assertEquals("vm_asleep", block(ready.copy(suspendedVmId = "vm")))
         assertEquals("resting", block(ready.copy(resting = true)))
         assertEquals("mic_muted", block(muted = true))
@@ -42,7 +41,7 @@ class WakeListenBlockTest {
 
     @Test
     fun aCallComesBeforeEverythingElse() {
-        assertEquals("call", block(ready.copy(wakeWordEnabled = false), call = true, muted = true))
+        assertEquals("call", block(ready, call = true, muted = true))
     }
 }
 

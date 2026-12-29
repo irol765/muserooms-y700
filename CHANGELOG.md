@@ -61,6 +61,9 @@ All notable changes to this fork are recorded here. The format follows
 - The app goes on when the renderer of its web pages goes away, as Android does when memory runs out. A widget loads again after a moment (longer each time
   in a row, `PageCrashes`), the browser opens its page once more. Android stopped the whole app before.
 - Unpairing during a recorded phone call stops the tape there and keeps the call up to that moment, whole. The tape went on, and the parts already saved were deleted.
+- The switch that turned the wake word off is gone; holding the top button turns the microphone off. The switch was also the only way back after an end of a
+  conversation that could not be confirmed, so that pause now lasts only while the end is still being sent (`PendingEndCalls`). `ACTION_TOGGLE_WAKEWORD` and
+  `wake_word_enabled` of `muserooms.health` are gone with it.
 
 ## [0.5.0] - 2026-12-30
 
