@@ -21,6 +21,7 @@ All notable changes to this fork are recorded here. The format follows
   strength has a BLE link of its own (`PhoneSignal`), and is unknown until the iPhone answers there. Waiting for it listens for only about 2%
   of the time, so once a minute, and when Muse asks, it listens for half of the time for 8 seconds; not once a minute during a call or music.
   With BLE up the iPhone closes ANCS over BR/EDR and refuses it, so the notifications move to the link that is up (`AncsClient.onLeLink`).
+- Each conversation leaves a line in the dump on how Muse's voice arrived: clicks, breaks, samples cut off and hiss, as numbers only (`VoiceCheck`).
 - The room leaves the music loop as soon as the music is told to stop here, by voice, by Muse or on the card. It waited 4 seconds more, which is
   only meant for the short stop of a notification's sound (`BluetoothMusic.stopping`).
 - The iPhone's notifications come back after the iPhone restarts. The Bluetooth stack kept the old table of its services, and the iPhone

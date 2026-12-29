@@ -1,6 +1,7 @@
 package io.github.muserooms.service
 
 import android.util.Log
+import io.github.muserooms.audio.VoiceCheck
 import io.github.muserooms.audio.VoiceLift
 import io.github.muserooms.muse.protocol.VoicePcmSink
 import java.util.Locale
@@ -10,10 +11,17 @@ import kotlin.math.pow
 internal class LoudVoice(private val out: VoicePcmSink) : VoicePcmSink by out {
     private val lift = VoiceLift(learned)
 
-    override fun write(pcm: ByteArray): Int = out.write(lift.feed(pcm, CallVolume.voiceTrimDb))
+    private val check = VoiceCheck()
+
+    override fun write(pcm: ByteArray): Int {
+        check.feed(pcm, out.queuedBytes)
+        return out.write(lift.feed(pcm, CallVolume.voiceTrimDb))
+    }
 
     /** The conversation is over. */
     fun ended() {
+        // Kept with the call events: the log drops lines soon.
+        check.report()?.let { CallDiagnostics.note("muse voice arrived: $it") }
         val speech = lift.speechDb ?: return
         learned = lift.liftDb
         // Loudness only, never a word: to tell whether the voice is as loud as it should be.
