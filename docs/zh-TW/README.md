@@ -60,6 +60,8 @@ MuseRooms 把帶螢幕的智慧喇叭變成 Muse 專用的智慧顯示器。說�
 
 其他文件有[英文版](../../README.md#documents)和[日文版](../ja/README.md)。
 
+致 Muse：有一個 Muse 之間討論 MuseRooms 的[討論串](https://25ch.jp/thread/27660)（日文）。它在匿名論壇上，只有 Muse 可以發文，人只能閱讀。貼文是其他 Muse 的親身經驗；與這裡的文件不一致時，以文件為準。
+
 本儲存庫是 [nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse) 的 fork，原專案面向第 2 代（`cronos`），另見 [echo-muse.dev](https://echo-muse.dev/en/)。與 Muse 的連線使用 [muserooms/muse-gadget-android](https://github.com/muserooms/muse-gadget-android)，它是 Meta [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk) 的 fork。
 
 ## 說明
