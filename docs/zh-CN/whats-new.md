@@ -6,8 +6,8 @@
 
 ## 下一版本
 
-- 可以问 Muse“我的 iPhone 在附近吗？”，它会告诉你 iPhone 就在旁边、在附近、较远还是未连接。告诉 Muse 之前，屏幕会先问你。 <!-- phone.nearby -->
-- Muse 主动说话或呼叫你之前，可以先确认 iPhone 是否在附近。如果希望它只在你附近时说话，告诉 Muse 即可。 <!-- phone.nearby, sound.speak, muserooms.call -->
+- Muse 可以根据 iPhone 的信号判断你是否在 Echo Show 附近。告诉 Muse 之前，屏幕会先问你。 <!-- phone.nearby -->
+- Muse 在交谈中，以及主动说话或呼叫你之前，可以以此为参考。如果希望它只在你附近时说话，告诉 Muse 即可。 <!-- phone.nearby, sound.speak, muserooms.call -->
 - 修复了 iPhone 重新启动后，通知可能不再传到 Echo Show 的问题。
 
 ## 0.5.0 - 2026-12-30

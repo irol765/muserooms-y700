@@ -130,7 +130,7 @@
 
 ## iPhone 的來電和通知
 
-指定裝置是 iPhone 時，來電者會顯示在對話視窗，通知會顯示在時鐘上方。響鈴時，與 Muse 的交談會等待，音樂會停止，變暗的螢幕也會亮起。請在 iPhone 的藍牙設定中，為 Echo Show 開啟「分享系統通知」。在設定「手機」的「iPhone 通知」中，可以按 App 關閉通知。下方的「Muse 的取用權限」會顯示你允許 Muse 取用哪些內容（通知、通話記錄、聯絡人，以及 iPhone 是否在附近），也可以撤銷。詳情請看 [phone-gate.md](../phone-gate.md#iphone-calls-and-notifications)（英文）。
+指定裝置是 iPhone 時，來電者會顯示在對話視窗，通知會顯示在時鐘上方。響鈴時，與 Muse 的交談會等待，音樂會停止，變暗的螢幕也會亮起。請在 iPhone 的藍牙設定中，為 Echo Show 開啟「分享系統通知」。在設定「手機」的「iPhone 通知」中，可以按 App 關閉通知。下方的「Muse 的取用權限」會顯示你允許 Muse 取用哪些內容（通知、通話記錄、聯絡人，以及你是否在附近），也可以撤銷。詳情請看 [phone-gate.md](../phone-gate.md#iphone-calls-and-notifications)（英文）。
 
 完成專門設定後，第 1 代 Echo Show 5 還可以直接接聽 iPhone 電話。請看[用 Echo Show 接聽 iPhone 電話](https://github.com/muserooms/echo/blob/main/docs/calls.md)（英文）。
 

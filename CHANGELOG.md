@@ -8,10 +8,10 @@ All notable changes to this fork are recorded here. The format follows
 
 ## [Unreleased]
 
-- Muse can find out whether the iPhone is nearby (`phone.nearby`): beside, near, farther, not connected or unknown, with a rough
+- Muse can find out whether the owner is nearby, going by their iPhone (`phone.nearby`): beside, near, farther, away or unknown, with a rough
   distance and the strength of the BLE link's signal, which it comes from (`Nearness`). The owner is asked first, with an "Always allow" of its own (`MuseReads.NEARBY`).
   `ACTION_PHONE --es op signal` logs the readings.
-- Muse can check it before it speaks on its own (`sound.speak`, `muserooms.call`). Whether it speaks only when the iPhone is near is left to
+- Muse may use it as a hint in a conversation, and check it before it speaks on its own (`sound.speak`, `muserooms.call`). Whether it speaks only when the owner is near is left to
   Muse and the owner (`PhoneCommands.GUIDE`).
 - The iPhone's notifications come back after the iPhone restarts. The Bluetooth stack kept the old table of its services, and the iPhone
   refused the subscription with error 3, which was taken for "Share System Notifications" being off. The services are now read afresh once.

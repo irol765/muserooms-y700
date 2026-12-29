@@ -83,20 +83,20 @@ On an Echo Show that has the iPhone's contacts, the iPhone's own list of calls c
 
 On an Echo Show that has the iPhone's contacts (see [Incoming calls](#incoming-calls)), you can ask Muse things like "what is Tanaka's number?" or "whose number is this?". The screen asks you first, and shows what Muse is looking for: "Deny", "Allow once" or "Always allow". Voice and the passcode work as for the history. Muse gets only the names and numbers that match, up to 10 people, and cannot get the whole list. "Always allow" holds for each kind of information by itself. To go back to being asked, press "Revoke" on "Contacts" in "Muse access".
 
-### Is the iPhone nearby?
+### Are you nearby?
 
-You can ask Muse things like "is my iPhone nearby?" (`phone.nearby`). The screen asks you first, as for the history, with its own "Always allow". Muse gets one of these, after about 5 seconds:
+You can ask Muse things like "am I nearby?" (`phone.nearby`). The screen asks you first, as for the history, with its own "Always allow". Muse gets one of these, going by your iPhone, after about 5 seconds:
 
 - Right beside: within about 1 m.
 - Nearby: within about 5 m, about the same room. It may be right beside.
 - Farther away: connected, but beyond that or behind a wall or a door.
-- Not connected: out of range, or the iPhone's Bluetooth is off.
+- Away: the iPhone is not connected, as it is out of range or its Bluetooth is off.
 
-Muse also gets the strength of the Bluetooth signal in dBm, which all this comes from. The distances are rough, and there is no direction. Walls, and whatever covers the iPhone, change it: in the same room it can count as farther away, and through a thin wall as nearby. It needs "Share System Notifications" on. When the strength cannot be read, Muse is told only that the iPhone is connected. It tells where the iPhone is, not where you are.
+Muse also gets the strength of the Bluetooth signal in dBm, which all this comes from. The distances are rough, and there is no direction. Walls, and whatever covers the iPhone, change it: in the same room it can count as farther away, and through a thin wall as nearby. It needs "Share System Notifications" on. When the strength cannot be read, Muse is told only that the iPhone is connected. It goes by the iPhone, so it is wrong about you when you left the iPhone somewhere.
 
-Muse can also check this before it speaks or calls out to you on its own. Whether it speaks only when you are near is up to you and Muse: tell it "talk to me only when I'm near" or "talk even when I'm not". If you say nothing, Muse decides by itself. The first check asks you on the screen too; after "Always allow" there is no question any more.
+Muse uses this to judge whether you are near, also without being asked: as a hint in a conversation, or before it speaks or calls out to you on its own. It can do so only after you allow it on the screen. What it makes of it is up to you and Muse: tell it, for example, "talk to me only when I'm near". It is asked not to write in the chat where you are.
 
-To go back to being asked, press "Revoke" on "Whether your iPhone is nearby" in "Muse access".
+To go back to being asked, press "Revoke" on "Whether you are nearby" in "Muse access".
 
 ### Call recordings and summaries
 

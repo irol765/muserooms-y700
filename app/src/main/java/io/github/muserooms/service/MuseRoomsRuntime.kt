@@ -2796,7 +2796,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             session.soundPlayCommand(player),
             Command(
                 name = "sound.speak",
-                description = "Tell the owner something in the room, with no conversation after: play an MP3 of your voice made with your TTS, up to 512 KiB and 30 seconds. You are shown talking while it plays. To talk with them, use muserooms.call; for music and other sounds, sound.play. Before you speak up on your own you can check phone.nearby; whether to speak only when the owner's iPhone is near is up to the two of you (muserooms.guide phone).",
+                description = "Tell the owner something in the room, with no conversation after: play an MP3 of your voice made with your TTS, up to 512 KiB and 30 seconds. You are shown talking while it plays. To talk with them, use muserooms.call; for music and other sounds, sound.play. Before you speak up on your own you can check phone.nearby; whether to speak only when the owner is near is up to the two of you (muserooms.guide phone).",
                 required = mapOf("path" to Parameter(JsonType.STRING, "MP3 path on the VM, e.g. workspace/chime.mp3")),
                 timeoutMs = 55_000L,
             ) { params ->
@@ -2856,7 +2856,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             Command(
                 name = "muserooms.call",
                 description = "Call the owner on the Echo Show when you want to talk with them now, in a conversation (e.g. to go over what you made). To only tell them something, use sound.speak. " +
-                    "Before you speak up on your own you can check phone.nearby; whether to speak only when the owner's iPhone is near is up to the two of you (muserooms.guide phone). " +
+                    "Before you speak up on your own you can check phone.nearby; whether to speak only when the owner is near is up to the two of you (muserooms.guide phone). " +
                     "When you call, call out to them with what it is about, concisely, as a question they answer with yes or no: " +
                     "first make an MP3 with your TTS of that (動画できたよ。一緒に見る？). " +
                     "The conversation opens in the Echo Show's current chat (chat.current names it): write the same words there before calling, " +

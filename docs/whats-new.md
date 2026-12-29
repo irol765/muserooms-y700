@@ -6,8 +6,8 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 
 ## Next version
 
-- Ask Muse "is my iPhone nearby?" and it tells you whether it is right beside, nearby, farther away or not connected. The screen asks you before Muse finds out. <!-- phone.nearby -->
-- Muse can check whether your iPhone is nearby before it speaks or calls out to you. Tell Muse if you want it to talk only when you are near. <!-- phone.nearby, sound.speak, muserooms.call -->
+- Muse can tell whether you are near the Echo Show, going by your iPhone. The screen asks you before Muse finds out. <!-- phone.nearby -->
+- Muse can use that as a hint in a conversation, and before it speaks or calls out to you. Tell Muse if you want it to talk only when you are near. <!-- phone.nearby, sound.speak, muserooms.call -->
 - Fixed: after the iPhone restarted, its notifications could stop coming to the Echo Show.
 
 ## 0.5.0 - 2026-12-30

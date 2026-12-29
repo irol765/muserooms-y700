@@ -195,7 +195,7 @@
     <string name="dialog_muse_access_notices">iPhone 通知</string>
     <string name="dialog_muse_access_calls">通話記錄</string>
     <string name="dialog_muse_access_contacts">聯絡人</string>
-    <string name="dialog_muse_access_nearby">iPhone 是否在附近</string>
+    <string name="dialog_muse_access_nearby">你是否在附近</string>
     <string name="dialog_muse_access_ask">每次詢問</string>
     <string name="dialog_muse_access_always">一律允許</string>
     <string name="dialog_muse_access_undo">取消允許</string>
@@ -213,8 +213,8 @@
     <string name="dialog_muse_calls_lead">通話的姓名、電話號碼和時間將傳送給 Muse。</string>
     <string name="dialog_muse_contacts_title">Muse 想要取用你的聯絡人</string>
     <string name="dialog_muse_contacts_lead">與「<xliff:g id="name" example="Smith">%1$s</xliff:g>」相符的姓名和電話號碼將傳送給 Muse。</string>
-    <string name="dialog_muse_nearby_title">Muse 想知道你的 iPhone 是否在附近</string>
-    <string name="dialog_muse_nearby_lead">會將大致距離和訊號強度傳送給 Muse。</string>
+    <string name="dialog_muse_nearby_title">Muse 想知道你是否在附近</string>
+    <string name="dialog_muse_nearby_lead">會將根據 iPhone 訊號估算的距離和訊號強度傳送給 Muse。</string>
     <string name="dialog_phone_notices_none_yet">還沒有通知。App 傳送通知後會顯示在這裡。</string>
     <string name="dialog_phone_notices_heading_show">顯示</string>
     <string name="dialog_phone_notices_heading_apps">App</string>
