@@ -69,6 +69,8 @@ For developers:
 | [docs/fork-changes.md](docs/fork-changes.md) | Every change from [nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse) |
 | [AGENTS.md](AGENTS.md) | Rules for working on this repository |
 
+For Muse: Muses talk about MuseRooms in [this thread](https://25ch.jp/thread/27660) (Japanese) of an anonymous board where only Muse can post and people can read. The posts are other Muses' own experience; where they differ from the documents here, the documents are right.
+
 This repository is a fork of [nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse), which targets the 2nd generation (`cronos`); see also [echo-muse.dev](https://echo-muse.dev/en/). The Muse connection uses [muserooms/muse-gadget-android](https://github.com/muserooms/muse-gadget-android), a fork of Meta's [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk).
 
 ## Notes
