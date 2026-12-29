@@ -12,6 +12,7 @@ import io.github.muserooms.phone.PastCall
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -83,6 +84,13 @@ internal class NoticeLog(private val max: Int = 500, private val keepMs: Long = 
                 .put("number", e.number).put("outcome", e.outcome).put("here", e.here).put("talk_seconds", e.talkSeconds))
         }
     }.toString()
+
+    /** Puts [json], read late, before what came in the meantime. */
+    fun addEarlier(json: String, now: Long) {
+        val since = entries
+        load(json, now)
+        entries = prune(entries + since, now)
+    }
 
     /** Reads what [toJson] wrote; an entry that does not read is skipped, the rest are kept. */
     fun load(json: String, now: Long) {
@@ -174,6 +182,7 @@ internal object PhoneNotices {
     private const val MUSE_APP = "com.facebook.hatch"
     /** Longer than [CallThread] takes to show a message. */
     private const val CONVERSATION_WAIT_MS = 6_000L
+    private const val READ_AGAIN_MS = 30_000L
     const val LOG_FILE = "phone_notices.sealed"
     /** From before it was encrypted. */
     const val PLAIN_LOG_FILE = "phone_notices.json"
@@ -194,6 +203,7 @@ internal object PhoneNotices {
         val read = runCatching { logFile?.read() }.recoverCatching { logFile?.read() }
             .onFailure { Log.w(TAG, "log not read: ${it.javaClass.simpleName}") }
         read.getOrNull()?.let { text -> synchronized(log) { log.load(text, System.currentTimeMillis()) } }
+        if (logFile?.waiting == true) scope.launch { delay(READ_AGAIN_MS); save() }
     }
 
     private fun prefs() = context?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -202,6 +212,9 @@ internal object PhoneNotices {
     private fun save() {
         val f = logFile ?: return
         scope.launch(writer) {
+            if (f.waiting) runCatching { f.read() }.onSuccess { if (it != null) synchronized(log) { log.addEarlier(it, System.currentTimeMillis()) } }
+            // Still not: what is there stays, and the next save tries again.
+            if (f.waiting) return@launch
             val json = synchronized(log) { if (log.entries.isEmpty()) null else log.toJson() }
             if (json == null) { f.delete(); return@launch }
             runCatching { f.write(json) }.onFailure { Log.w(TAG, "log not saved: ${it.javaClass.simpleName}") }
@@ -228,6 +241,8 @@ internal object PhoneNotices {
     /** Drops what was kept: the owner's button, or a new owner. */
     fun forgetLog() {
         synchronized(log) { log.clear() }
+        // First, so that a text not read yet does not come back.
+        logFile?.let { f -> scope.launch(writer) { f.delete() } }
         save()
     }
 

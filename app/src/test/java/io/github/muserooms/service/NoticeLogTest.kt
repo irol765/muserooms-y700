@@ -68,4 +68,10 @@ class NoticeLogTest {
         again.load("not json", now)
         assertEquals(0, again.entries.size)
     }
+
+    @Test fun whatIsReadLateComesFirst() {
+        val kept = NoticeLog().apply { add(e(1_000, "a"), 1_000) }.toJson()
+        val log = NoticeLog().apply { add(e(2_000, "b"), 2_000); addEarlier(kept, 2_000) }
+        assertEquals(listOf("a", "b"), log.entries.map { it.title })
+    }
 }
