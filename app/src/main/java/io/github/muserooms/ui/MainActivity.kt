@@ -21,7 +21,6 @@ import android.media.AudioManager
 import android.view.KeyEvent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
@@ -60,6 +59,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import io.github.muserooms.service.Pictures
 import io.github.muserooms.service.USER_LINE
 import io.github.muserooms.service.ChatAction
 import io.github.muserooms.service.QuickActions
@@ -2870,7 +2870,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             // Decode off the UI thread; drop the result if another widget took the card meanwhile.
             image.tag = w.file to w.stamp
             uiScope.launch {
-                val bitmap = withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(w.file.absolutePath) }.getOrNull() }
+                val bitmap = withContext(Dispatchers.IO) { Pictures.load(w.file) }
                 if (image.tag == (w.file to w.stamp)) image.setImageBitmap(bitmap)
             }
             return existing
@@ -5619,7 +5619,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             return
         }
         uiScope.launch {
-            val bitmap = withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(path) }.getOrNull() }
+            val bitmap = withContext(Dispatchers.IO) { Pictures.load(File(path)) }
             // The call card shows it small.
             bitmap?.setHasMipMap(true)
             if (loadedStillKey != key) return@launch

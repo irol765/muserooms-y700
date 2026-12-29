@@ -1,7 +1,6 @@
 package io.github.muserooms.service
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import io.github.muserooms.screen.ScreenGeometry
 import java.io.File
 import java.time.LocalTime
@@ -442,11 +441,9 @@ object WidgetControls {
                 if (!folder.renameTo(File(d, name))) { folder.deleteRecursively(); throw CommandFailure("failed", "Could not save the widget") }
                 info.put("kind", "zip").put("files", File(d, name).walkTopDown().count { it.isFile })
             } else if (!html) {
-                val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeFile(tmp.absolutePath, o)
-                if (o.outWidth <= 0 || o.outHeight <= 0) { tmp.delete(); throw CommandFailure("not_image", "Could not decode the picture") }
-                info.put("width", o.outWidth).put("height", o.outHeight)
-                if (o.outWidth * picH != o.outHeight * picW) info.put("note", "Not ${picW}x$picH in shape; it is cropped to fit")
+                val (w, h) = try { Pictures.check(tmp) } catch (e: CommandFailure) { tmp.delete(); throw e }
+                info.put("width", w).put("height", h)
+                if (w * picH != h * picW) info.put("note", "Not ${picW}x$picH in shape; it is cropped to fit")
             }
             if (!zip) {
                 deleteWidget(d, name, keepMeta = true)
