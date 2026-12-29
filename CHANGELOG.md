@@ -47,6 +47,7 @@ All notable changes to this fork are recorded here. The format follows
   limited, so a small file with many pixels stopped the app ("trying to draw too large bitmap"), as a room again at every start.
 - A failure in one round of a repeating job (scheduled notices, following the phone, turning the music down, avatar updates, old recordings,
   the light and nearby log) no longer ends the job until the next start (`oneRound`).
+- A notification whose app icon cannot be saved (a full disk) no longer stops the app; the icon shows and is fetched again next time.
 
 ## [0.5.0] - 2026-12-30
 

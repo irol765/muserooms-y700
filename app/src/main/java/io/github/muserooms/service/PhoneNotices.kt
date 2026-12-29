@@ -397,9 +397,10 @@ internal object PhoneNotices {
                 val fetched = runCatching { stores.firstNotNullOfOrNull { fetchIcon(id, it) } }.onFailure { Log.i(TAG, "no icon: ${it.javaClass.simpleName}") }.getOrNull()
                 // From before the stores were named.
                 File(dir, "${file.name}.miss").delete()
-                if (fetched == null) { miss.writeText(""); return@launch }
+                if (fetched == null) { runCatching { miss.writeText("") }; return@launch }
                 miss.delete()
-                file.writeBytes(fetched)
+                // Without room to keep it (a full disk) the icon still shows, and no half of it stays behind.
+                runCatching { file.writeBytes(fetched) }.onFailure { file.delete(); Log.w(TAG, "icon not kept: ${it.javaClass.simpleName}") }
                 BitmapFactory.decodeByteArray(fetched, 0, fetched.size)
             } ?: return@launch
             _icons.update { it + (id to bitmap) }
