@@ -624,7 +624,6 @@ class MainActivity : Activity() {
 
     private lateinit var tokenStatus: TextView
     private lateinit var pairStatus: TextView
-    private lateinit var wakeSwitch: android.widget.Switch
     private lateinit var chatButton: TextView
     private lateinit var phoneButton: TextView
     private lateinit var phoneRequiredSwitch: android.widget.Switch
@@ -3691,8 +3690,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         }
 
         section(getString(R.string.settings_section_talk), R.drawable.ic_mic)
-        wakeSwitch = museSwitch(getString(R.string.cd_wake_listening)) { MuseRoomsRuntime.setWakeWordEnabled(it) }
-        val wakeRow = row(getString(R.string.settings_row_wake, WakeWords.HEY_MUSE)).apply { addView(wakeSwitch, 90, 60) }
         // Only once a word was learned from the owner's voice.
         val wordRow = row(getString(R.string.settings_row_wake_word))
         val word = wordRow.option("") { showWakeWordPicker() }.apply {
@@ -3706,7 +3703,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             val phrase = if (MuseRoomsRuntime.state.value.previewTime != null) WakeWords.HEY_MUSE else words.phrase
             wordRow.visibility = if (words.own == null) View.GONE else View.VISIBLE
             word.text = dropdown(getString(R.string.settings_wake_quoted, phrase))
-            (wakeRow.getChildAt(0) as TextView).text = getString(R.string.settings_row_wake, phrase)
             (sensitivity.getChildAt(0) as TextView).text = getString(R.string.settings_row_sensitivity, phrase)
         }
         renderWakeWord(WakeWords.state.value)
@@ -5617,7 +5613,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             st.phoneConnected -> getString(R.string.settings_phone_connected, st.phoneName)
             else -> getString(R.string.settings_phone_away, st.phoneName)
         })
-        wakeSwitch.isChecked = st.wakeWordEnabled
         phoneRequiredSwitch.isChecked = st.phoneRequired
         phoneAutoSwitch.isChecked = st.phoneAutoConnect
         recordCallsSwitch.isChecked = st.recordCalls

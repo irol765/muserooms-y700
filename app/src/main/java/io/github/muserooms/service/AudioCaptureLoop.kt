@@ -28,19 +28,8 @@ internal class WakeCallGuard {
     val generation get() = revision.get()
     fun reset() { revision.incrementAndGet() }
 
-    // Both registration and the decision to hang up run under the service's call lock.
-    private var wakeCall: Long? = null
-
-    fun register(call: Long, detection: Long?, enabled: Boolean): Boolean {
-        if (detection != null && (!enabled || detection != generation)) return false
-        wakeCall = if (detection != null) call else null
-        return true
-    }
-
-    fun disable(activeCall: Long): Long? {
-        reset()
-        return wakeCall?.takeIf { it == activeCall }
-    }
+    /** Whether a call may start: by a tap (null) always, by the wake word only while its detection still counts. */
+    fun accepts(detection: Long?): Boolean = detection == null || detection == generation
 }
 
 internal class AudioCaptureLoop(
@@ -78,7 +67,6 @@ internal class AudioCaptureLoop(
             callActive -> "call"
             service != null -> service
             now < s.postHangupGuardUntilElapsedMs -> "after_hangup"
-            !s.wakeWordEnabled -> "switched_off"
             s.suspendedVmId != null -> "vm_asleep"
             !s.isPaired -> "unpaired"
             s.effectiveStage != ScreenStage.STANDBY -> "screen_${s.effectiveStage.name.lowercase()}"

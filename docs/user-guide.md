@@ -58,7 +58,7 @@ When Muse has something it wants to talk over, for example a video it was making
 
 The right side of the screen stays open from the ring to the end of the conversation, and closes when it ends. Nothing from the room reaches Muse while the message plays.
 
-Muse does not call during a conversation, while the phone is ringing, or while the device you set is away; nor while "Hey Muse" is off, or while the screen rests without listening.
+Muse does not call during a conversation, while the phone is ringing, or while the device you set is away; nor while the screen rests without listening.
 
 ## The button on top of the device
 

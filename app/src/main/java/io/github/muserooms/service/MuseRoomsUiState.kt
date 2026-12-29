@@ -55,7 +55,6 @@ data class MuseRoomsUiState(
     val pairingWindowOpen: Boolean = false,
     val pairingRemainingSec: Int = 0,
     val pairingStatusText: String = "",
-    val wakeWordEnabled: Boolean = true,
     val wakeSensitivity: WakeSensitivity = WakeSensitivity.DEFAULT,
     val wakeListeningActive: Boolean = false,
     val hardwareMicMuted: Boolean = false,

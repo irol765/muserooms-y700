@@ -18,7 +18,6 @@ class AdminCommandReceiver : BroadcastReceiver() {
         const val ACTION_STOP_PAIRING = "io.github.muserooms.ACTION_STOP_PAIRING"
         const val ACTION_START_CALL = "io.github.muserooms.ACTION_START_CALL"
         const val ACTION_HANGUP = "io.github.muserooms.ACTION_HANGUP"
-        const val ACTION_TOGGLE_WAKEWORD = "io.github.muserooms.ACTION_TOGGLE_WAKEWORD"
 
         internal fun startCall(intent: Intent, start: (String?) -> Boolean): Boolean {
             if (!intent.hasExtra("thread_id")) return start(null)
@@ -74,12 +73,6 @@ class AdminCommandReceiver : BroadcastReceiver() {
             "io.github.muserooms.ACTION_KIOSK_REMOVE_OWNER" -> {
                 resultData = io.github.muserooms.kiosk.Kiosk.removeOwner(context)
                 resultCode = if (resultData.startsWith("OK")) 0 else 1
-            }
-            ACTION_TOGGLE_WAKEWORD -> {
-                val next = !MuseRoomsRuntime.state.value.wakeWordEnabled
-                MuseRoomsRuntime.setWakeWordEnabled(next)
-                resultCode = 0
-                resultData = "OK: wakeWordEnabled=$next"
             }
             "io.github.muserooms.ACTION_SCENE_ACTION" -> {
                 val name = intent.getStringExtra("name") ?: ""

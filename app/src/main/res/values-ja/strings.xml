@@ -74,7 +74,6 @@
     <string name="browser_take_over">自分で操作</string>
     <string name="browser_muse_working">Museが操作中 · <xliff:g id="site" example="example.com">%1$s</xliff:g></string>
     <string name="cd_close">閉じる</string>
-    <string name="cd_wake_listening">「Hey Muse」待ち受け</string>
     <string name="cd_mic_off">マイクオフ</string>
     <string name="cd_mic_on">マイクオン</string>
 
@@ -229,7 +228,6 @@
     <string name="settings_row_call_mode">通話モード</string>
     <string name="settings_mode_voice">音声</string>
     <string name="settings_mode_video">映像</string>
-    <string name="settings_row_wake">「<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>」で会話を開始</string>
     <string name="settings_row_wake_word">ウェイクワード</string>
     <string name="settings_wake_quoted">「<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>」</string>
     <string name="settings_row_sensitivity">「<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>」検出感度</string>

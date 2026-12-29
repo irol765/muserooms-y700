@@ -57,8 +57,6 @@ class CallRoutingTest {
             assertArrayEquals(body, runtime.pendingEndCallsFor("owner", "one").single().bodyBytes)
             assertFalse(runtime.state.value.wakeListeningActive)
             assertTrue(runtime.state.value.errorMessage.isNotBlank())
-            runtime.setWakeWordEnabled(true)
-            assertTrue(runtime.state.value.errorMessage.isEmpty())
             runtime.enqueuePendingEndCall("new-owner", "one", "new", byteArrayOf(), autoFlush = false)
             assertTrue(runtime.pendingEndCallsFor("owner", "one").isEmpty())
         } finally {

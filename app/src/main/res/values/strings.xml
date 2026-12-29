@@ -77,7 +77,6 @@
     <string name="browser_take_over">Take over</string>
     <string name="browser_muse_working">Muse is working · <xliff:g id="site" example="example.com">%1$s</xliff:g></string>
     <string name="cd_close">Close</string>
-    <string name="cd_wake_listening">Listening for “Hey Muse”</string>
     <string name="cd_mic_off">Microphone off</string>
     <string name="cd_mic_on">Microphone on</string>
 
@@ -235,7 +234,6 @@
     <string name="settings_row_call_mode">Call mode</string>
     <string name="settings_mode_voice">Voice</string>
     <string name="settings_mode_video">Video</string>
-    <string name="settings_row_wake">Start conversations with “<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>”</string>
     <string name="settings_row_wake_word">Wake word</string>
     <string name="settings_wake_quoted">“<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>”</string>
     <string name="settings_row_sensitivity">“<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>” sensitivity</string>

@@ -65,7 +65,7 @@ adb shell am broadcast -n io.github.muserooms/io.github.muserooms.service.AdminC
 | アクション（`io.github.muserooms.`のあと） | すること |
 | --- | --- |
 | `ACTION_SET_TOKEN`、`ACTION_START_PAIRING`、`ACTION_STOP_PAIRING` | SDKトークンの登録とペアリング（[muserooms/echo](https://github.com/muserooms/echo)の`set-sdk-token.*`が使います） |
-| `ACTION_START_CALL`、`ACTION_HANGUP`、`ACTION_TOGGLE_WAKEWORD` | 会話を始める、終える。「Hey Muse」の待ち受けを切り替える |
+| `ACTION_START_CALL`、`ACTION_HANGUP` | 会話を始める、終える |
 | `ACTION_KIOSK_ON`、`ACTION_KIOSK_OFF`、`ACTION_KIOSK_REMOVE_OWNER` | キオスク（[kiosk.md](kiosk.md)） |
 | `ACTION_RESET_PIN` | 設定のパスコードを消す |
 | `ACTION_CHECK_UPDATE` | 新しいバージョンを今すぐ確かめる。`--ez install true`で、あれば入れる（入れるのはリリースビルドのみ） |

@@ -25,26 +25,35 @@ class PendingEndCallsTest {
         assertFalse(queue.hasPending(owner))
     }
 
-    @Test fun failedRetriesNeverResumeListening() {
+    @Test fun listeningGoesOnOnceTheEndIsGivenUp() {
         val item = add("call")
-        repeat(3) { attempt ->
+        repeat(2) {
             assertFalse(queue.complete(item, EndCallResult.UNCONFIRMED))
-            assertEquals(attempt < 2, queue.hasPending(owner))
+            assertTrue(queue.paused)
         }
-        assertTrue(queue.paused)
-        assertFalse(queue.complete(add("bad"), EndCallResult.REJECTED))
+        assertTrue(queue.complete(item, EndCallResult.UNCONFIRMED))
         assertFalse(queue.hasPending(owner))
-        assertTrue(queue.paused)
-        queue.resumeListening()
+        assertFalse(queue.paused)
+        assertTrue(queue.complete(add("bad"), EndCallResult.REJECTED))
+        assertFalse(queue.hasPending(owner))
         assertFalse(queue.paused)
     }
 
-    @Test fun queueIsBoundedAndExpiresWithoutAssumingSuccess() {
+    @Test fun givingUpAnOlderEndLeavesTheNewerPause() {
+        val old = add("old")
+        add("new")
+        assertFalse(queue.complete(old, EndCallResult.REJECTED))
+        assertTrue(queue.paused)
+    }
+
+    @Test fun queueIsBoundedAndThePauseEndsWithIt() {
         repeat(5) { add(it.toString()) }
         assertEquals(listOf("1", "2", "3", "4"), queue.snapshot(owner, "vm").map { it.callId })
-        now = 600_001L
-        assertTrue(queue.snapshot(owner, "vm").isEmpty())
+        now = 600_000L
         assertTrue(queue.paused)
+        now = 600_001L
+        assertFalse(queue.paused)
+        assertTrue(queue.snapshot(owner, "vm").isEmpty())
     }
 
     @Test fun eachVmKeepsItsOwnEntryAndOwnerChangesDiscardBoth() {
