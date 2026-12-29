@@ -13,6 +13,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed: the iPhone's notifications could stop coming to the Echo Show, for example after an update of the app or a restart of the iPhone.
 - Fixed: while the screen asked whether Muse may see something, other talk could be taken for a yes. Only the answer itself counts now, such as "Allow once" or "Always allow".
 - Fixed: with a PIN needed, a yes entered late could allow something else Muse had asked for meanwhile, and a yes to recording calls was told to Muse as a no although it was turned on.
+- Fixed: a recording you had stopped began again by itself, and the mute was undone, when a call went to the iPhone and back to the Echo Show. The button still starts the recording again.
 
 ## 0.5.0 - 2026-12-30
 

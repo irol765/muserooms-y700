@@ -50,12 +50,22 @@ internal class CallVoice(
 
     val running: Boolean get() = line != null
 
+    /** The next [start] is another call. Else the sound only comes back from the phone: what the owner chose for this call stays. */
+    private var newCall = true
+
+    /** The phone has no call any more. */
+    @Synchronized
+    fun callEnded() { newCall = true }
+
     @Synchronized
     fun start() {
         if (line != null) return
-        muted = false
-        held = false
-        recording = recordsAll()
+        if (newCall) {
+            newCall = false
+            muted = false
+            held = false
+            recording = recordsAll()
+        }
         val opened = mutableListOf<AutoCloseable>()
         val mine = try {
             // The pipe first: callaudio must have its sound device before the speaker starts.

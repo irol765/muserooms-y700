@@ -32,6 +32,8 @@ All notable changes to this fork are recorded here. The format follows
   "from now on", and a request that came late ("LINEの通知読んで") for a yes.
 - A yes that waits for the PIN answers the question it was given to, and no other; the PIN pad goes with its question, and closing it without a PIN is a no
   (`MuseReadGate`, `RecordAsk`, `CallOut`). Before, it went to whatever Muse asked by then, and Muse was told "declined" while the recording of calls went on.
+- A call keeps its mute and whether it is recorded when its sound goes to the iPhone and comes back (`CallVoice.callEnded`). With the recording of
+  every call on, one the owner had stopped began again.
 
 ## [0.5.0] - 2026-12-30
 

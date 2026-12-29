@@ -62,7 +62,10 @@ internal class EchoPhone private constructor(
             }
         } else {
             voice.stop()
-            if (!now.ringing && !now.dialing && !now.active) loudness.end()
+            if (!now.inCall) {
+                voice.callEnded()
+                loudness.end()
+            }
         }
         onChange(now, voice.muted)
     }
