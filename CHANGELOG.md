@@ -58,6 +58,8 @@ All notable changes to this fork are recorded here. The format follows
   Echo Show can rest then (`IdleScreen`). Open settings kept it awake, and unlocked, for good. A page that plays sound is no longer dimmed or closed.
 - iPhone notifications that arrive while the link moves between the phone's two radios (about 3 seconds) are shown and kept (`AncsRouter`). The phone lists
   them as earlier ones afterwards, and all of those were skipped. A call no longer looks over during the move.
+- The app goes on when the renderer of its web pages goes away, as Android does when memory runs out. A widget loads again after a moment (longer each time
+  in a row, `PageCrashes`), the browser opens its page once more. Android stopped the whole app before.
 
 ## [0.5.0] - 2026-12-30
 

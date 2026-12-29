@@ -264,8 +264,30 @@ class MuseWebPanel(
     suspend fun eval(script: String): String? {
         val top = stack.lastOrNull()?.takeIf { shown } ?: return null
         return kotlinx.coroutines.suspendCancellableCoroutine { cont ->
-            top.evaluateJavascript(script) { if (cont.isActive) cont.resume(it) {} }
+            val answer = { value: String? -> if (cont.isActive) cont.resume(value) {} }
+            asked += answer
+            top.evaluateJavascript(script) { asked -= answer; answer(it) }
         }
+    }
+
+    /** Scripts that wait for their answer: a page that crashed never gives one. */
+    private val asked = ArrayList<(String?) -> Unit>()
+    private var crashedAt = Long.MIN_VALUE / 2
+
+    /** The renderer of all pages went away: they are of no use any more. The page opens again once; if that fails too, the browser closes. */
+    private fun onCrash(gone: WebView) {
+        // Told for each of them; the first time clears them all.
+        if (gone !in stack) return
+        val url = stack.first().url
+        val now = android.os.SystemClock.elapsedRealtime()
+        val again = url != null && now - crashedAt > CRASH_AGAIN_MS
+        crashedAt = now
+        exitFullScreen()
+        stack.forEach { pages.removeView(it); it.destroy() }
+        stack.clear()
+        loading = false
+        asked.toList().also { asked.clear() }.forEach { it(null) }
+        if (shown) post { if (shown && stack.isEmpty()) { if (again) open(url!!) else onClose() } }
     }
 
     /** Waits until the page shown has loaded, at most [maxMs]; a moment first, for a click to start one. */
@@ -353,6 +375,12 @@ class MuseWebPanel(
                 if (view === stack.lastOrNull()) showLabel()
                 setProgress(view, 0)
             }
+            // Unhandled, Android would stop the whole app with it.
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                android.util.Log.w("MuseRoomsBrowser", "the page's renderer is gone (crashed: ${detail.didCrash()})")
+                onCrash(view)
+                return true
+            }
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
                 if (view === stack.lastOrNull()) showLabel()
             }
@@ -394,6 +422,8 @@ class MuseWebPanel(
     }
 
     private companion object {
+        /** A page that crashes twice within this time is not opened again. */
+        const val CRASH_AGAIN_MS = 60_000L
         /** The page and the popups over it. */
         const val MAX_LAYERS = 4
         const val BACKGROUND = 0xFF11172E.toInt()

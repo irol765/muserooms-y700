@@ -25,6 +25,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed: after switching to a second phone call, the card still showed the first person.
 - The settings close by themselves when left open, so the Echo Show can rest. A video in the browser is no longer dimmed or closed while it plays.
 - Fixed: an iPhone notification that arrived while the connection was being renewed was lost.
+- Fixed: a web page or a widget that ran out of memory could make the app stop.
 
 ## 0.5.0 - 2026-12-30
 
