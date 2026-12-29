@@ -1869,6 +1869,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     onEndWord = { scope.launch { hangupCall("end_word") } },
                     onQuickAction = { said -> endsPhoneCall(said, callGen) || byWake && quickAction(said, callStartedAt, callGen, ownerKey) },
                     onTalk = { endQuickCandidate(callGen) },
+                    onMoreSaid = { if (quickCandidateGen == callGen) quickCandidateGen = 0L },
                     onMuseAnswer = { yes -> scope.launch { if (isCallGenActive(callGen)) museCallAnswered(yes, callGen) } },
                 ) {
                     // After the wake word the user may still be speaking: no sound, nothing cut.

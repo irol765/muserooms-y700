@@ -52,6 +52,19 @@ class CallCoordinatorTest {
         assertFalse(target.usableBy("a", "one", 10L + 25 * 60_000L))
     }
 
+    @Test fun onlyTheFirstWordsCanBeAQuickAction() {
+        var talk = 0
+        var more = 0
+        val state = MutableStateFlow(MuseRoomsUiState(callPhase = CallPhase.LISTENING))
+        val call = CallCoordinator(state, { true }, CallSilenceTimer {}, onTalk = { talk++ }, onMoreSaid = { more++ }) {}
+        call.onVoice(VoiceCallEvent.UserTranscript("1", "今日の天気は"))
+        // Muse may say a word before it runs the command.
+        call.onVoice(VoiceCallEvent.TranscriptDelta("r", "はい"))
+        assertEquals(1 to 0, talk to more)
+        call.onVoice(VoiceCallEvent.UserTranscript("2", "音量を下げて"))
+        assertEquals(2 to 1, talk to more)
+    }
+
     @Test fun anUnclearAnswerToMusesCallIsPassedOnAsNeither() {
         val answers = mutableListOf<Boolean?>()
         val state = MutableStateFlow(MuseRoomsUiState(callPhase = CallPhase.LISTENING, museCalling = true))

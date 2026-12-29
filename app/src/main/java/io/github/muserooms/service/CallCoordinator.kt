@@ -17,8 +17,10 @@ internal class CallCoordinator(
     private val onQuickAction: (String) -> Boolean = { false },
     /** Muse started working on what was said, the first time in this call. */
     private val onThinking: () -> Unit = {},
-    /** Muse started speaking, or the user said more: not a quick action any more. */
+    /** Muse started speaking, or the user said more: the conversation shows. */
     private val onTalk: () -> Unit = {},
+    /** The user said more than the first words: not a quick action any more, whatever Muse runs. */
+    private val onMoreSaid: () -> Unit = {},
     /** The owner's first words while Muse's call waits for an answer: a yes, a no, or null when they do not say which. */
     private val onMuseAnswer: (Boolean?) -> Unit = {},
     private val playReady: () -> Unit,
@@ -112,7 +114,7 @@ internal class CallCoordinator(
                     onEndWord()
                 }
                 if (cleaned.isNotEmpty() && !endWord) {
-                    if (transcript.hasUserLine) onTalk()
+                    if (transcript.hasUserLine) { onTalk(); onMoreSaid() }
                     CallDiagnostics.record("call", "user_transcript")
                     val text = transcript.addUser(ev.itemId, cleaned)
                     updateCall { it.copy(transcriptText = text) }
