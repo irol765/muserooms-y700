@@ -2475,17 +2475,26 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         return CallLook.muse(st.museName.ifBlank { getString(R.string.ring_muse_name) }, sub, answered = connecting)
     }
 
+    /** A call begins: what lies over its card goes, or nobody could see who calls, answer or hang up. */
+    private fun uncoverCall() {
+        if (musePanel.isOpen) SpaceControls.close()
+        closePinPad()
+        if (settingsOverlay.visibility == View.VISIBLE) setSettingsShown(false)
+        chatDialog?.dismiss()
+        shownCards.toList().forEach { it.dismiss() }
+    }
+
     /** Shows the call card while there is a call, and takes it away after. */
     private fun renderCallCard(st: MuseRoomsUiState) {
         if (!::ringCard.isInitialized) return
         if (st.callFace !is CallFace.Ringing) ringDismissed = false
-        if (st.callFace == null) {
-            ringWoke = false
-            restAfterPhone()
-        } else if (!ringWoke) {
-            ringWoke = true
-            wakeForPhone()
+        when (callArrival.follow(st.callFace)) {
+            CallArrival.Step.COMES -> { wakeForPhone(); rootFrame.post { uncoverCall() } }
+            // A widget's question may have waited for the call to end.
+            CallArrival.Step.ENDS -> rootFrame.post { askWidgetHosts() }
+            CallArrival.Step.NONE -> Unit
         }
+        if (st.callFace == null) restAfterPhone()
         val look = callLook(st)
         // Muse calling wakes the screen from rest, as a ringing phone would.
         if (look != null && st.callFace == null && st.resting) {
@@ -3983,6 +3992,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     }
 
     /** A dialog drawn as a card in the screen's own style: a dark translucent panel with rounded corners. */
+    private val shownCards = mutableSetOf<android.app.Dialog>()
+
     private inner class MuseCard(width: Int) {
         val k = geo.scale
         fun s(v: Int) = (v * k).toInt()
@@ -4041,6 +4052,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 setLayout(w, WRAP_CONTENT)
                 setDimAmount(0.55f)
             }
+            shownCards.removeAll { !it.isShowing }
+            shownCards += this@apply
             show()
         }
     }
@@ -4152,6 +4165,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
      * The answer holds for that widget only.
      */
     private fun askWidgetHosts() {
+        if (MuseRoomsRuntime.state.value.callFace != null) return
         if (hostsDialog?.isShowing == true || museReadsDialog?.isShowing == true || CallOut.card.value != null || chatDialog?.isShowing == true || pinOverlay != null) return
         val w = WidgetControls.widgets.value.firstOrNull { it.hosts.pending.isNotEmpty() } ?: return
         val hosts = w.hosts.pending
@@ -5013,8 +5027,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     /** A notice or a ringing iPhone woke the screen from rest: whether that rest listened for "Hey Muse", and when. */
     private var phoneWokeRest: Boolean? = null
     private var phoneWokeAt = 0L
-    /** The iPhone's call that rings now already woke the screen; resting again during it is the owner's choice. */
-    private var ringWoke = false
+    /** A call wakes the screen once, when it comes; resting again during it is the owner's choice. */
+    private val callArrival = CallArrival()
 
     /** The phone has something to show: the screen wakes from rest. */
     private fun wakeForPhone() {
