@@ -77,4 +77,84 @@ class CallCoordinatorTest {
         assertEquals(true, answers.last())
         assertEquals("${USER_LINE}いいよ、どうした？", state.value.transcriptText.trim())
     }
+
+    /** A call in progress, with what it did. */
+    private class Talk(museCalling: Boolean = false, takesQuick: Boolean = false) {
+        val state = MutableStateFlow(MuseRoomsUiState(callPhase = CallPhase.LISTENING, museCalling = museCalling))
+        val did = mutableListOf<String>()
+        val call = CallCoordinator(state, { true }, CallSilenceTimer {}, onEndWord = { did += "end" }, onQuickAction = { did += "quick"; takesQuick },
+            onThinking = { did += "thinks" }, onMuseAnswer = { did += "answer $it" }) {}
+        private var id = 0
+        fun says(words: String) = call.onVoice(VoiceCallEvent.UserTranscript("u${id++}", words))
+        fun muse(words: String) = call.onVoice(VoiceCallEvent.TranscriptDone("r${id++}", words))
+        val shown get() = state.value.transcriptText
+    }
+
+    @Test fun aSoftEndWordEndsTheCallOnlyAsTheFirstThingSaid() {
+        Talk().run { says("なんでもない"); assertEquals(listOf("quick", "end"), did); assertEquals("", shown) }
+        Talk().run {
+            says("明日の予定は？")
+            says("キャンセル")
+            assertFalse("end" in did)
+            says("バイバイ")
+            assertTrue("end" in did)
+        }
+    }
+
+    @Test fun aQuickActionTheDeviceTookIsNotTalk() {
+        Talk(takesQuick = true).run { says("止めて"); assertEquals(listOf("quick"), did); assertEquals("", shown) }
+        // Not taken: the same words are an end word, others are talk.
+        Talk().run { says("止めて"); assertEquals(listOf("quick", "end"), did) }
+        Talk().run { says("次の曲"); assertEquals(listOf("quick"), did); assertEquals("${USER_LINE}次の曲", shown) }
+    }
+
+    @Test fun theAnswerToMusesCallIsNothingElse() {
+        Talk(museCalling = true, takesQuick = true).run {
+            says("大丈夫")
+            says("止めて")
+            assertTrue(did.none { it == "quick" || it == "end" })
+        }
+    }
+
+    @Test fun silenceIsNoAnswerAndNoEnd() {
+        Talk(museCalling = true).run { says(" "); assertTrue(did.none { it.startsWith("answer") }) }
+        Talk().run { says(""); assertEquals(emptyList<String>(), did) }
+    }
+
+    @Test fun thinkingIsToldOnceAndEndsInListening() {
+        Talk().run {
+            call.onVoice(VoiceCallEvent.WorkingChanged(true))
+            assertEquals(CallPhase.THINKING, state.value.callPhase)
+            call.onVoice(VoiceCallEvent.WorkingChanged(false))
+            assertEquals(CallPhase.LISTENING, state.value.callPhase)
+            call.onVoice(VoiceCallEvent.WorkingChanged(true))
+            assertEquals(listOf("thinks"), did)
+        }
+    }
+
+    @Test fun speakingOverMuseMakesItListen() {
+        Talk().run {
+            call.onVoice(VoiceCallEvent.TranscriptDelta("r", "今日は"))
+            assertEquals(CallPhase.SPEAKING, state.value.callPhase)
+            call.onVoice(VoiceCallEvent.PlaybackFlushed(listOf("r")))
+            assertEquals(CallPhase.LISTENING, state.value.callPhase)
+        }
+    }
+
+    @Test fun whatMuseWroteShowsUnlessItWasSaid() {
+        Talk().run {
+            muse("明日は晴れです")
+            assertFalse(call.onMessage(ThreadMessages.Message("m1", "明日は晴れです")))
+            assertTrue(call.onMessage(ThreadMessages.Message("m2", "地図を送りました")))
+            assertEquals("明日は晴れです\n\n地図を送りました", shown)
+        }
+    }
+
+    @Test fun wordsThatArriveAfterTheCallDoNothing() {
+        Talk(takesQuick = true).run {
+            state.value = MuseRoomsUiState()
+            says("止めて")
+            assertEquals(emptyList<String>(), did)
+        }
+    }
 }
