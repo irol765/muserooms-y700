@@ -231,7 +231,8 @@ object WidgetControls {
         val list = _widgets.value
         _shown.value?.let { s ->
             if (nowMs < s.until) list.firstOrNull { it.name == s.name }?.let { return it }
-            else _shown.value = null
+            // Only the one whose time is over: Muse may be showing another in this very moment.
+            else _shown.compareAndSet(s, null)
         }
         return list.firstOrNull { it.scheduledAt(now) }
     }
@@ -397,7 +398,7 @@ object WidgetControls {
             guard()
             val name = checkName(params.optString("name", ""))
             val gone = dir?.let { deleteWidget(it, name, keepMeta = false) } == true
-            if (_shown.value?.name == name) _shown.value = null
+            _shown.value?.takeIf { it.name == name }?.let { _shown.compareAndSet(it, null) }
             reload()
             JSONObject().put("removed", gone)
         },
