@@ -8,7 +8,7 @@ import org.junit.Test
 class MicSilenceTest {
     private var another = false
     private var asked = 0
-    private val mic = MicSilence { asked++; another }
+    private val mic = MicSilence({ asked++; another })
     private val zeros = ByteArray(MicSilence.MUTE_SAMPLES / 10 * 2)
     private val sound = ByteArray(zeros.size) { 1 }
 
@@ -52,6 +52,19 @@ class MicSilenceTest {
         hear(zeros, 10)
         assertTrue(mic.muted)
         assertFalse(mic.taken)
+    }
+
+    @Test
+    fun withoutASwitchTheMicIsAlwaysOn() {
+        val phone = MicSilence({ false }, hasSwitch = false)
+        repeat(1_000) { phone.hear(zeros) }
+        assertFalse(phone.muted)
+    }
+
+    @Test
+    fun onlyAnEchoHasTheSwitch() {
+        assertTrue(MicGate.isEcho("Amzn") && MicGate.isEcho("Amazon"))
+        assertFalse(MicGate.isEcho("Xiaomi") || MicGate.isEcho(null))
     }
 
     @Test
