@@ -84,8 +84,8 @@ For details, see [top-button.md](top-button.md).
 
 | Change | Location |
 | --- | --- |
-| The SDK's `GadgetService` handles the control connection. The upstream repository connected in a loop inside the app | `service/MuseRoomsRuntime.kt`, `service/LinkCoordinator.kt` |
-| When Wi-Fi comes back, the app reconnects at once. There is no reconnect button. The app shows a text notice only when it is still disconnected after 2 minutes | `service/MuseRoomsRuntime.kt` |
+| The SDK's `GadgetService` handles the control connection. The upstream repository connected in a loop inside the app | `service/MuseLink.kt`, `service/LinkCoordinator.kt` |
+| When Wi-Fi comes back, the app reconnects at once. There is no reconnect button. The app shows a text notice only when it is still disconnected after 2 minutes | `service/NetworkReturn.kt`, `ui/MainActivity.kt` |
 | When the pairing is gone, the app deletes the previous owner's data | `service/MuseRoomsRuntime.kt` |
 | Crash reports are not sent by default | `service/MuseRoomsRuntime.kt` |
 

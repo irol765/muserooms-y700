@@ -82,8 +82,8 @@
 
 | 内容 | 場所 |
 | --- | --- |
-| 制御用の接続は、SDKの`GadgetService`が担当する。フォーク元はアプリの中のループで接続していた | `service/MuseRoomsRuntime.kt`、`service/LinkCoordinator.kt` |
-| Wi-Fiが戻ったら、すぐに再接続する。再接続のボタンはない。2分たっても切断したままのときだけ、文字で知らせる | `service/MuseRoomsRuntime.kt` |
+| 制御用の接続は、SDKの`GadgetService`が担当する。フォーク元はアプリの中のループで接続していた | `service/MuseLink.kt`、`service/LinkCoordinator.kt` |
+| Wi-Fiが戻ったら、すぐに再接続する。再接続のボタンはない。2分たっても切断したままのときだけ、文字で知らせる | `service/NetworkReturn.kt`、`ui/MainActivity.kt` |
 | ペアリングがなくなったら、前の持ち主のデータを消す | `service/MuseRoomsRuntime.kt` |
 | クラッシュレポートは、初期設定では送らない | `service/MuseRoomsRuntime.kt` |
 

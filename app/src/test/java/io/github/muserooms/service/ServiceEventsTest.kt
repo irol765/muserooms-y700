@@ -32,35 +32,35 @@ class ServiceEventsTest {
     }
 
     @Test fun offlineWaitWarnsAndTheNextLookupClearsIt() {
-        runtime.onServiceEvent(ServiceEvent.Waiting(4_000, WaitReason.OFFLINE))
+        runtime.link.onServiceEvent(ServiceEvent.Waiting(4_000, WaitReason.OFFLINE))
         assertEquals(ErrorSeverity.NETWORK_WARNING, state.errorSeverity)
         assertEquals("Wi-Fi is disconnected", state.errorMessage)
         assertFalse(state.linkConnected)
 
-        runtime.onServiceEvent(ServiceEvent.VmChosen("vm", suspended = false))
+        runtime.link.onServiceEvent(ServiceEvent.VmChosen("vm", suspended = false))
         assertEquals(ErrorSeverity.NONE, state.errorSeverity)
         assertEquals("", state.errorMessage)
     }
 
     @Test fun tokenWaitSaysTheRefreshIsPending() {
-        runtime.onServiceEvent(ServiceEvent.Waiting(300_000, WaitReason.TOKEN))
+        runtime.link.onServiceEvent(ServiceEvent.Waiting(300_000, WaitReason.TOKEN))
         assertEquals(ErrorSeverity.NETWORK_WARNING, state.errorSeverity)
         assertEquals("Waiting to refresh auth", state.linkStatusText)
     }
 
     @Test fun plainRetriesLeaveTheScreenAlone() {
         val before = state
-        runtime.onServiceEvent(ServiceEvent.Waiting(2_000, WaitReason.RETRY))
+        runtime.link.onServiceEvent(ServiceEvent.Waiting(2_000, WaitReason.RETRY))
         assertEquals(before, state)
     }
 
     @Test fun aRestingVmLetsTalkAndMarksTheLinkResting() {
         assertTrue(state.linkBlocksTalk)
-        runtime.onServiceEvent(ServiceEvent.Waiting(15_000, WaitReason.VM_RESTING))
+        runtime.link.onServiceEvent(ServiceEvent.Waiting(15_000, WaitReason.VM_RESTING))
         assertTrue(state.linkResting)
         // A call wakes a resting VM, so the grey "cannot reach Muse" rule does not apply.
         assertFalse(state.linkBlocksTalk)
-        runtime.onServiceEvent(ServiceEvent.Waiting(2_000, WaitReason.RETRY))
+        runtime.link.onServiceEvent(ServiceEvent.Waiting(2_000, WaitReason.RETRY))
         assertFalse(state.linkResting)
         assertTrue(state.linkBlocksTalk)
     }
@@ -75,7 +75,7 @@ class ServiceEventsTest {
     }
 
     @Test fun aSuspendedVmShowsTheRestingNotice() {
-        runtime.onServiceEvent(ServiceEvent.VmChosen("vm-1", suspended = true))
+        runtime.link.onServiceEvent(ServiceEvent.VmChosen("vm-1", suspended = true))
         assertEquals("vm-1", state.suspendedVmId)
         assertFalse(state.linkConnected)
     }
@@ -83,26 +83,26 @@ class ServiceEventsTest {
     @Test fun anUnpairFromMuseTakesTheDeviceBackToSetup() {
         // The service has already marked and removed the pairing when it reports the outcome.
         store.reject(pairing)
-        runtime.onServiceEvent(ServiceEvent.Disconnected("vm", LinkOutcome.UNPAIRED))
+        runtime.link.onServiceEvent(ServiceEvent.Disconnected("vm", LinkOutcome.UNPAIRED))
         assertFalse(state.isPaired)
         assertEquals(ErrorSeverity.AUTH_REQUIRED, state.errorSeverity)
         assertEquals("Unpaired from Muse", state.errorMessage)
 
         // The service keeps reporting Unpaired while it waits; that changes nothing more.
         val after = state
-        runtime.onServiceEvent(ServiceEvent.Unpaired)
+        runtime.link.onServiceEvent(ServiceEvent.Unpaired)
         assertEquals(after, state)
     }
 
     @Test fun aRefusedTokenAsksToPairAgain() {
         store.unpair()
-        runtime.onServiceEvent(ServiceEvent.TokenRefused(interruptedRotation = false))
+        runtime.link.onServiceEvent(ServiceEvent.TokenRefused(interruptedRotation = false))
         assertFalse(state.isPaired)
         assertEquals("Device token rejected. Please pair again.", state.errorMessage)
     }
 
     @Test fun aClosedLinkSaysReconnectingWhileStillPaired() {
-        runtime.onServiceEvent(ServiceEvent.Disconnected("vm", LinkOutcome.CLOSED))
+        runtime.link.onServiceEvent(ServiceEvent.Disconnected("vm", LinkOutcome.CLOSED))
         assertTrue(state.isPaired)
         assertFalse(state.linkConnected)
         assertTrue(state.linkStatusText.contains("reconnecting"))

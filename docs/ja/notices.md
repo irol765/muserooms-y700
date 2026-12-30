@@ -59,5 +59,5 @@ adb shell am broadcast -n io.github.muserooms/io.github.muserooms.service.AdminC
 | ファイル | 内容 |
 | --- | --- |
 | `app/.../service/NoticeControls.kt` | 予定の保存、時刻の判定、Muse向けのコマンド |
-| `app/.../service/MuseRoomsRuntime.kt` | `ensureNoticeLoop`（30秒ごとに確認）と`sendNotice`（VMを起こして送信） |
+| `app/.../service/NoticeSender.kt` | `ensureLoop`（30秒ごとに確認）と`send`（VMを起こして送信） |
 | `app/src/test/.../NoticeScheduleTest.kt` | 時刻の判定のテスト |
