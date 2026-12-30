@@ -55,6 +55,7 @@ Keeping every clip aligned (reference, generate, measure, correct)
 3. Measure every clip once made, on its first and last frames against the reference:
    - Room: phase correlation on the left and right background bands only (leave out the middle where you are), giving the offset (dx, dy) in pixels.
    - You: the bounding box gives height, head top and feet; separate your body by its colour and measure its width.
+   - Shape: the width and the height of something in the room (a shelf, a picture frame) against the reference. If only one of the two differs, the picture was stretched: generate the clip again. Nothing at the top or bottom edge of the reference may be missing.
    - Colour: mean saturation compared with the reference.
 4. Correct by the kind of offset:
    - The whole room moved evenly (for example speak 6 px down): translate the whole video by that amount back to (0, 0), filling the edge by stretching the edge pixels.
