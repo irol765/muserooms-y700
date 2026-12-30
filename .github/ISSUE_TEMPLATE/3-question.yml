@@ -1,32 +1,48 @@
-name: Question / 質問
-description: How to use MuseRooms, or how to set it up. / 使い方や設定について質問します。
+name: Question
+description: How to use MuseRooms, or how to set it up. / 使い方や設定の質問 / 使用和设置方面的问题
 labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
-        You can write in English, 日本語 or 中文. / 英語、日本語、中国語のどれでも書けます。
+        You can write in English, Japanese or Chinese.
+
+        英語、日本語、中国語のどれでも書けます。
+
+        可以用英语、日语或中文填写。
   - type: checkboxes
     id: checks
     attributes:
-      label: Before you post / 投稿する前に
+      label: Before you post
+      description: |
+        解決済みも含めたIssueとドキュメントを確認した、個人情報を消した。
+        已查看所有 Issue（包括已关闭的）和文档；已删除个人信息。
       options:
-        - label: I searched the issues, closed ones too, and looked in the documents. / 解決済みも含めたIssueと、ドキュメントを確認しました。
+        - label: I searched the issues, closed ones too, and looked in the documents.
           required: true
-        - label: I removed private things (names, phone numbers, addresses, tokens). / 個人情報（名前、電話番号、住所、トークンなど）を消しました。
+        - label: I removed private things (names, phone numbers, addresses, tokens).
           required: true
   - type: textarea
     id: question
     attributes:
-      label: What would you like to know? / 知りたいこと
+      label: What would you like to know?
+      description: |
+        知りたいことを書いてください。
+        请写出您想了解的内容。
     validations:
       required: true
   - type: textarea
     id: tried
     attributes:
-      label: What have you tried or read? / 試したこと、読んだページ
+      label: What have you tried or read?
+      description: |
+        試したことや、読んだページを書いてください。
+        请写出您尝试过的方法和看过的页面。
   - type: input
     id: system
     attributes:
-      label: Device and MuseRooms version / 端末とMuseRoomsのバージョン
+      label: Device and MuseRooms version
+      description: |
+        端末と、MuseRoomsのバージョンを書いてください。
+        请填写设备和 MuseRooms 的版本。
       placeholder: Echo Show 5, 1st generation, v0.5.0

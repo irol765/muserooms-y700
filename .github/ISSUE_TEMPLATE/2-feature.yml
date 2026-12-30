@@ -1,77 +1,94 @@
-name: Feature request / 機能要望
-description: Something new you would like MuseRooms to do. / 新しくできるようにしてほしいことを書きます。
+name: Feature request
+description: Something new you would like MuseRooms to do. / 機能要望 / 功能建议
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        You can write in English, 日本語 or 中文. One request per issue, please.
+        You can write in English, Japanese or Chinese. One request per issue, please.
         We have plans of our own too, so please wait for a reply here before you start on the code.
         A change to the UI or UX (how it looks or how it is used) needs our approval of the design as well.
 
-        英語、日本語、中国語のどれでも書けます。1つのIssueには、要望を1つだけ書いてください。
-        開発の計画もあるため、コードを書き始める前に、このIssueへの返信をお待ちください。
-        UIやUX（見た目や使い方）を変えるものは、デザインについても承認が必要です。
+        英語、日本語、中国語のどれでも書けます。1つのIssueには、要望を1つだけ書いてください。開発の計画もあるため、コードを書き始める前に返信をお待ちください。UIやUX（見た目や使い方）を変えるものは、デザインの承認も必要です。
+
+        可以用英语、日语或中文填写。每个 Issue 请只写一个建议。我们也有自己的计划，开始编写代码之前请先等待回复。涉及 UI 或 UX（外观或使用方式）的改动，还需要先获得对设计的批准。
   - type: checkboxes
     id: checks
     attributes:
-      label: Before you post / 投稿する前に
+      label: Before you post
+      description: |
+        解決済みも含めて同じ要望がないか検索した、自分が実際に欲しい機能である（AIが挙げたアイデアの一覧ではない）。
+        已搜索过所有 Issue（包括已关闭的）；这是本人真正需要的功能（不是 AI 列出的想法）。
       options:
-        - label: I searched the issues, closed ones too, and did not find the same request. / 解決済みも含めてIssueを検索し、同じ要望がないことを確認しました。
+        - label: I searched the issues, closed ones too, and did not find the same request.
           required: true
-        - label: This is what I want myself, not a list of ideas by an AI. / 自分が実際に欲しい機能です。AIが挙げたアイデアを並べたものではありません。
+        - label: This is what I want myself, not a list of ideas by an AI.
           required: true
   - type: textarea
     id: problem
     attributes:
-      label: When do you need it, and what is the trouble now? / どんなときに必要で、今は何に困っていますか
+      label: When do you need it, and what is the trouble now?
+      description: |
+        どんなときに必要で、今は何に困っていますか。
+        在什么情况下需要，现在有什么不便？
     validations:
       required: true
   - type: textarea
     id: wish
     attributes:
-      label: What should happen? / どうなると良いですか
-      description: What you would say, tap or see. Leave how to build it to us. / 何と話しかけ、どこを押し、何が見えると良いかを書いてください。作り方は書かなくてかまいません。
+      label: What should happen?
+      description: |
+        What you would say, tap or see. Leave how to build it to us.
+        どうなると良いですか。何と話しかけ、どこを押し、何が見えると良いかを書いてください。作り方は書かなくてかまいません。
+        希望怎样？请写明想说什么、点哪里、看到什么。不需要写实现方法。
     validations:
       required: true
   - type: dropdown
     id: ui
     attributes:
-      label: Does it change the UI or UX? / UIやUXは変わりますか
-      description: How it looks, what it says, how it is used, a setting or a default. / 見た目、文言、使い方、設定、初期設定などです。
+      label: Does it change the UI or UX?
+      description: |
+        How it looks, what it says, how it is used, a setting or a default.
+        UIやUX（見た目、文言、使い方、設定、初期設定）は変わりますか。
+        是否会改变 UI 或 UX（外观、文字、使用方式、设置、默认值）？
       options:
-        - "Yes / はい"
-        - "No / いいえ"
-        - Not sure / 分からない
+        - "Yes"
+        - "No"
+        - Not sure
     validations:
       required: true
   - type: textarea
     id: sketch
     attributes:
-      label: If it does, a picture or a sketch / 変わる場合は、画面のイメージ
-      description: A rough drawing is fine. / 手書きのような簡単なものでかまいません。
+      label: If it does, a picture or a sketch
+      description: |
+        A rough drawing is fine.
+        変わる場合は、画面のイメージを付けてください。簡単な手書きでかまいません。
+        如果会改变，请附上画面示意图，手绘草图也可以。
   - type: textarea
     id: now
     attributes:
-      label: What do you do for now? / 今はどうしていますか
-  - type: dropdown
+      label: What do you do for now?
+      description: |
+        今はどうしていますか。
+        目前是怎么做的？
+  - type: checkboxes
     id: device
     attributes:
-      label: Device / 端末
+      label: Device
+      description: |
+        使っている端末を選んでください。いくつでも選べます。
+        请选择您使用的设备，可以多选。
       options:
-        - Echo Show 5, 1st generation (checkers) / 第1世代
-        - Echo Show 5, 2nd generation (cronos) / 第2世代
-        - Another Echo Show / ほかのEcho Show
-        - Another Android device / ほかのAndroid端末
-        - None yet / まだ持っていない
-    validations:
-      required: true
-  - type: dropdown
-    id: help
+        - label: Echo Show 5, 1st generation (checkers)
+        - label: Echo Show 5, 2nd generation (cronos)
+        - label: Other
+        - label: None yet
+  - type: input
+    id: other
     attributes:
-      label: Would you like to build it yourself? / 自分で実装したいですか
-      options:
-        - No, I leave it to you / いいえ、お任せします
-        - Yes, once we agree here / はい、ここで合意してから始めます
-    validations:
-      required: true
+      label: If other, which one?
+      description: |
+        「Other」を選んだときだけ、機種名を書いてください。
+        仅在选择“Other”时填写设备型号。
+      placeholder: Echo Show 8 (1st generation), Pixel Tablet
