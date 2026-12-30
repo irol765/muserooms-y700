@@ -2418,8 +2418,9 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             throw e
         } catch (e: Exception) {
             // A chat id the server no longer knows (or never made) is dropped; the next send makes a new one.
-            Log.w(TAG, "Notice ${n.name} not sent: ${e.javaClass.simpleName}: ${e.message}")
-            NoticeControls.resetChat()
+            val again = NoticeControls.neverArrived(e) && NoticeControls.sendAgain(n)
+            Log.w(TAG, "Notice ${n.name} not sent${if (again) ", trying again" else ""}: ${e.javaClass.simpleName}: ${e.message}")
+            if (!NoticeControls.neverArrived(e) || NoticeControls.refused(e)) NoticeControls.resetChat()
         }
     }
 

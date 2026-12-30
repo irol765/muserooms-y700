@@ -86,6 +86,33 @@ object NoticeControls {
         save()
     }
 
+    /** Whether a send that ended in [e] surely never reached Muse: refused, or no link to send it on. Otherwise it may have, and is not sent twice. */
+    internal fun neverArrived(e: Exception): Boolean = e.message.orEmpty().let {
+        it == NO_LINK || it == LINK_LOST || refused(e)
+    }
+
+    /** Muse's side refused it, for example because it no longer knows the chat. */
+    internal fun refused(e: Exception): Boolean = e.message.orEmpty().let { it == "Chat request rejected" || REFUSED.matches(it) }
+
+    /** What the SDK says before a message has left. */
+    private const val NO_LINK = "WebSocket not connected"
+    private const val LINK_LOST = "WebSocket send failed"
+    private val REFUSED = Regex("Chat request refused: HTTP 4\\d\\d")
+    private const val MOST_TRIES = 3
+    private var tries = emptyMap<String, Int>()
+
+    /** Makes [n] due again after a send that never arrived, up to [MOST_TRIES] sends for one showing. */
+    @Synchronized
+    fun sendAgain(n: Notice): Boolean {
+        val key = "${n.name} ${n.lastRun}"
+        val sent = (tries[key] ?: 0) + 1
+        // Only the ones that fail now matter: a new showing has another key.
+        tries = tries.filterKeys { !it.startsWith("${n.name} ") } + (key to sent)
+        if (sent >= MOST_TRIES) return false
+        notSent(n)
+        return true
+    }
+
     /** The day whose showing is being asked for now: tomorrow when its ask time is before midnight. */
     private fun showDay(n: Notice, now: LocalDateTime): LocalDate {
         val tomorrow = now.toLocalDate().plusDays(1)
