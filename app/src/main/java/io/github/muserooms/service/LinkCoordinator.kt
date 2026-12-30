@@ -17,6 +17,16 @@ import io.github.muserooms.muse.protocol.LinkSession
 
 private const val TARGET_MAX_AGE_MS = 25 * 60_000L
 
+/** The open control link and the pairing it belongs to. */
+internal data class OwnedControlSession(
+    val ownerKey: String,
+    val session: LinkSession,
+    val seq: Long,
+)
+
+/** The VM this link leads to, when it belongs to [owner]. */
+internal fun OwnedControlSession?.vmIdFor(owner: String): String? = this?.takeIf { it.ownerKey == owner }?.session?.vmId
+
 internal class LinkCoordinator(
     private val scope: CoroutineScope,
     private val store: () -> GadgetStateStore?,

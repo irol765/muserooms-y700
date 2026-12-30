@@ -66,18 +66,18 @@ class ClosingHoldTest {
 
     @Test
     fun aClosingCallHoldsTheNextOneForAWhile() {
-        org.junit.Assert.assertTrue(MuseRoomsRuntime.closingHolds(running, 1_000L, 3_000L))
+        org.junit.Assert.assertTrue(ActiveCall.closingHolds(running, 1_000L, 3_000L))
     }
 
     @Test
     fun aStuckCloseStopsHoldingAfterEightSeconds() {
-        org.junit.Assert.assertFalse(MuseRoomsRuntime.closingHolds(running, 1_000L, 9_000L))
+        org.junit.Assert.assertFalse(ActiveCall.closingHolds(running, 1_000L, 9_000L))
     }
 
     @Test
     fun aFinishedOrMissingCloseHoldsNothing() {
         val done = kotlinx.coroutines.Job().also { it.complete() }
-        org.junit.Assert.assertFalse(MuseRoomsRuntime.closingHolds(done, 1_000L, 1_500L))
-        org.junit.Assert.assertFalse(MuseRoomsRuntime.closingHolds(null, 1_000L, 1_500L))
+        org.junit.Assert.assertFalse(ActiveCall.closingHolds(done, 1_000L, 1_500L))
+        org.junit.Assert.assertFalse(ActiveCall.closingHolds(null, 1_000L, 1_500L))
     }
 }
