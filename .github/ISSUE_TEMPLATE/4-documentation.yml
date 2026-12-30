@@ -19,6 +19,16 @@ body:
           required: true
         - label: I removed private things (names, phone numbers, addresses, tokens).
           required: true
+  - type: markdown
+    attributes:
+      value: |
+        1. 解決済みも含めてIssueを検索しました。
+        2. 個人情報（名前、電話番号、住所、トークン）を消しました。
+
+        ---
+
+        1. 已搜索所有 Issue（包括已关闭的）。
+        2. 已删除个人信息（姓名、电话号码、地址、令牌）。
   - type: input
     id: page
     attributes:

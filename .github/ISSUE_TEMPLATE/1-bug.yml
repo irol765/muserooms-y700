@@ -23,6 +23,20 @@ body:
           required: true
         - label: I removed private things (names, phone numbers, addresses, tokens) from the text, pictures and logs.
           required: true
+  - type: markdown
+    attributes:
+      value: |
+        1. 解決済みも含めてIssueを検索し、同じ不具合がないことを確認しました。
+        2. 最新のバージョンでも起きます。
+        3. 実機で起きたことを自分で確認しました。AIがコードを読んで推測したものではありません。
+        4. 文章、画像、ログから、個人情報（名前、電話番号、住所、トークン）を消しました。
+
+        ---
+
+        1. 已搜索所有 Issue（包括已关闭的），没有发现相同的问题。
+        2. 在最新版本上仍会发生。
+        3. 本人在真机上确认过，不是 AI 阅读代码后的推测。
+        4. 已从文字、图片和日志中删除个人信息（姓名、电话号码、地址、令牌）。
   - type: textarea
     id: what
     attributes:
