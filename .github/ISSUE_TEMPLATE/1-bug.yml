@@ -58,6 +58,7 @@ body:
     attributes:
       label: How often?
       options:
+        - Not sure
         - Every time
         - Sometimes
         - Only once so far
