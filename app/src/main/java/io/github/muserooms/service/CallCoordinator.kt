@@ -25,8 +25,6 @@ internal class CallCoordinator(
 ) {
     private val transcript = CallTranscript()
     private var thought = false
-    // TEMP-WK424-CALLDIAG: whether any of Muse's audio has arrived in this call yet.
-    private var heardAudio = false
 
     /** A message Muse wrote in this chat; false when it was spoken. */
     fun onMessage(m: ThreadMessages.Message): Boolean {
@@ -43,8 +41,6 @@ internal class CallCoordinator(
 
     private fun ready(transport: String? = null) {
         CallDiagnostics.record("call", if (transport == null) "voice_ready" else "video_ready")
-        // TEMP-WK424-CALLDIAG: the call's setup reached the ready event. Removed with it.
-        LastCallDiag.stage(null, "ready")
         playReady()
         updateCall { it.copy(callPhase = CallPhase.LISTENING, videoTransport = transport ?: it.videoTransport) }
     }
@@ -128,15 +124,9 @@ internal class CallCoordinator(
                 transcript.userSpoke()
                 updateCall { it.copy(callPhase = CallPhase.LISTENING) }
             }
-            // TEMP-WK424-CALLDIAG: the first of Muse's audio frames arrived. Removed with it.
-            is VoiceCallEvent.AudioChunk -> {
-                if (!heardAudio) {
-                    heardAudio = true
-                    LastCallDiag.stage(null, "first_audio_in")
-                }
-            }
             is VoiceCallEvent.ResponseStarted,
             is VoiceCallEvent.ResponseDone,
+            is VoiceCallEvent.AudioChunk,
             VoiceCallEvent.InputSuppressed -> Unit
         }
     }

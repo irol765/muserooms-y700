@@ -631,8 +631,6 @@ class MainActivity : Activity() {
     private lateinit var recordCallsSwitch: android.widget.Switch
     private lateinit var quickSwitch: android.widget.Switch
     private lateinit var updateStatus: TextView
-    // TEMP-WK424-CALLDIAG: the last call's forensics line in the settings. Removed with it.
-    private lateinit var tempCallDiag: TextView
     private lateinit var updateButton: TextView
     private lateinit var checkButton: TextView
     private lateinit var autoUpdateButton: TextView
@@ -3815,10 +3813,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             " density " + dm.density + " " + dm.densityDpi + "dpi", 12).apply {
             setTextColor(0xFF8FA3CC.toInt())
         }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = 16 })
-        // TEMP-WK424-CALLDIAG: the last call's stage, end branch and the server's own words,
-        // under the density readout; renderSettings keeps the line current. Removed with it.
-        tempCallDiag = label("", 12).apply { setTextColor(0xFF8FA3CC.toInt()) }
-        body.addView(tempCallDiag, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = 4 })
         select(0)
     }
 
@@ -5553,10 +5547,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         tokenStatus.text = if (st.hasSdkToken) getString(R.string.settings_token_registered) else getString(R.string.settings_token_unregistered)
         pairStatus.text = getString(R.string.settings_pair_status, st.bleName,
             if (st.isPaired) st.linkStatusText else getString(R.string.settings_pair_disconnected))
-        // TEMP-WK424-CALLDIAG: show the last call's forensics, whole. Removed with it.
-        if (::tempCallDiag.isInitialized) {
-            tempCallDiag.text = io.github.muserooms.service.LastCallDiag.line(this) ?: ""
-        }
     }
 
     private fun stillCacheKey(assets: AvatarAssets): String? {
