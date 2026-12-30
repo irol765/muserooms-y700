@@ -14,7 +14,11 @@ A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not a
 
 - Temporary: the display metrics readout (TEMP-WK424-DENSITY) moved from the setup screen to the foot of
   the settings device page, so the owner can report the Y700's real size and density from the settings
-  without walking the setup again. It is still removed before any final build. No other change.
+  without walking the setup again. It is still removed before any final build.
+- Temporary: the settings device page also keeps the last call's forensics (TEMP-WK424-CALLDIAG): the
+  furthest stage the call setup reached, the branch that ended the call, and what the server or the
+  session returned, in its own words, kept on disk so a call that drops the moment it connects can
+  still be read from a photo of the settings. Removed before any final build, with the readout above.
 
 ## [0.5.0-y700.1] - 2026-12-31
 

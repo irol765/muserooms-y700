@@ -6,7 +6,8 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 
 ## 0.5.0-y700.2 - 2026-12-31
 
-- The small line that shows the screen's size and density moved from the setup screen to the bottom of the settings. Nothing else changed.
+- The small line that shows the screen's size and density moved from the setup screen to the bottom of the settings.
+- The settings also keep a short line about the last call: how far it got and why it ended. It is there so a photo can report it, and it goes away in the final version.
 
 ## 0.5.0-y700.1 - 2026-12-31
 
