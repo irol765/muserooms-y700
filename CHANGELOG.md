@@ -112,6 +112,8 @@ All notable changes to this fork are recorded here. The format follows
 - Unpairing also forgets the iPhone's app names and which of them were turned off (`PhoneNotices.forgetOwner`).
 - Pairing again with the same Muse carries over the list of side chats made on the device, and the one chosen (`ChatTargets.takeOver`, #73). They were tied to
   the pairing, whose key is new each time. Another Muse never gets them: they are taken over only when the Muse's VM ID matches.
+- `scene.brief` has Muse compare the shape of things in a finished clip with the reference picture, and look for what is missing at the top and bottom (#78). A room was
+  stretched upright by about 1.3 while its video was made, and lost its ceiling.
 
 ## [0.5.0] - 2026-12-30
 
