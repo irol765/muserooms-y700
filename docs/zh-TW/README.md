@@ -58,6 +58,7 @@ MuseRooms 把帶螢幕的智慧喇叭變成 Muse 專用的智慧顯示器。說�
 | [roadmap.md](roadmap.md) | 今後的計畫 |
 | [user-guide.md](user-guide.md) | 交談、房間、小工具、音樂、設定 |
 | [kiosk.md](kiosk.md) | 設為專用裝置後的行為，以及如何停止 |
+| [security.md](security.md) | 會傳送什麼、儲存什麼，以及未能保護的部分 |
 
 其他文件有[英文版](../../README.md#documents)和[日文版](../ja/README.md)。
 
