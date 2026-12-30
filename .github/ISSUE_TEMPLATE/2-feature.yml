@@ -84,6 +84,7 @@ body:
         - label: Echo Show 5, 2nd generation (cronos)
         - label: Echo Spot, 2017 (rook)
         - label: Echo Show 8, 1st generation (crown)
+        - label: Echo Show 8, 2nd generation (athena)
         - label: Other
         - label: None yet
   - type: input
@@ -93,4 +94,4 @@ body:
       description: |
         「Other」を選んだときだけ、機種名を書いてください。
         仅在选择“Other”时填写设备型号。
-      placeholder: Echo Show 8 (2nd generation), Pixel Tablet
+      placeholder: Echo Show 10, Pixel Tablet
