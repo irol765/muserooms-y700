@@ -28,6 +28,7 @@ Metaの音（`res/raw/earcon_*.wav`）とMuseのロゴ（`res/drawable/ic_wave.p
 | `app/src/main/java/io/github/muserooms/ui/` | 画面。待機、部屋、ウィジェット。設定、パスコードの入力、持ち主に確認するカードは`ui/settings/`にあります。文字やボタンの見た目は`ui/Look.kt`にあります |
 | `app/src/main/java/io/github/muserooms/ui/standby/` | 待機画面のカード。音楽カードと再生リスト、ウィジェットのカードと重なり、スマホの通知。`MainActivity`がカードを作り、画面の状態を伝える |
 | `app/src/main/java/io/github/muserooms/ui/call/` | 通話の画面。Museとの会話（`CallScreen`）、字幕を出すウィンドウ（`ConversationWindow`。出す文字は呼び出す側が渡す）、会話の横に出すウィジェット、スマホやMuseからの着信カード。`MainActivity`が作り、状態を渡す |
+| `app/src/main/java/io/github/muserooms/ui/room/` | カードの後ろに見える部屋の部品。どの動画を再生するか（`SceneClips`）、再生と停止の見張り、部屋を画面に合わせる計算と横の動き（`ScenePan`、`PanTouch`）、アバターの丸い枠、動画を切り替える間に出しておく静止画。`ui/RoomView.kt`が組み合わせる |
 | `app/src/main/java/io/github/muserooms/ui/setup/` | 初期設定の画面と、アップデートで増えた画面の判定（`SetupProgress`） |
 | `app/src/main/java/io/github/muserooms/screen/` | 端末の画面サイズから計算するサイズと位置。Museに作らせるもののサイズにも使います |
 | `app/src/main/java/io/github/muserooms/kiosk/` | キオスク（デバイスオーナーのポリシー）と、アプリの新しいバージョンのインストール |

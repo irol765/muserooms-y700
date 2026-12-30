@@ -22,7 +22,7 @@ The changes that the upstream repository does not have are listed below by categ
 
 | Change | Location |
 | --- | --- |
-| The standby screen shows the room video that Muse made. It uses a day video and a night video, a 1440×480 panorama that moves slowly sideways, and short videos for each call state | `ui/RoomView.kt`, `service/RoomControls.kt` |
+| The standby screen shows the room video that Muse made. It uses a day video and a night video, a 1440×480 panorama that moves slowly sideways, and short videos for each call state | `ui/RoomView.kt`, `ui/room/`, `service/RoomControls.kt` |
 | The app uses the generated video as it is. It does not cut the character out and composite it onto a background. The instructions given to Muse also state this rule | `service/RoomControls.kt` |
 | The instructions tell Muse to decide what to make together with the user before it generates a video. Muse asks "does this look OK?" and starts only after the user agrees. The same applies when Muse remakes a video | `service/RoomControls.kt` |
 | The instructions start with three conditions that come before everything else: the character's size, a matching framing of the full background, and a matching character design. A video that misses any one of them is made again. For the body's size, a difference from the reference of up to about 6% of its height (24 px on this screen) counts as the same, and a clip is remade at most twice, so it does not use too many tokens | `service/RoomControls.kt` |
