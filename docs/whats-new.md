@@ -64,6 +64,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed: Muse's voice could break up with a short buzz in the middle of a sentence.
 - Fixed: something Muse looked up could go unheard when the answer came late.
 - Fixed: a conversation could stay open, with the microphone on, after you stopped talking.
+- "Room video size" is gone from the settings. Muse's video generation has a fixed resolution, so choosing "½" did not make it generate smaller videos. Rooms made with "½" still show.
 
 ## 0.5.0 - 2026-12-30
 
