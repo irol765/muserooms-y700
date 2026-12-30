@@ -15,16 +15,14 @@ import android.util.Log
  * their own, which stays. Everything runs on [main].
  */
 @SuppressLint("MissingPermission")
-internal class MusicLink(context: Context, private val main: Handler, private val sink: () -> BluetoothProfile?) {
+internal class MusicLink(context: Context, private val main: Handler, private val sink: () -> BluetoothProfile?) : MusicRenewal.Link {
     private val prefs = context.getSharedPreferences("bluetooth_music", Context.MODE_PRIVATE)
     private var busy = false
     private var lastAt: Long? = null
 
-    /** Not over and over, should it not help. */
-    val ready: Boolean get() = !busy && lastAt.let { it == null || SystemClock.elapsedRealtime() - it > AGAIN_MS }
+    override val ready: Boolean get() = !busy && lastAt.let { it == null || SystemClock.elapsedRealtime() - it > AGAIN_MS }
 
-    /** Runs [then] when the music is connected again, or cannot be. */
-    fun renew(then: () -> Unit) {
+    override fun renew(then: () -> Unit) {
         val music = sink()
         val phone = music?.let { m -> runCatching { m.connectedDevices.firstOrNull() }.getOrNull() }
         if (!ready || music == null || phone == null) return then()

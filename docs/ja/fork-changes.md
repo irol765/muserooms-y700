@@ -58,7 +58,7 @@
 | ウェイクワードを聞いていない理由、しきい値に届かなかったスコア、接続に失敗した理由をログとサービスのダンプ（`dumpsys`）に残す。デバッグビルドでは、検出器に入力した音声の書き出し（`ACTION_MIC_TAP`）と、WAVファイルのスコアの計算（`ACTION_WAKE_TEST`）ができる | `service/AudioCaptureLoop.kt`、`service/MicTap.kt` |
 | 持ち主の声に反応する、自分専用のウェイクワード。Echo Showで録音し、Museが[muserooms/wakeword](https://github.com/muserooms/wakeword)で学習して登録する | `voice/`、`service/WakeWords.kt`、`service/WakeWordSetup.kt`、`service/WakeWordCommands.kt` |
 | 設定した端末がBluetoothで接続している間だけ話せるように、スイッチで切り替えられる（[phone-gate.md](phone-gate.md)） | `service/PhoneGate.kt` |
-| 端末からBluetoothで流す音楽を再生中のカードに表示し、Museから操作と再生キューの確認ができる（[bluetooth-music.md](bluetooth-music.md)） | `service/BluetoothMusic.kt`、`service/BluetoothMusicModel.kt`、`service/MediaControls.kt` |
+| 端末からBluetoothで流す音楽を再生中のカードに表示し、Museから操作と再生キューの確認ができる（[bluetooth-music.md](bluetooth-music.md)） | `service/BluetoothMusic.kt`、`service/PhoneMusic.kt`、`service/BluetoothMusicModel.kt`、`service/MediaControls.kt` |
 | 会話の間は音楽の音量を下げ、Museの声と効果音は通話の音で同じ大きさに流す（[bluetooth-music.md](bluetooth-music.md)） | `service/CallVolume.kt` |
 | Bluetoothのジャケット写真（AVRCPのカバーアート）を有効にするオーバーレイ | [muserooms/echo](https://github.com/muserooms/echo) `overlays/bt-coverart/` |
 | 接続時と切断時の音を`res/raw`から鳴らす。音のファイルはMetaの著作物であることを明記して、リポジトリに入れている | `audio/AndroidAudioEngine.kt` |
