@@ -55,6 +55,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - The widget card no longer stays shifted when it goes away in the middle of a flip.
 - The music card is tidier when there is no track: only a note and the buttons.
 - If the app stops in the middle of a call, the recording is kept up to the last 30 seconds or so.
+- After a question from Muse that nobody answers, the screen goes back to sleep, and a sleep from the top button does not start listening for "Hey Muse".
 
 ## 0.5.0 - 2026-12-30
 

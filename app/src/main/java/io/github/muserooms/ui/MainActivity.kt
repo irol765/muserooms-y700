@@ -916,7 +916,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         uiScope.launch { MuseRoomsRuntime.talkRefused.collect { perimeterView.flash(MARK_MUTED) } }
         // A request that came during a call is asked about once the call is over.
         uiScope.launch {
-            MuseRoomsRuntime.state.map { it.callPhase == CallPhase.IDLE }.distinctUntilChanged().collect { idle -> if (idle) askWidgetHosts() }
+            MuseRoomsRuntime.state.map { it.callPhase == CallPhase.IDLE && !it.resting }.distinctUntilChanged().collect { free -> if (free) askWidgetHosts() }
         }
         uiScope.launch { MuseBusy.at.collect { updateMuseMark(MuseRoomsRuntime.state.value, markShown) } }
         uiScope.launch {
@@ -2532,9 +2532,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         val look = callLook(st)
         // Muse calling wakes the screen from rest, as a ringing phone would.
         if (look != null && st.callFace == null && st.resting) {
-            autoDimmed = false
-            lastInteractionMs = SystemClock.elapsedRealtime()
-            MuseRoomsRuntime.setResting(false)
+            wakeForPhone()
         }
         callerPhoto.follow(st.callFace?.caller ?: CallOut.card.value?.callee?.let { PhoneCaller(it.name, number = it.number) })
         look?.let { ringCard.show(it, if (it.icon == CallLook.Icon.MUSE) loadedStillBitmap else callerPhoto.bitmap) }
@@ -4166,8 +4164,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         dropPinPad(card)
         OwnerAsk.callTarget = null
         if (card != null && !card.placing) {
-            if (MuseRoomsRuntime.state.value.resting) MuseRoomsRuntime.setResting(false)
-            lastInteractionMs = SystemClock.elapsedRealtime()
+            wakeForQuestion()
             // The card is under a web page.
             if (musePanel.isOpen) SpaceControls.close()
             // A yes said aloud needs an owner no PIN is needed for.
@@ -4202,8 +4199,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         title: String, lead: CharSequence, extra: ((MuseCard) -> View)? = null, onDismiss: () -> Unit = {},
         question: Any? = null, onPinCancel: () -> Unit = {}, onAnswer: (OwnerAsk.Answer) -> Unit,
     ): android.app.Dialog {
-        if (MuseRoomsRuntime.state.value.resting) MuseRoomsRuntime.setResting(false)
-        lastInteractionMs = SystemClock.elapsedRealtime()
         val card = MuseCard(680)
         var answered = false
         val voice: (OwnerAsk.Answer) -> Unit = { a ->
@@ -4231,7 +4226,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         )
         OwnerAsk.voiceTarget = voice
         card.dialog.setOnDismissListener { if (OwnerAsk.voiceTarget === voice) OwnerAsk.voiceTarget = null; onDismiss() }
-        return card.show(cancelable = false)
+        return card.show(cancelable = false).also { wakeForQuestion() }
     }
 
     /**
@@ -4239,7 +4234,9 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
      * The answer holds for that widget only.
      */
     private fun askWidgetHosts() {
-        if (MuseRoomsRuntime.state.value.callFace != null) return
+        val st = MuseRoomsRuntime.state.value
+        // It has time: not into a rest that the owner chose, but once they are back.
+        if (st.callFace != null || st.resting && !st.restListens) return
         if (hostsDialog?.isShowing == true || museReadsDialog?.isShowing == true || CallOut.card.value != null || chatDialog?.isShowing == true || pinOverlay != null) return
         val w = WidgetControls.widgets.value.firstOrNull { it.hosts.pending.isNotEmpty() } ?: return
         val hosts = w.hosts.pending
@@ -4606,8 +4603,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         wakeAskDialog?.dismiss()
         wakeAskDialog = null
         if (question == null) return
-        if (MuseRoomsRuntime.state.value.resting) MuseRoomsRuntime.setResting(false)
-        lastInteractionMs = SystemClock.elapsedRealtime()
         val send = question.what == WakeAsk.What.SEND
         val card = MuseCard(680)
         wakeAskDialog = card.dialog
@@ -4623,6 +4618,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 withOwner { WakeAsk.answer(question, true) }
             })
         card.show(cancelable = false)
+        wakeForQuestion()
     }
 
     private var recordCallsDialog: android.app.Dialog? = null
@@ -4630,8 +4626,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     /** Recording touches the other person too: said before it is turned on. */
     private fun askRecordCalls() {
         if (recordCallsDialog?.isShowing == true) return
-        if (MuseRoomsRuntime.state.value.resting) MuseRoomsRuntime.setResting(false)
-        lastInteractionMs = SystemClock.elapsedRealtime()
         val card = MuseCard(680)
         recordCallsDialog = card.dialog
         var pressed = false
@@ -4650,6 +4644,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 }
             })
         card.show(cancelable = true)
+        wakeForQuestion()
     }
 
     /** What of the iPhone Muse may see: each asked about when Muse wants it; "from now on" can be taken back here. */
@@ -5098,7 +5093,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     private var noticeUidsSeen = emptySet<Int>()
     /** When the phone's music last stopped, for Muse's music loop to ride out a short stop. */
     private var musicStoppedAt = -MUSIC_LOOP_GRACE_MS
-    /** A notice or a ringing iPhone woke the screen from rest: whether that rest listened for "Hey Muse", and when. */
+    /** A notice, a ringing iPhone or a question woke the screen from rest: whether that rest listened for "Hey Muse", and when. */
     private var phoneWokeRest: Boolean? = null
     private var phoneWokeAt = 0L
     /** A call wakes the screen once, when it comes; resting again during it is the owner's choice. */
@@ -5115,14 +5110,22 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         MuseRoomsRuntime.setResting(false)
     }
 
+    /** The same for a question to the owner, once it shows. One that comes while a notice has the screen awake does not end that rest either. */
+    private fun wakeForQuestion() {
+        if (MuseRoomsRuntime.state.value.resting) return wakeForPhone()
+        val untouched = phoneWokeRest != null && lastInteractionMs == phoneWokeAt
+        lastInteractionMs = SystemClock.elapsedRealtime()
+        if (untouched) phoneWokeAt = lastInteractionMs
+    }
+
     /**
-     * Once the notices are gone and the iPhone no longer rings, the screen goes back to the rest it
-     * was in, unless somebody touched it since.
+     * Once the notices and the questions are gone and nobody rings any more, the screen goes back to the
+     * rest it was in, unless somebody touched it since.
      */
     private fun restAfterPhone() {
         val listens = phoneWokeRest ?: return
         val st = MuseRoomsRuntime.state.value
-        if (noticeUidsSeen.isNotEmpty() || st.callFace != null) return
+        if (noticeUidsSeen.isNotEmpty() || st.callFace != null || st.museCalling || st.museConnecting || CallOut.card.value != null || covered()) return
         phoneWokeRest = null
         if (lastInteractionMs == phoneWokeAt && !st.resting &&
             st.effectiveStage == ScreenStage.STANDBY && st.callPhase == CallPhase.IDLE) {
@@ -5156,6 +5159,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
 
     /** Called every second: does what [IdleScreen] says for the time nobody touched the screen. */
     private fun autoDimTick() {
+        restAfterPhone()
         val st = MuseRoomsRuntime.state.value
         val now = SystemClock.elapsedRealtime()
         // Not while something goes on that needs no touch: a conversation, the setup, pairing, recording the wake word.
