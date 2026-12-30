@@ -58,6 +58,13 @@ import io.github.muserooms.talk.QuickRequests
 import io.github.muserooms.talk.VmSessions
 import io.github.muserooms.talk.VoiceOutput
 import io.github.muserooms.voice.VoiceEnrollment
+import io.github.muserooms.wake.AudioCaptureLoop
+import io.github.muserooms.wake.MicSharing
+import io.github.muserooms.wake.VoiceRecorder
+import io.github.muserooms.wake.VoiceTaking
+import io.github.muserooms.wake.WakeCallGuard
+import io.github.muserooms.wake.WakeSettings
+import io.github.muserooms.wake.WakeWords
 import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineExceptionHandler

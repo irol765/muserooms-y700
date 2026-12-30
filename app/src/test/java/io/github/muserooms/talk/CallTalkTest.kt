@@ -12,7 +12,7 @@ import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.LinkCoordinator
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.WakeCallGuard
+import io.github.muserooms.wake.WakeCallGuard
 import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

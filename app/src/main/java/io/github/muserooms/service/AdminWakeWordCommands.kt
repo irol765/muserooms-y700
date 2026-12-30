@@ -4,6 +4,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import io.github.muserooms.voice.WakeWish
+import io.github.muserooms.wake.MicTap
+import io.github.muserooms.wake.VoiceRecorder
+import io.github.muserooms.wake.WakeAsk
+import io.github.muserooms.wake.WakeWordSetup
+import io.github.muserooms.wake.WakeWords
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

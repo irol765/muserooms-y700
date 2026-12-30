@@ -2,6 +2,8 @@ package io.github.muserooms.service
 
 import android.content.Context
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.wake.VoiceRecorder
+import io.github.muserooms.wake.WakeWords
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update

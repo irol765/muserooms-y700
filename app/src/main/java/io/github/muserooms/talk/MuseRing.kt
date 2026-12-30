@@ -5,7 +5,7 @@ import android.util.Log
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.VoiceRecorder
+import io.github.muserooms.wake.VoiceRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow

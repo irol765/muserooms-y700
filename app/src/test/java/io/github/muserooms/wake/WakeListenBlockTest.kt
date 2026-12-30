@@ -1,6 +1,9 @@
-package io.github.muserooms.service
+package io.github.muserooms.wake
 
 import io.github.muserooms.phone.PhoneCalls
+import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.service.ScreenStage
 import io.github.muserooms.talk.ActiveCall
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

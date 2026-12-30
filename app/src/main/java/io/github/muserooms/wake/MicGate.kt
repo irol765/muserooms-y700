@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.wake
 
 import android.util.Log
 import java.io.File

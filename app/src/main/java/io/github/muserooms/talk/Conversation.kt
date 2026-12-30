@@ -12,7 +12,7 @@ import io.github.muserooms.service.CallDiagnostics
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.WakeCallGuard
+import io.github.muserooms.wake.WakeCallGuard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.TimeoutCancellationException

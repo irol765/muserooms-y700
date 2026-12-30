@@ -15,10 +15,10 @@ import io.github.muserooms.R
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.service.AppUpdater
 import io.github.muserooms.service.MuseRoomsRuntime
-import io.github.muserooms.service.WakeWords
 import io.github.muserooms.talk.ChatAction
 import io.github.muserooms.talk.ChatTargets
 import io.github.muserooms.ui.mint
+import io.github.muserooms.wake.WakeWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

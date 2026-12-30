@@ -1,12 +1,15 @@
-package io.github.muserooms.service
+package io.github.muserooms.wake
 
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
 import io.github.muserooms.R
 import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.service.CallDiagnostics
+import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.voice.WakeCourse
 import io.github.muserooms.voice.WakeWish
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +20,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.io.IOException
 
 /**
  * A wake word of the owner's own, set up by asking Muse: Muse asks which word, the owner says it here ([record]), Muse

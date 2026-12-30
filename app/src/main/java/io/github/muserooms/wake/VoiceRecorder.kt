@@ -1,17 +1,18 @@
-package io.github.muserooms.service
+package io.github.muserooms.wake
 
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
+import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.voice.VoiceEnrollment
 import io.github.muserooms.voice.VoiceSamples
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.io.File
 
 /** The app's one [VoiceEnrollment], with where its recordings go. */
 internal object VoiceRecorder {

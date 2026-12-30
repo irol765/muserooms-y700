@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.wake
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

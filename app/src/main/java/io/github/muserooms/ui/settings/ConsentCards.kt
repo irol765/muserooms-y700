@@ -5,7 +5,7 @@ import android.app.Dialog
 import io.github.muserooms.R
 import io.github.muserooms.phone.RecordAsk
 import io.github.muserooms.service.MuseRoomsRuntime
-import io.github.muserooms.service.WakeAsk
+import io.github.muserooms.wake.WakeAsk
 
 /** What starts only with a press on the screen: the owner's own wake word, and recording calls. [onAsked]: a question came up. */
 internal class ConsentCards(

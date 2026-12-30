@@ -8,7 +8,7 @@ import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.service.AppTexts
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.WakeCallGuard
+import io.github.muserooms.wake.WakeCallGuard
 import java.io.IOException
 import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
