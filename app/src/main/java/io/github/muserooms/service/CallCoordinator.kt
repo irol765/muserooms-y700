@@ -93,7 +93,10 @@ internal class CallCoordinator(
                 // quick action, an end word ("大丈夫"), or an answer to a question on screen.
                 val museAnswer = cleaned.isNotBlank() && _state.value.museCalling
                 // "Hey Muse, next song": the device runs it and the call closes without the card.
-                if (!museAnswer && !transcript.hasUserLine && cleaned.isNotBlank() && onQuickAction(cleaned)) {
+                // In a phone call, "電話切って" ends that call also later in the talk.
+                val phoneHeld = _state.value.phoneHeld
+                val early = !transcript.hasUserLine || phoneHeld && PhoneWords.endCall(cleaned, first = false)
+                if (!museAnswer && early && cleaned.isNotBlank() && onQuickAction(cleaned)) {
                     CallDiagnostics.record("call", "quick_action")
                     return
                 }
@@ -111,7 +114,7 @@ internal class CallCoordinator(
                 if (cleaned.isNotBlank() && !museAnswer) OwnerAsk.answerByVoice(cleaned)
                 // "Hey Muse ... never mind": the first words being only an end word close
                 // the call before the conversation card opens for nothing.
-                val endWord = !museAnswer && EndWords.matches(cleaned, first = !transcript.hasUserLine)
+                val endWord = !museAnswer && EndWords.matches(cleaned, first = !transcript.hasUserLine, phoneHeld = phoneHeld)
                 if (endWord) {
                     CallDiagnostics.record("call", "end_word")
                     onEndWord()

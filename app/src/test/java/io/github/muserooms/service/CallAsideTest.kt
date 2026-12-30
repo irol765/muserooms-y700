@@ -39,9 +39,26 @@ class CallAsideTest {
 class PhoneWordsTest {
     @Test
     fun `words that end the phone call`() {
-        for (t in listOf("電話切って", "電話を切ってください。", "Hey Muse、電話切って", "切って", "通話終了", "通話を終わらせて", "hang up", "Hang up the phone, please", "End the call"))
+        for (t in listOf("電話切って", "電話を切ってください。", "Hey Muse、電話切って", "切って", "通話終了", "通話を終わらせて", "hang up", "Hang up the phone, please", "End the call",
+            "通話を切って", "この電話もう切ってもらえる？", "じゃあ通話を切ってくれない？", "電話を切りたい", "つわきって", "つうわきって", "でんわをきってください", "ツーワ切って", "Can you hang up the call?", "可以帮我挂断电话吗", "挂断"))
             assertTrue(t, PhoneWords.endCall(t))
-        for (t in listOf("終わり", "キャンセル", "電話して", "電話を切らないで", "電気切って", "昨日の電話切ってごめんって送って", "明日の予定は？", "大丈夫", "call mom"))
+        for (t in listOf("終わり", "キャンセル", "電話して", "電話を切らないで", "電気切って", "昨日の電話切ってごめんって送って", "明日の予定は？", "大丈夫", "call mom",
+            "電話切っていい？", "つわり、きつい", "電話が切れた"))
             assertFalse(t, PhoneWords.endCall(t))
+    }
+
+    @Test
+    fun `later in the talk only words that name the call end it`() {
+        for (t in listOf("電話切って", "通話を切って", "End the call", "把电话挂了")) assertTrue(t, PhoneWords.endCall(t, first = false))
+        for (t in listOf("切って", "切ってください", "hang up", "挂断", "終わり")) assertFalse(t, PhoneWords.endCall(t, first = false))
+    }
+
+    @Test
+    fun `with a phone call held, an ending that may mean either does not end the talk`() {
+        for (t in listOf("終わり", "終了", "終わりにして", "切ってください", "结束")) {
+            assertTrue(t, EndWords.matches(t))
+            assertFalse(t, EndWords.matches(t, phoneHeld = true))
+        }
+        for (t in listOf("バイバイ", "キャンセル", "大丈夫です", "bye")) assertTrue(t, EndWords.matches(t, phoneHeld = true))
     }
 }

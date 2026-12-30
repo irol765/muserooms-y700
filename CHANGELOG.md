@@ -134,6 +134,8 @@ All notable changes to this fork are recorded here. The format follows
   (`openSideChat`), and a deleted one goes off the list and the main chat is chosen (`ChatController.dropGone`). Also looked up when the settings open and for `chat.list`.
 - Muse Gadget SDK v0.10.1: a conversation ends on silence in a noisy room too. Any sound at the microphone stopped the countdown; now only what
   Muse takes for speech does.
+- "Hang up the call", said to Muse in a phone call, ends that call in more wordings and also later in the talk (`PhoneWords`). Muse said it had hung up and ended only its own
+  conversation; `phone.hang_up` now tells it the difference. "終わり" alone, which may mean either, no longer ends the talk while a call is held (`EndWords`): Muse asks.
 
 ## [0.5.0] - 2026-12-30
 
