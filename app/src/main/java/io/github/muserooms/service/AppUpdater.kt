@@ -1,18 +1,18 @@
 package io.github.muserooms.service
 
 import android.app.PendingIntent
-import android.app.admin.DevicePolicyManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentSender
 import android.content.SharedPreferences
-import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.BuildConfig
+import io.github.muserooms.kiosk.ApkInstaller
+import io.github.muserooms.kiosk.DeviceOwner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -114,7 +114,7 @@ object AppUpdater {
     }
 
     /** Whether this app can update itself: a release build that is the device owner. */
-    fun canUpdate(): Boolean = !BuildConfig.DEBUG && appContext?.let { isDeviceOwner(it) } == true
+    fun canUpdate(): Boolean = !BuildConfig.DEBUG && appContext?.let { DeviceOwner.isThisApp(it) } == true
 
     /**
      * Checks a few minutes after start and then every six hours; at the hour the owner set, once
@@ -215,7 +215,7 @@ object AppUpdater {
 
     private suspend fun doUpdate(busy: () -> Boolean): String {
         val ctx = appContext ?: return "not ready"
-        if (!isDeviceOwner(ctx)) return note("skipped: not the device owner, so it cannot install by itself")
+        if (!DeviceOwner.isThisApp(ctx)) return note("skipped: not the device owner, so it cannot install by itself")
         val release = check() ?: return "up to date (${BuildConfig.VERSION_NAME})"
         _working.value = true
         val sums = get(release.sumsUrl, MAX_SUMS).toString(Charsets.UTF_8)
@@ -225,12 +225,12 @@ object AppUpdater {
         try {
             val got = download(release.apkUrl, apk, dir)
             if (!got.equals(want, ignoreCase = true)) return note("${release.version}: checksum does not match")
-            val problem = verifyPackage(ctx, apk)
+            val problem = ApkInstaller.problem(ctx, apk)
             if (problem != null) return note("${release.version}: $problem")
             // Never in the middle of something: the install restarts the app.
             while (busy()) delay(IDLE_POLL_MS)
             note("$INSTALLING ${release.version}")
-            install(ctx, apk, busy)
+            ApkInstaller.install(ctx, apk, busy) { id -> statusSender(ctx, id) }
             return "$INSTALLING ${release.version}"
         } finally {
             // The installer has its own copy once the session is committed.
@@ -243,9 +243,6 @@ object AppUpdater {
         CallDiagnostics.note("update $text")
         return text
     }
-
-    private fun isDeviceOwner(ctx: Context): Boolean =
-        (ctx.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager).isDeviceOwnerApp(ctx.packageName)
 
     private val TAG_PAGE = Regex("https://github\\.com/[^/?#]+/[^/?#]+/releases/tag/[^/?#]+")
 
@@ -361,64 +358,10 @@ object AppUpdater {
         } finally { c.disconnect() }
     }
 
-    /** Null when the APK is this app, newer, and signed with the same certificate. */
-    private fun verifyPackage(ctx: Context, apk: File): String? {
-        val pm = ctx.packageManager
-        @Suppress("DEPRECATION")
-        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
-        val candidate = pm.getPackageArchiveInfo(apk.absolutePath, flags) ?: return "not an APK"
-        if (candidate.packageName != ctx.packageName) return "another app (${candidate.packageName})"
-        val installed = pm.getPackageInfo(ctx.packageName, flags)
-        if (versionCode(candidate) <= versionCode(installed)) return "not a newer version code"
-        val a = certificates(candidate)
-        if (a.isEmpty() || a != certificates(installed)) return "signed with another certificate"
-        return null
-    }
-
-    @Suppress("DEPRECATION")
-    private fun versionCode(p: PackageInfo): Long = if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else p.versionCode.toLong()
-
-    @Suppress("DEPRECATION")
-    private fun certificates(p: PackageInfo): Set<String> {
-        val sigs = if (Build.VERSION.SDK_INT >= 28) {
-            val info = p.signingInfo ?: return emptySet()
-            if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
-        } else p.signatures
-        return sigs.orEmpty().map { s ->
-            MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
-        }.toSet()
-    }
-
-    /**
-     * Writes [apk] into an installer session and commits it. Writing takes a few seconds, so [busy] is
-     * asked again just before the commit: a call that started meanwhile is not cut. A session that
-     * fails on the way is abandoned.
-     */
-    private suspend fun install(ctx: Context, apk: File, busy: () -> Boolean) {
-        val installer = ctx.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(ctx.packageName)
-            setSize(apk.length())
-        }
-        val id = installer.createSession(params)
-        val session = installer.openSession(id)
-        try {
-            apk.inputStream().use { input ->
-                session.openWrite("base.apk", 0, apk.length()).use { out ->
-                    input.copyTo(out)
-                    session.fsync(out)
-                }
-            }
-            while (busy()) delay(IDLE_POLL_MS)
-            val status = Intent(STATUS_ACTION).setPackage(ctx.packageName)
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-            val pending = PendingIntent.getBroadcast(ctx, id, status, flags)
-            session.commit(pending.intentSender)
-            session.close()
-        } catch (e: Throwable) {
-            runCatching { session.abandon() }
-            throw e
-        }
+    private fun statusSender(ctx: Context, id: Int): IntentSender {
+        val status = Intent(STATUS_ACTION).setPackage(ctx.packageName)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+        return PendingIntent.getBroadcast(ctx, id, status, flags).intentSender
     }
 
     /** The installer's answer. Success is not seen here: the app is replaced and restarts. */

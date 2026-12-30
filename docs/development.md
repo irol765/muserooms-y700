@@ -29,7 +29,7 @@ Meta's sounds (`res/raw/earcon_*.wav`) and the Muse logo (`res/drawable/ic_wave.
 | `app/src/main/java/io/github/muserooms/service/` | The resident service. Connection, calls, the wake word, device commands. A new feature for Muse is a `Feature` in `service/Features.kt`: what it loads, its commands, its guide and what it deletes when the owner unpairs |
 | `app/src/main/java/io/github/muserooms/ui/` | Screens. Standby, the room, widgets, settings |
 | `app/src/main/java/io/github/muserooms/screen/` | Sizes and positions computed from the device's screen size. Also used for the sizes of things Muse makes |
-| `app/src/main/java/io/github/muserooms/kiosk/` | The kiosk (device owner policies) |
+| `app/src/main/java/io/github/muserooms/kiosk/` | The kiosk (device owner policies), and installing a newer version of the app |
 | `app/src/main/java/io/github/muserooms/audio/` | Plays the sound effects, such as the connect and disconnect sounds |
 | `app/src/main/java/io/github/muserooms/voice/` | The owner's own wake word: recording it, recognizing it, and what follows a wake word |
 | `gradle/libs.versions.toml` | Dependency versions. The SDK is `museGadget` |
