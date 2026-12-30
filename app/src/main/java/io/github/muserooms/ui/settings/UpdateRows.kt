@@ -6,8 +6,8 @@ import android.view.View
 import android.widget.TextView
 import io.github.muserooms.BuildConfig
 import io.github.muserooms.R
-import io.github.muserooms.service.AppUpdater
 import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.update.AppUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

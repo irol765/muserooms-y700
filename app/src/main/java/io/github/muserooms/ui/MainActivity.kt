@@ -42,7 +42,6 @@ import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.screen.fitScreenGeometry
 import io.github.muserooms.screen.readScreenGeometry
-import io.github.muserooms.service.AppUpdater
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MediaAccessService
@@ -120,6 +119,7 @@ import io.github.muserooms.ui.status.ResultBanner
 import io.github.muserooms.ui.status.VOLUME_HUD_W
 import io.github.muserooms.ui.status.VolumeHud
 import io.github.muserooms.ui.status.VolumeKeys
+import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.WakeAsk
 import io.github.muserooms.wake.WakeWords

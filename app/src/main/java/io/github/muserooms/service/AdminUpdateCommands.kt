@@ -2,6 +2,7 @@ package io.github.muserooms.service
 
 import android.content.BroadcastReceiver
 import android.content.Intent
+import io.github.muserooms.update.AppUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async

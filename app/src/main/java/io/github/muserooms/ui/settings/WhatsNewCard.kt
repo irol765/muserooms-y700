@@ -3,7 +3,7 @@ package io.github.muserooms.ui.settings
 import android.app.Activity
 import android.content.Context
 import io.github.muserooms.R
-import io.github.muserooms.service.WhatsNew
+import io.github.muserooms.update.WhatsNew
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle

@@ -76,6 +76,9 @@ import io.github.muserooms.talk.MuseVoice
 import io.github.muserooms.talk.QuickRequests
 import io.github.muserooms.talk.VmSessions
 import io.github.muserooms.talk.VoiceOutput
+import io.github.muserooms.update.AppUpdater
+import io.github.muserooms.update.UpdateMoment
+import io.github.muserooms.update.UpdateNews
 import io.github.muserooms.voice.VoiceEnrollment
 import io.github.muserooms.wake.AudioCaptureLoop
 import io.github.muserooms.wake.MicSharing

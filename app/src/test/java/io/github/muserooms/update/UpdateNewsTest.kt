@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.update
 
 import io.github.muserooms.BuildConfig
 import io.github.muserooms.FakeContext

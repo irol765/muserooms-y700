@@ -12,11 +12,11 @@ import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.music.MediaControls
-import io.github.muserooms.service.AppUpdater
 import io.github.muserooms.service.MuseBusy
-import io.github.muserooms.service.WhatsNew
 import io.github.muserooms.talk.ChatCommands
 import io.github.muserooms.talk.sanitizeDisplayText
+import io.github.muserooms.update.AppUpdater
+import io.github.muserooms.update.WhatsNew
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

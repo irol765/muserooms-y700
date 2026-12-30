@@ -1,8 +1,10 @@
-package io.github.muserooms.service
+package io.github.muserooms.update
 
 import io.github.muserooms.phone.CallFace
 import io.github.muserooms.phone.PhoneCaller
 import io.github.muserooms.phone.PhoneCalls
+import io.github.muserooms.service.CallPhase
+import io.github.muserooms.service.MuseRoomsUiState
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
