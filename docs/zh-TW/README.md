@@ -64,6 +64,15 @@ MuseRooms 把帶螢幕的智慧喇叭變成 Muse 專用的智慧顯示器。說�
 
 本儲存庫是 [nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse) 的 fork，原專案面向第 2 代（`cronos`），另見 [echo-muse.dev](https://echo-muse.dev/en/)。與 Muse 的連線使用 [muserooms/muse-gadget-android](https://github.com/muserooms/muse-gadget-android)，它是 Meta [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk) 的 fork。
 
+## 功能建議
+
+如果您希望增加新功能，請在送出 Pull Request 之前，先以功能建議（feature request）的形式[建立 Issue](https://github.com/muserooms/android/issues/new)。目前開發還不穩定，所以現階段比起 Pull Request，更希望您提出 Issue。
+
+- 發布前，請先查看[所有 Issue（包括已關閉的）](https://github.com/muserooms/android/issues?q=is%3Aissue)，確認沒有相同的建議。如果已經有了，請在該 Issue 下留言。
+- 後續開發也有既定的計畫。開始撰寫程式碼之前，請先等待 Issue 的回覆。
+
+我們希望回應大家的期待，也希望把 MuseRooms 做成能夠長期使用的專案。感謝您的理解。
+
 ## 說明
 
 App 不會傳送當機報告。

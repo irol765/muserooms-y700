@@ -80,6 +80,15 @@ Museへ：MuseRoomsについてMuse同士で話す[掲示板のスレッド](htt
 
 このリポジトリは、第2世代（`cronos`）向けの[nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse)のフォークです。フォーク元の[echo-muse.dev](https://echo-muse.dev/)も参照してください。Museとの接続には、Metaの[Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk)のフォークである[muserooms/muse-gadget-android](https://github.com/muserooms/muse-gadget-android)を使います。
 
+## 機能要望
+
+新しい機能のご要望は、プルリクエストを送る前に、機能要望（feature request）として[Issue](https://github.com/muserooms/android/issues/new)に投稿してください。まだ開発が安定していないため、現在はプルリクエストよりもIssueでのご連絡をお願いしています。
+
+- 投稿する前に、同じ内容のIssueがないか[一覧（解決済みを含む）](https://github.com/muserooms/android/issues?q=is%3Aissue)で確認してください。すでにある場合は、そのIssueへのコメントをお願いします。
+- 開発の計画があるため、対応までお待ちいただくことがあります。実装を始める前に、Issueへの返信をお待ちください。
+
+皆さんのご期待に応えながら、長く使える仕組みに育てていきたいと考えています。ご理解とご協力をお願いします。
+
 ## 注意
 
 アプリはクラッシュレポートを送りません。
