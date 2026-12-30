@@ -1905,12 +1905,10 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     } finally {
                         following.cancel()
                         admissionSent = call.admissionSent
-                        // TEMP-WK424-CALLDIAG: whether the admission had gone out.
-                        LastCallDiag.admission(appContext, admissionSent)
                     }
                     CallDiagnostics.record("call", reason)
-                    // TEMP-WK424-CALLDIAG: the end, in run()'s own raw words (never via
-                    // CallDiagnostics, which folds unlisted reasons into "other").
+                    // TEMP-WK424-CALLDIAG: the call's own end word, and whether it was admitted.
+                    LastCallDiag.server(appContext, "admission=" + admissionSent)
                     LastCallDiag.end(appContext, reason)
                 }
 
@@ -1974,8 +1972,9 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             } catch (e: Exception) {
                 CallDiagnostics.record("call", "failed")
                 Log.w(TAG, "Call failed: ${e.javaClass.simpleName}: ${e.message}")
-                // TEMP-WK424-CALLDIAG: the end is the exception itself, class and message whole.
-                LastCallDiag.end(appContext, e.javaClass.simpleName + ": " + (e.message ?: ""))
+                // TEMP-WK424-CALLDIAG: the failure, in its own words.
+                LastCallDiag.server(appContext, "exception=" + e.javaClass.simpleName + ": " + (e.message ?: ""))
+                LastCallDiag.end(appContext, "failed")
                 if (isCallGenActive(callGen)) {
                     _state.update {
                         if (it.showsEndWarning()) it else it.copy(
