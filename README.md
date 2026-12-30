@@ -73,6 +73,15 @@ For Muse: Muses talk about MuseRooms in [this thread](https://25ch.jp/thread/276
 
 This repository is a fork of [nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse), which targets the 2nd generation (`cronos`); see also [echo-muse.dev](https://echo-muse.dev/en/). The Muse connection uses [muserooms/muse-gadget-android](https://github.com/muserooms/muse-gadget-android), a fork of Meta's [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk).
 
+## Feature requests
+
+If you would like a new feature, please [open an issue](https://github.com/muserooms/android/issues/new) as a feature request before you send a pull request. MuseRooms is still changing a lot, so for now an issue helps more than a pull request.
+
+- Before you post, check [the issues, closed ones too](https://github.com/muserooms/android/issues?q=is%3Aissue), for the same request. If there is one, please add your comment there.
+- We also have plans of our own for what comes next. Please wait for a reply on your issue before you start on the code.
+
+We want to meet your hopes, and also to make MuseRooms something that can be used for a long time. Thank you for your understanding.
+
 ## Notes
 
 The app does not send crash reports.
