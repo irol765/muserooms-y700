@@ -29,6 +29,7 @@ This page explains what MuseRooms sends, what it stores, and what it protects. I
 | Room videos, widgets, notices | The app's private storage. They are deleted when you unpair from Muse. |
 | Settings, the name and address of the device you set | The app's private storage. They stay after you unpair. |
 | The iPhone's notifications and calls (history) | The app's private storage, encrypted, for 7 days and up to 500. They are deleted when you clear them or unpair from Muse. |
+| The names of the iPhone's apps that sent notifications, and which of them you turned off | The app's private storage. They are deleted when you unpair from Muse. |
 | A wake word of your own, and the recordings of your voice for it | The app's private storage, encrypted. The recordings are deleted when you switch to the word or cancel sending them. Both are deleted when you unpair from Muse. |
 | The iPhone's contacts and its list of calls (on an Echo Show set up to take calls) | Android's own database of contacts and calls, not encrypted by the app. Only apps with that permission can read it. They are no longer copied when you turn off "Sync Contacts" on the iPhone. |
 | The names and icons of the iPhone's apps that sent a notification | The app's private storage |

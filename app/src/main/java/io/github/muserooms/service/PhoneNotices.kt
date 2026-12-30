@@ -248,9 +248,11 @@ internal object PhoneNotices {
         save()
     }
 
-    /** A new owner: nothing of the last one's is kept, and Muse may not read until they allow it. */
+    /** A new owner: nothing of the last one's is kept, their iPhone's apps included, and Muse may not read until they allow it. */
     fun forgetOwner() {
         forgetLog()
+        prefs()?.edit()?.remove("names")?.remove("off")?.apply()
+        _apps.value = readApps()
         MuseReadGate.forgetOwner()
     }
 

@@ -109,6 +109,7 @@ All notable changes to this fork are recorded here. The format follows
 - A question for the owner that nobody answers leaves the screen in the rest it woke it from, so a rest from the top button does not listen for the wake word afterwards.
 - A scheduled notice whose message surely never reached Muse (refused, or no link) is sent again, up to 3 times.
 - `sound.play`, `sound.speak` and `muserooms.call` answer "busy" while the owner records their wake word.
+- Unpairing also forgets the iPhone's app names and which of them were turned off (`PhoneNotices.forgetOwner`).
 
 ## [0.5.0] - 2026-12-30
 
