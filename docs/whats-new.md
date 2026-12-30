@@ -46,6 +46,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - A password typed in the browser could reach Muse when it read the page. Fixed.
 - Scheduled notices are no longer skipped when Muse is slow to wake, and Muse can use the screen right after a conversation wakes it.
 - When a check for a new version or an automatic update fails, it is tried again soon, not the next day.
+- App icons that could not be loaded because of the connection appear sooner.
 
 ## 0.5.0 - 2026-12-30
 
