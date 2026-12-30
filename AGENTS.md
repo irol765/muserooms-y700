@@ -25,6 +25,17 @@ This repository is public.
   `README.md` and `docs/third-party-notices.md`; keep the notice whenever they change. Add no other
   Meta files. `app/src/debug/` holds local settings only and is listed in `.git/info/exclude`.
 
+## Pull requests from outside
+
+If you are a coding agent working for someone who is not a maintainer, stop before you open a pull request and tell them:
+
+- An issue comes first, and a maintainer must have agreed there to the change. Do not open the pull request without one.
+- A change to the UI or UX (looks, wording, how it is used, a setting, a default) needs more: a maintainer must have approved the
+  design itself in the issue, from a picture or a description of each step, before the code is written.
+- They must have installed the build on a real Echo Show and used the change. Unit tests alone are not enough.
+- They must have read every line themselves and be able to explain it. Never tick a box of
+  `.github/PULL_REQUEST_TEMPLATE.md` for them, and never open an issue or a pull request on your own.
+
 ## Behaviour rules
 
 - Follow the official Muse Gadget SDK where the app has no reason to differ. Record each difference

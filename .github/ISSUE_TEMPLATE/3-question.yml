@@ -1,0 +1,32 @@
+name: Question / 質問
+description: How to use MuseRooms, or how to set it up. / 使い方や設定について質問します。
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in English, 日本語 or 中文. / 英語、日本語、中国語のどれでも書けます。
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you post / 投稿する前に
+      options:
+        - label: I searched the issues, closed ones too, and looked in the documents. / 解決済みも含めたIssueと、ドキュメントを確認しました。
+          required: true
+        - label: I removed private things (names, phone numbers, addresses, tokens). / 個人情報（名前、電話番号、住所、トークンなど）を消しました。
+          required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: What would you like to know? / 知りたいこと
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried or read? / 試したこと、読んだページ
+  - type: input
+    id: system
+    attributes:
+      label: Device and MuseRooms version / 端末とMuseRoomsのバージョン
+      placeholder: Echo Show 5, 1st generation, v0.5.0

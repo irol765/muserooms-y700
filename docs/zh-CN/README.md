@@ -66,10 +66,11 @@ MuseRooms 把带屏幕的智能音箱变成 Muse 专用的智能显示屏。说�
 
 ## 功能建议
 
-如果您希望增加新功能，请在提交 Pull Request 之前，先以功能建议（feature request）的形式[创建 Issue](https://github.com/muserooms/android/issues/new)。目前开发还不稳定，所以现阶段比起 Pull Request，更希望您提交 Issue。
+如果您希望增加新功能，请在提交 Pull Request 之前，先以功能建议（feature request）的形式[创建 Issue](https://github.com/muserooms/android/issues/new/choose)。目前开发还不稳定，所以现阶段比起 Pull Request，更希望您提交 Issue。
 
 - 发布前，请先查看[所有 Issue（包括已关闭的）](https://github.com/muserooms/android/issues?q=is%3Aissue)，确认没有相同的建议。如果已经有了，请在该 Issue 下留言。
 - 后续开发也有既定的计划。开始编写代码之前，请先等待 Issue 的回复。
+- 提交 Pull Request 之前，需要先在 Issue 中达成一致，在真实的 Echo Show 上测试，并由人读过全部代码，AI 编写的代码也一样。涉及 UI 或 UX 的改动，还需要在编写代码之前先获得对设计的批准。需要确认的项目列在 Pull Request 模板中。
 
 我们希望回应大家的期待，也希望把 MuseRooms 做成能够长期使用的项目。感谢您的理解。
 
