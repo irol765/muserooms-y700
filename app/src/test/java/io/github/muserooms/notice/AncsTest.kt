@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.notice
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals

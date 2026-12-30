@@ -28,6 +28,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import io.github.muserooms.R
 import io.github.muserooms.music.BluetoothMusic
+import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.screen.fitScreenGeometry
 import io.github.muserooms.screen.readScreenGeometry
@@ -43,7 +44,6 @@ import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsService
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.service.OwnerAsk
-import io.github.muserooms.service.PhoneNotices
 import io.github.muserooms.service.RecordAsk
 import io.github.muserooms.service.RoomControls
 import io.github.muserooms.service.RoomCue

@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.notice
 
 /**
  * Apple Notification Center Service: what an iPhone tells a paired accessory about its notifications.

@@ -60,6 +60,6 @@ adb shell am broadcast -n io.github.muserooms/io.github.muserooms.service.AdminC
 
 | File | Contents |
 | --- | --- |
-| `app/.../service/NoticeControls.kt` | Storing schedules, deciding the times, commands for Muse |
-| `app/.../service/NoticeSender.kt` | `ensureLoop` (checks every 30 seconds) and `send` (wakes the VM and sends) |
+| `app/.../notice/NoticeControls.kt` | Storing schedules, deciding the times, commands for Muse |
+| `app/.../notice/NoticeSender.kt` | `ensureLoop` (checks every 30 seconds) and `send` (wakes the VM and sends) |
 | `app/src/test/.../NoticeScheduleTest.kt` | Tests for deciding the times |

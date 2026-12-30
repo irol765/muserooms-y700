@@ -1,7 +1,12 @@
-package io.github.muserooms.service
+package io.github.muserooms.notice
 
 import io.github.muserooms.FakeContext
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.service.FakeControlLink
+import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.service.OwnedControlSession
+import io.github.muserooms.service.closedSession
+import io.github.muserooms.service.testPairing
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope

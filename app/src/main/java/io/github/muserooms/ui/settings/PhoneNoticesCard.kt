@@ -5,7 +5,7 @@ import android.graphics.Bitmap
 import android.view.View
 import android.widget.FrameLayout
 import io.github.muserooms.R
-import io.github.muserooms.service.PhoneNotices
+import io.github.muserooms.notice.PhoneNotices
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

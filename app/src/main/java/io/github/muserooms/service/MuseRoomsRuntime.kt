@@ -24,6 +24,8 @@ import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.music.BluetoothMusic
 import io.github.muserooms.music.CallVolume
 import io.github.muserooms.music.MusicUnderTalk
+import io.github.muserooms.notice.NoticeControls
+import io.github.muserooms.notice.NoticeSender
 import io.github.muserooms.phone.EchoPhone
 import io.github.muserooms.phone.MicLoan
 import io.github.muserooms.screen.readScreenGeometry

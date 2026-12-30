@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.notice
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter

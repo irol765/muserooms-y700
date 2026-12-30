@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.notice
 
 import io.github.muserooms.FakeContext
 import io.github.muserooms.assertRefused

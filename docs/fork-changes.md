@@ -37,7 +37,7 @@ The changes that the upstream repository does not have are listed below by categ
 | --- | --- |
 | Small panels (widgets) that Muse made are shown on the left and right of the standby screen. They can be stacked. Muse can send several files together in a zip, or update only the data ([widgets.md](widgets.md)) | `service/WidgetControls.kt` |
 | Notes from `display.card` are shown as cards inside the widget stack | `service/WidgetControls.kt` |
-| Notices. Muse remakes a widget at a set time ([notices.md](notices.md)) | `service/NoticeControls.kt` |
+| Notices. Muse remakes a widget at a set time ([notices.md](notices.md)) | `notice/NoticeControls.kt` |
 | When asked, the app opens a browser inside the app (WebView) in full screen. Besides muse.ai spaces, it can open any site, and the address bar can navigate and search. Muse can also read the page, click, type, scroll and go back. The user can switch between letting Muse operate it and operating it themselves | `service/SpaceControls.kt`, `service/BrowserControls.kt`, `ui/MuseWebPanel.kt` |
 
 ## Calls

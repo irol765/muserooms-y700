@@ -12,8 +12,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import io.github.muserooms.R
+import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.service.PhoneNotice
 import io.github.muserooms.ui.label
 import io.github.muserooms.ui.place
 

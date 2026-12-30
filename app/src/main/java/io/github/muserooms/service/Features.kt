@@ -8,6 +8,8 @@ import android.webkit.WebStorage
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
+import io.github.muserooms.notice.NoticeControls
+import io.github.muserooms.notice.PhoneNotices
 
 /**
  * One thing the room can do for Muse, with all that belongs to it: what it loads, its commands, its guide and what it

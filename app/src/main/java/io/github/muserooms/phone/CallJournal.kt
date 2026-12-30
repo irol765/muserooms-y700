@@ -1,8 +1,8 @@
 package io.github.muserooms.phone
 
-import io.github.muserooms.service.Ancs
+import io.github.muserooms.notice.Ancs
+import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.service.PhoneCalls
-import io.github.muserooms.service.PhoneNotice
 
 /** One phone call, for the history. */
 internal data class CallRecord(
