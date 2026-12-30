@@ -34,7 +34,7 @@
     <string name="perm_pause_sent">一時停止をリクエストしました</string>
     <string name="perm_next_sent">次の曲をリクエストしました</string>
     <string name="perm_previous_sent">前の曲をリクエストしました</string>
-    <string name="np_idle">再生していません</string>
+    <string name="np_untitled">再生中</string>
     <string name="perm_restart_sent">今の曲を最初からリクエストしました</string>
 
     <string name="token_not_set">未設定</string>

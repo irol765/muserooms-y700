@@ -2120,22 +2120,30 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         bindQueue(s)
         // Between tracks the phone may send no title for a moment: keep the last one meanwhile.
         s.title?.takeIf { it.isNotBlank() }?.let { npTitleAt = now }
-        val title = s.title?.takeIf { it.isNotBlank() }
+        val playing = s.playback == "playing" || s.playback == "buffering"
+        val track = s.title?.takeIf { it.isNotBlank() }
             ?: npTitle.text.toString().takeIf { s.active && it.isNotEmpty() && now - npTitleAt < NP_TITLE_GAP_MS }
-            ?: getString(R.string.np_idle)
+            ?: if (playing) getString(R.string.np_untitled) else null
+        // With no track there are no words, only the note in the place of the art. The phone tells of a position even then.
+        val idle = track == null
+        val title = track.orEmpty()
         if (npTitle.text.toString() != title) { npTitle.text = title; npTitle.restartScroll() }
         // Up next needs the playing track in the phone's queue: an iPhone may send another playlist
         // than the one playing. Without it, no button.
         val hasQueue = BluetoothMusicModel.currentIndex(s.queue, s.activeQueueId, s.title, s.artist) != null
         if (!hasQueue) npQueueShown = false
         npQueueButton.visibility = if (hasQueue) View.VISIBLE else View.GONE
-        val artist = s.artist ?: s.album
+        val artist = (s.artist ?: s.album).takeUnless { idle }
         if (npArtist.text.toString() != artist.orEmpty()) { npArtist.text = artist.orEmpty(); npArtist.restartScroll() }
         if (!npQueueShown) npArtist.visibility = if (artist.isNullOrBlank()) View.INVISIBLE else View.VISIBLE
         // Setting the same text again would restart the scrolling every second.
-        val device = s.device.orEmpty()
+        val device = if (idle) "" else s.device.orEmpty()
         if (npDetail.text.toString() != device) { npDetail.text = device; npDetail.restartScroll() }
-        val pos = BluetoothMusicModel.position(s, now)
+        // Lines with nothing to say leave no gap: the others close up around the middle of the art.
+        val closeUp = if (artist.isNullOrBlank()) 17f else 0f
+        npTitle.translationY = closeUp
+        npDetail.translationY = -closeUp
+        val pos = if (idle) null else BluetoothMusicModel.position(s, now)
         val dur = s.durationMs?.takeIf { it > 0L }
         val known = pos != null && dur != null
         npTrack.visibility = if (known) View.VISIBLE else View.INVISIBLE
@@ -2143,7 +2151,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         if (known) npProgress.scaleX = (pos!!.toFloat() / dur!!).coerceIn(0f, 1f)
         npElapsed.text = pos?.let { BluetoothMusicModel.clock(it) }.orEmpty()
         npLength.text = dur?.takeIf { known }?.let { BluetoothMusicModel.clock(it) }.orEmpty()
-        val playing = s.playback == "playing" || s.playback == "buffering"
         val icon = if (playing) R.drawable.ic_np_pause else R.drawable.ic_np_play
         if (npPlay.tag != icon) {
             npPlay.tag = icon

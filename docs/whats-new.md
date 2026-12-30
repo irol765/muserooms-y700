@@ -53,6 +53,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - After another app has used the microphone, "Hey Muse" works again by itself.
 - When Muse calls, an answer said at the last moment is no longer cut off.
 - The widget card no longer stays shifted when it goes away in the middle of a flip.
+- The music card is tidier when there is no track: only a note and the buttons.
 
 ## 0.5.0 - 2026-12-30
 
