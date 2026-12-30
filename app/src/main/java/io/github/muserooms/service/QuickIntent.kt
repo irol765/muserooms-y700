@@ -1,5 +1,7 @@
 package io.github.muserooms.service
 
+import io.github.muserooms.music.QuickMusic
+
 /**
  * Reads a short request as "what" and "do what", in any word order and in Japanese,
  * Chinese or English: 音楽ちょっと止めて, 暂停音乐, stop the music, 天気見せて, show me the weather. Every part of the

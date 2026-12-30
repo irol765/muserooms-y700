@@ -2,6 +2,7 @@ package io.github.muserooms.service
 
 import android.util.Log
 import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.music.QuickMusic
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch

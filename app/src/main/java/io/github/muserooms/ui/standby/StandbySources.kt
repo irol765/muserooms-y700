@@ -1,8 +1,8 @@
 package io.github.muserooms.ui.standby
 
 import android.graphics.Bitmap
-import io.github.muserooms.service.BluetoothMusic
-import io.github.muserooms.service.BluetoothMusicState
+import io.github.muserooms.music.BluetoothMusic
+import io.github.muserooms.music.BluetoothMusicState
 import io.github.muserooms.service.Widget
 import io.github.muserooms.service.WidgetControls
 import java.time.LocalTime

@@ -1,5 +1,7 @@
 package io.github.muserooms.service
 
+import io.github.muserooms.music.QuickMusic
+
 /** Words that, said to Muse in a phone call, end that call: 電話切って, 切って, 挂断电话, hang up. */
 internal object PhoneWords {
     /** Also as the transcript may write what was heard: 通話切って came as "つわきって". */

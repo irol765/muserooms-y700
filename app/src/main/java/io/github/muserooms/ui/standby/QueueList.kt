@@ -8,9 +8,9 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.muserooms.R
-import io.github.muserooms.service.BluetoothMusicModel
-import io.github.muserooms.service.BluetoothMusicState
-import io.github.muserooms.service.QueueEntry
+import io.github.muserooms.music.BluetoothMusicModel
+import io.github.muserooms.music.BluetoothMusicState
+import io.github.muserooms.music.QueueEntry
 import io.github.muserooms.ui.label
 
 /** The playlist on the now-playing card: up next only, as many rows as fit ([fits]); nothing scrolls. */
