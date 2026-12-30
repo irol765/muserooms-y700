@@ -2,12 +2,10 @@ package io.github.muserooms.service
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
@@ -25,17 +23,13 @@ import io.github.muserooms.screen.readScreenGeometry
 import kotlin.math.roundToInt
 import io.github.muserooms.voice.VoiceEnrollment
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,13 +39,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import io.github.muserooms.R
 import io.github.muserooms.audio.EarconPlayer
-import io.github.muserooms.ui.MainActivity
-import io.github.muserooms.muse.audio.AndroidPcm24kTrack
 import io.github.muserooms.muse.audio.AndroidSoundPlayer
 import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.audio.soundPlayCommand
@@ -60,7 +50,6 @@ import io.github.muserooms.muse.protocol.sendChat
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.muse.protocol.AvatarSync
-import io.github.muserooms.muse.protocol.CallSilenceTimer
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.DeviceDescription
@@ -71,17 +60,11 @@ import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.LinkOutcome
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.MuseApi
-import io.github.muserooms.muse.protocol.MuseVmEntry
-import io.github.muserooms.muse.protocol.EndCallResult
-import io.github.muserooms.muse.protocol.RealtimeCall
 import io.github.muserooms.muse.protocol.Parameter
-import io.github.muserooms.muse.protocol.VoiceCall
 import io.github.muserooms.muse.protocol.SavedPairing
-import io.github.muserooms.muse.protocol.ServerHosts
 import io.github.muserooms.muse.protocol.ServiceEvent
 import io.github.muserooms.muse.protocol.ServicePolicy
 import io.github.muserooms.muse.protocol.WaitReason
-import io.github.muserooms.muse.protocol.sendEndCall
 import io.github.muserooms.muse.rtc.VideoCall
 import io.github.muserooms.muse.video.AndroidH264SurfaceDecoder
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
@@ -129,11 +112,6 @@ object MuseRoomsRuntime {
     private var bleServer: AndroidBlePairingServer? = null
     private var pairingCountdownJob: Job? = null
     private val nextControlSessionSeq = AtomicLong(0L)
-    private data class OwnedControlSession(
-        val ownerKey: String,
-        val session: LinkSession,
-        val seq: Long,
-    )
 
     private fun obtainSoundPlayer(): SoundPlayer = synchronized(soundPlayerLock) {
         val current = soundPlayer
@@ -212,170 +190,17 @@ object MuseRoomsRuntime {
             .put("duration_ms", minOf(duration, SPEAK_MAX_MS)).put("truncated", duration > SPEAK_MAX_MS)
     }
 
-    /**
-     * `muserooms.call`: the ring card and Muse's recorded message, then the microphone opens for
-     * the answer, under the ring card, for [MUSE_ANSWER_WAIT_MS] once it listens. On a clear yes
-     * ("いいよ") that same call goes on as the conversation: one session, so Muse answers once. A no or silence
-     * ends it ([CallCoordinator], [museCallAnswered]). Words that say neither are not guessed at: the screen asks
-     * for a yes or a no, and the microphone opens again, up to [MUSE_ASK_AGAIN] times. The answer
-     * button opens the conversation at once.
-     */
-    private suspend fun callOwner(session: LinkSession, path: String, topic: String): JSONObject {
-        fun busy(why: String): Nothing = throw CommandFailure("busy", "The Echo Show cannot call now: $why. Try later, or pin a note with display.card.")
-        val st = _state.value
-        if (isCallActive) busy("a conversation is on")
-        if (VoiceRecorder.enrollment.active) busy("the owner is recording their wake word, which takes about 3 minutes")
-        if (st.phoneCalls.ringing != null) busy("the owner's phone is ringing")
-        if (st.phoneCalls.talking) busy("the owner is on the phone")
-        if (synchronized(phoneGate) { phoneGate.blocksTalk }) busy("the owner's phone is away")
-        if (st.museCalling) busy("it is already calling")
-        // The owner chose not to be heard: no ring that opens the microphone.
-        if (st.resting && !st.restListens) busy("the owner has set the Echo Show to rest")
-        museAnswer.set(null)
-        museUnclearGen = 0L
-        _state.update { it.copy(museCalling = true, museUnclear = false, museCallTopic = topic) }
-        var answeringGen = 0L
-        var askedAgain = 0
-        /** Until when the microphone may still open again after an unclear answer; 0 for the first time. */
-        var reopenUntil = 0L
-        try {
-            speak(session, path) { _state.value.museCalling && museAnswer.get() == null && !ownerOnPhone() }
-            var wait = AnswerWait(MUSE_ANSWER_WAIT_MS)
-            while (museAnswer.get() == null && _state.value.museCalling) {
-                if (ownerOnPhone()) { settleMuseCall("phone"); break }
-                if (MuseVoice.playing || _state.value.museSpeaking) { delay(150L); continue }
-                if (answeringGen == 0L) {
-                    // The message is over: the microphone opens for the answer, the ring card still up.
-                    // "Hey Muse" during the message opened it already.
-                    if (!isCallActive && !startVoiceCall(answering = true)) {
-                        // The call with the unclear answer may still be closing.
-                        if (SystemClock.elapsedRealtime() < reopenUntil) { delay(150L); continue }
-                        settleMuseCall("no_answer")
-                        break
-                    }
-                    answeringGen = activeCallGen
-                }
-                if (museUnclearGen == answeringGen) {
-                    if (askedAgain == MUSE_ASK_AGAIN) { settleMuseCall("unclear"); break }
-                    askedAgain++
-                    answeringGen = 0L
-                    wait = AnswerWait(MUSE_ANSWER_WAIT_MS)
-                    reopenUntil = SystemClock.elapsedRealtime() + CLOSED_BY_MS
-                    continue
-                }
-                if (!isCallGenActive(answeringGen)) { settleMuseCall("no_answer"); break }
-                // The answer time below rules while it waits, not the call's silence timer.
-                activeSilenceTimer?.speech()
-                // The time to answer runs from when the microphone listens, not while it connects.
-                val heard = _state.value
-                if (wait.over(SystemClock.elapsedRealtime(), heard.callPhase == CallPhase.LISTENING, heard.micRms, heard.callPhase == CallPhase.THINKING)) {
-                    // Unless the owner answered in this very moment.
-                    if (settleMuseCall("no_answer")) hangupCall("no_answer", expectedCall = answeringGen)
-                    break
-                }
-                delay(150L)
-            }
-        } finally {
-            if (settleMuseCall("cancelled")) {
-                // Cancelled or failed: nothing may keep ringing or listening.
-                if (answeringGen != 0L && isCallGenActive(answeringGen)) hangupCall("muse_call_cancelled", expectedCall = answeringGen)
-                stopVoice()
-            }
-            _state.update { it.copy(museCalling = false, museUnclear = false) }
-        }
-        fun ended(answer: String, note: String) = JSONObject().put("answer", answer).put("note", note)
-        return when (museAnswer.get()) {
-            "accepted" -> ended("accepted", "They said yes and the conversation is on: go on to your point. " +
-                "They have heard your call, so do not ask again.")
-            "declined" -> ended("declined", "The owner cannot talk now.")
-            "unclear" -> ended("unclear", "They said something, but not whether it is a yes or a no, so the conversation did not start. " +
-                "Take it as neither: write to them in the chat, or try later.")
-            "phone" -> ended("no_answer", "The owner's phone rang or is in a call, so your call ended. Try later, or pin a note with display.card.")
-            else -> ended("no_answer", "No answer. Try later, or pin a note with display.card.")
-        }
-    }
-
-    /** The silence timer of the call on now, so Muse's call can hold it while it waits for the answer. */
-    @Volatile private var activeSilenceTimer: CallSilenceTimer? = null
-
-    /** How Muse's call was answered: accepted, declined, unclear, phone (the owner's phone needs them), no_answer or cancelled; null while it rings. */
-    private val museAnswer = java.util.concurrent.atomic.AtomicReference<String?>()
-
-    /** Takes [answer] when there is none yet: a press on the button and the end of the time can come together, and only the first counts. */
-    private fun settleMuseCall(answer: String): Boolean = museAnswer.compareAndSet(null, answer)
-
-    /** The call whose answer said neither yes nor no; 0 when none did. */
-    @Volatile private var museUnclearGen = 0L
-
-    /** The owner's first words to Muse's call: a yes goes on as the conversation in this call, a no ends it, and null (neither) has [callOwner] ask again. */
-    private fun museCallAnswered(yes: Boolean?, callGen: Long) {
-        if (!_state.value.museCalling || museAnswer.get() != null || museUnclearGen == callGen) return
-        if (yes == null) {
-            Log.i(TAG, "Muse's call: the answer was not clear")
-            _state.update { it.copy(museUnclear = true) }
-            museUnclearGen = callGen
-            // Muse heard the words as talk: this call closes before it replies to them.
-            hangupCall("muse_call_unclear", expectedCall = callGen, chime = false)
-            return
-        }
-        if (!settleMuseCall(if (yes) "accepted" else "declined")) return
-        Log.i(TAG, "Muse's call: ${if (yes) "accepted" else "declined"} by voice")
-        // The conversation opens on the right at once, as one answered by the button.
-        _state.update { it.copy(museCalling = false, museCallTalk = yes) }
-        if (!yes) hangupCall("muse_call_declined")
-    }
-
-    /**
-     * The answer button: a conversation where Muse speaks first. A call already listening for the
-     * answer has heard nothing yet, so it closes first; Muse answers in one session only.
-     */
-    private fun openMuseConversation() {
-        // The card stays while the conversation connects. A call listening for the answer has heard
-        // nothing yet: it gives way to one where Muse speaks first.
-        _state.update { it.copy(museConnecting = true) }
-        if (isCallActive) hangupCall("muse_call_answered")
-        stopVoice()
-        scope.launch {
-            try {
-                val until = SystemClock.elapsedRealtime() + CLOSED_BY_MS
-                while (SystemClock.elapsedRealtime() < until) {
-                    if (startVoiceCall(greeting = true)) return@launch
-                    // The owner began a conversation of their own meanwhile.
-                    if (isCallActive) return@launch
-                    delay(150L)
-                }
-                Log.i(TAG, "Muse's call: the conversation could not open")
-            } finally {
-                _state.update { it.copy(museConnecting = false) }
-            }
-        }
-    }
-
     /** The answer button on Muse's call: a conversation where Muse speaks first. */
-    fun answerMuseCall() {
-        if (!_state.value.museCalling || !settleMuseCall("accepted")) return
-        _state.update { it.copy(museCalling = false) }
-        openMuseConversation()
-    }
+    fun answerMuseCall() = ring.accept()
+
+    /** The decline button on Muse's call. */
+    fun declineMuseCall() = ring.decline()
 
     /** What Muse said and wrote in the conversation that is open now. */
     internal fun conversationLines(): List<String> = _state.value.let { st ->
         if (st.callPhase == CallPhase.IDLE) emptyList() else st.transcriptText.split("\n\n").filter { it.isNotBlank() && !it.startsWith(USER_LINE) }
     }
     internal val conversationOpen: Boolean get() = _state.value.callPhase != CallPhase.IDLE
-
-    /** The decline button on Muse's call. */
-    fun declineMuseCall() {
-        if (!_state.value.museCalling || !settleMuseCall("declined")) return
-        _state.update { it.copy(museCalling = false) }
-        if (isCallActive) hangupCall("muse_call_declined") else stopVoice()
-    }
-
-    /** How long the microphone listens for the answer to Muse's call. */
-    private const val MUSE_ANSWER_WAIT_MS = 15_000L
-    /** How often an unclear answer is asked for again: the room's own talk must not keep the microphone open. */
-    private const val MUSE_ASK_AGAIN = 2
-
 
     /** Muse's recorded voice ended or was stopped: Muse stops talking, and the music comes back up unless a call holds it down. */
     private fun voiceEnded() {
@@ -421,80 +246,17 @@ object MuseRoomsRuntime {
     @Volatile
     private var avatarSyncOwnerKey: String = ""
 
-    private val callLock = Any()
-    private var nextCallGen: Long = 0L
-    @Volatile
-    private var activeCallGen: Long = 0L
-
-    /**
-     * The call whose first words were a short request the device could not read (0: none), and
-     * until when: if Muse runs one quick-capable command for it, the device closes the call.
-     */
-    @Volatile private var quickCandidateGen = 0L
-    @Volatile private var quickCandidateUntil = 0L
-    /** The call whose first words hold the talk card back ([MuseRoomsUiState.quickPending]). */
-    @Volatile private var quickPendingGen = 0L
-    /** What Muse may run for such a request; the call closes once it has. */
-    private val museQuickCommands = setOf(
-        "media.play", "media.pause", "media.next", "media.previous", "media.restart", "media.play_item",
-        "media.show_queue", "audio.set_volume", "display.set_brightness", "widget.show", "widget.hide", "phone.hang_up",
-    )
-    @Volatile
-    private var activeCallOwnerKey: String = ""
-    private var activeCallJob: Job? = null
-    @Volatile
-    private var closingCallJob: Job? = null
-    @Volatile private var closingSinceMs = 0L
-
-    /**
-     * Whether the last call is still closing in a way that should hold the next one back. A call
-     * normally closes in a second or two; one stuck in a network wait (a name lookup cannot be
-     * interrupted) stops holding back after [CLOSING_HOLD_MS], so the wake word and taps work again.
-     */
-    internal fun closingHolds(job: Job?, sinceMs: Long, nowMs: Long): Boolean =
-        job?.isCompleted == false && nowMs - sinceMs < CLOSING_HOLD_MS
-
-    private fun closingHolds(): Boolean {
-        val now = SystemClock.elapsedRealtime()
-        val holds = closingHolds(closingCallJob, closingSinceMs, now)
-        if (!holds && closingCallJob?.isCompleted == false && closingSinceMs != 0L) {
-            Log.w(TAG, "The last call is still closing after ${now - closingSinceMs} ms; not waiting for it")
-            CallDiagnostics.note("call close abandoned")
-            closingSinceMs = 0L
-        }
-        return holds
-    }
-
-    private val pendingEndCalls = PendingEndCalls(
-        currentOwner = { store?.let { it.loadPairing()?.pairingId.orEmpty() } },
-    )
-    // Text as shown, so the warning is still recognized after a device locale change.
-    @Volatile
-    private var endWarningText: String = ""
-    private val endCallFlushMutex = Mutex()
+    private val calls = ActiveCall()
+    private val texts = AppTexts { appContext }
 
     private val links = LinkCoordinator(
         scope, { store }, { _state.value.linkConnected }, { isCallActive },
         ::isNetworkOnline, ::buildDeviceDescription,
     )
-    private const val POST_HANGUP_GUARD_MS = 1_000L
-    private const val CLOSING_HOLD_MS = 8_000L
-    /** By now the last call holds back no other, however slowly it closes. */
-    private const val CLOSED_BY_MS = CLOSING_HOLD_MS + POST_HANGUP_GUARD_MS
-    private const val WAKE_CHIME_MUTE_MS = 340L
-    private const val READY_CHIME_MUTE_MS = 190L
-    /** As the screen's wait before the conversation card opens after the wake word. */
-    /** How long the card stays closed for a request Muse may run; then the conversation shows. */
-    private const val QUICK_HOLD_MS = 3_500L
-    /** How long after the words a command from Muse still counts as their quick action. */
-    private const val QUICK_MUSE_WINDOW_MS = 10_000L
-    private const val PENDING_END_CALL_TTL_MS = 10 * 60_000L
     // Each check is a request to the VM; the avatar also syncs after every call.
     private const val AVATAR_SYNC_INTERVAL_MS = 5 * 60_000L
     private const val CALL_AVATAR_SYNC_INTERVAL_MS = 30_000L
 
-    @Volatile
-    private var currentCall: RealtimeCall? = null
     private var avatarSyncJob: Job? = null
     private var avatarSyncLoopJob: Job? = null
     private val h264Decoder = AndroidH264SurfaceDecoder(
@@ -516,6 +278,49 @@ object MuseRoomsRuntime {
     )
     private val preRollBuffer = PreRollFrameBuffer()
     private val wakeCalls = WakeCallGuard()
+    private val callDevice = AndroidCallDevice { appContext }
+
+    private val endCalls: EndCallSender = EndCallSender(scope, _state, { store }, { activeControlLink.get() }, wakeCalls, texts, ::reconnectLink)
+
+    private val quick: QuickRequests = QuickRequests(scope, _state, calls, { call -> hangupCall("quick_action", expectedCall = call) }, { appContext }, ::runQuickCommand)
+
+    private val conversation: Conversation = Conversation(scope, _state, calls, { store }, conversationRoom(), callDevice, preRollBuffer, wakeCalls,
+        quick, endCalls, texts, { h264Decoder.resetSession() }, ::callTalk)
+
+    private val ring: MuseRing = MuseRing(scope, _state, calls, ringRoom())
+
+    private fun conversationRoom(): Conversation.Room = object : Conversation.Room {
+        override fun ownerOnPhone() = this@MuseRoomsRuntime.ownerOnPhone()
+        override fun phoneAway() = phoneBlocksTalk()
+        override fun refused() { _talkRefused.tryEmit(Unit) }
+        override fun retryLink() { gadgetService?.retryNow() }
+        override fun silence() { stopVoice(); closeSoundPlayer() }
+        override fun prepareNext(delayMs: Long) = resumeAfterCall(delayMs)
+    }
+
+    private fun ringRoom(): MuseRing.Room = object : MuseRing.Room {
+        override fun ownerOnPhone() = this@MuseRoomsRuntime.ownerOnPhone()
+        override fun phoneAway() = phoneBlocksTalk()
+        override fun startTalk(greeting: Boolean, answering: Boolean) = startVoiceCall(greeting = greeting, answering = answering)
+        override fun hangUp(reason: String, expectedCall: Long?, chime: Boolean) = hangupCall(reason, expectedCall, chime)
+        override fun stopVoice() = this@MuseRoomsRuntime.stopVoice()
+    }
+
+    private fun callWords(): CallTalk.Words = object : CallTalk.Words {
+        override fun endPhoneCall(said: String, callGen: Long) = endsPhoneCall(said, callGen)
+        override fun answerMuse(yes: Boolean?, callGen: Long) = ring.answered(yes, callGen)
+        override fun hangUp(reason: String) = hangupCall(reason)
+    }
+
+    private fun callTalk(request: CallRequest): Conversation.Talk = CallTalk(
+        request, scope, _state, calls, links, { activeControlLink.get() }, endCalls, quick, callDevice, preRollBuffer, frameReady, callWords(),
+        newSessions = ::vmSessions, newCall = { it.open(h264Decoder) }, resetVideo = { h264Decoder.resetSession() },
+    )
+
+    private fun vmSessions(request: CallRequest): FreshSessions = VmSessions(
+        request, _state, calls, links, { activeControlLink.get() }, texts, ::isNetworkOnline,
+        refreshToken = { rotateDeviceTokenWithStatus(it).first }, retryLink = { gadgetService?.retryNow() },
+    )
 
     private val micLoan = MicLoan()
     private val capture = AudioCaptureLoop(
@@ -523,8 +328,8 @@ object MuseRoomsRuntime {
         scope, _state, preRollBuffer, wakeCalls, { isCallActive },
         {
             when {
-                closingHolds() -> "call_closing"
-                pendingEndCalls.paused -> "end_unconfirmed"
+                calls.closingHolds() -> "call_closing"
+                endCalls.paused -> "end_unconfirmed"
                 VoiceRecorder.enrollment.active -> "voice_recording"
                 else -> null
             }
@@ -540,7 +345,7 @@ object MuseRoomsRuntime {
         { frameReady.trySend(Unit) },
         VoiceRecorder.enrollment::hear,
         onWakeAlone = {
-            preRollBuffer.muteUntil(SystemClock.elapsedRealtime() + startSoundMs())
+            preRollBuffer.muteUntil(SystemClock.elapsedRealtime() + callDevice.startSoundMs())
             EarconPlayer.playWakeChime()
         },
         onOverflow = {
@@ -554,8 +359,6 @@ object MuseRoomsRuntime {
         },
     )
 
-    private fun startSoundMs() = maxOf(WAKE_CHIME_MUTE_MS, EarconPlayer.wakeChimeDurationMs() + 70L)
-
     private fun updateBusy(): Boolean = UpdateMoment.mustWait(
         _state.value, isCallActive, callSoundHere = echoPhone?.talking == true, voiceRecording = VoiceRecorder.enrollment.active)
 
@@ -566,10 +369,7 @@ object MuseRoomsRuntime {
     fun updateAppAsync() { scope.launch { AppUpdater.updateAsked { updateBusy() } } }
 
     private val isCallActive: Boolean
-        get() = activeCallGen != 0L
-
-    private fun isCallGenActive(gen: Long): Boolean =
-        gen != 0L && activeCallGen == gen
+        get() = calls.active
 
     private fun deviceGuide(firstMsg: String): String = """# Amazon Echo Show 5 (1st Gen)
 
@@ -828,7 +628,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
     fun attachVideoSurface(surface: Surface?) {
         h264Decoder.attachSurface(surface)
         if (surface != null) {
-            (currentCall as? VideoCall)?.requestKeyframe()
+            (calls.session as? VideoCall)?.requestKeyframe()
         }
     }
 
@@ -846,10 +646,10 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         avatarSyncJob?.cancel()
         avatarSyncJob = null
         links.clearPrewarmedVoiceLink(clearVmCache = true)
-        pendingEndCalls.clear()
+        endCalls.clear()
         activeControlLink.set(null)
         avatarSyncOwnerKey = ""
-        activeCallOwnerKey = ""
+        calls.forgetOwner()
         store = testStore
         storeDir = testStoreDir
         if (initialState != null) {
@@ -979,22 +779,6 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
     private const val PHONE_REACH_EVERY_MS = 30_000L
     /** How long a Wi-Fi kick waits for the service to enter a wait it can cut short. */
     private const val NETWORK_KICK_KEEP_MS = 120_000L
-
-    /** Silence waits per length choice: before the first words, after talk, after a question. */
-    /**
-     * The longest a call runs (the official SDK uses 5 minutes). The silence timeout ends a quiet
-     * call long before this; the limit only stops one that never goes quiet.
-     */
-    internal const val CALL_LIMIT_SEC = 1800.0
-    /** Wake locks of a call outlast its longest length; the call releases them when it ends. */
-    private const val CALL_WAKE_LOCK_MS = (CALL_LIMIT_SEC * 1000).toLong() + 60_000L
-
-    private val SILENCE_WAITS = listOf(
-        // The first wait stays above the 5 s countdown, or the countdown would show the moment a call opens.
-        Triple(7_000L, 10_000L, 20_000L),
-        Triple(7_000L, 15_000L, 30_000L),
-        Triple(14_000L, 30_000L, 60_000L),
-    )
 
     /** The saved wake word sensitivity; an unknown or missing value is the default. */
     internal fun savedSensitivity(name: String?): WakeSensitivity =
@@ -1146,6 +930,9 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
     }
 
     fun phoneAddress(): String? = synchronized(phoneGate) { phoneGate.address }
+
+    /** The phone the owner set for talk is not connected. */
+    private fun phoneBlocksTalk(): Boolean = synchronized(phoneGate) { phoneGate.blocksTalk }
 
     internal fun phoneConnected(): Boolean = synchronized(phoneGate) { phoneGate.connected }
 
@@ -1318,10 +1105,10 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         _state.update { it.copy(pairingWindowOpen = false, pairingRemainingSec = 0) }
     }
 
-    internal fun pendingEndCallsFor(ownerKey: String, vmId: String) = pendingEndCalls.snapshot(ownerKey, vmId)
+    internal fun pendingEndCallsFor(ownerKey: String, vmId: String) = endCalls.snapshot(ownerKey, vmId)
 
     private fun evictStaleOwnerResources(newOwnerKey: String) {
-        pendingEndCalls.retainOwner(newOwnerKey)
+        endCalls.retainOwner(newOwnerKey)
         val linkOwner = activeControlLink.get()?.ownerKey.orEmpty()
         if (newOwnerKey.isEmpty() || (linkOwner.isNotEmpty() && linkOwner != newOwnerKey)) {
             closeSoundPlayer()
@@ -1331,7 +1118,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             avatarSyncJob = null
             avatarSyncOwnerKey = ""
         }
-        if (isCallActive && activeCallOwnerKey != newOwnerKey) {
+        if (isCallActive && calls.ownerKey != newOwnerKey) {
             hangupCall("owner_switched")
         }
         val liveOwner = store?.loadPairing()?.pairingId ?: newOwnerKey
@@ -1407,7 +1194,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
     fun reconnectNow() {
         // A call end still waiting for its acknowledgement keeps its warning: it says why the
         // wake word is paused, and reconnecting does not settle it.
-        _state.update { it.withoutError() }
+        _state.update { endCalls.withoutError(it) }
         reconnectLink()
     }
 
@@ -1562,649 +1349,17 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         }
     }
 
-    /**
-     * Starts a conversation. With [greeting] Muse speaks first: the owner answered Muse's call
-     * with the button while its message played. With [answering] it is the call that listens for
-     * the answer to Muse's call, under the ring card. [inPhoneCall]: the owner's phone call is held for it ([CallAside]).
-     */
-    fun startVoiceCall(threadId: String? = null, wakeGeneration: Long? = null, greeting: Boolean = false, answering: Boolean = false, inPhoneCall: Boolean = false): Boolean {
-        if (threadId != null && threadId.isBlank()) return false
-        if (_state.value.suspendedVmId != null) return false
-        // Muse cannot be reached (grey mark): no conversation until the link is back. Try at once.
-        if (_state.value.linkBlocksTalk) {
-            Log.i(TAG, "Call refused: Muse is not connected")
-            _talkRefused.tryEmit(Unit)
-            if (_state.value.networkUp) gadgetService?.retryNow()
-            return false
-        }
-        // The owner is on the phone, or about to be: what is said there must not reach Muse.
-        if (!inPhoneCall && ownerOnPhone()) {
-            Log.i(TAG, "Call refused: the owner is on the phone")
-            _talkRefused.tryEmit(Unit)
-            return false
-        }
-        // The owner's phone is away: nobody may start a conversation until it connects again.
-        if (synchronized(phoneGate) { phoneGate.blocksTalk }) {
-            Log.i(TAG, "Call refused: the set phone is not connected")
-            _talkRefused.tryEmit(Unit)
-            return false
-        }
-        val nowElapsed = SystemClock.elapsedRealtime()
-        if (nowElapsed < _state.value.postHangupGuardUntilElapsedMs) {
-            return false
-        }
-        val st = store ?: return false
-        val pairing = st.loadPairing()
-        if (pairing == null) {
-            _state.update { it.copy(setupOverrideStep = if (it.hasSdkToken) 2 else 1) }
-            return false
-        }
-        if (!_state.value.hasMicPermission) {
-            _state.update {
-                it.copy(
-                    errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                    errorMessage = s(R.string.error_mic_permission, "Microphone permission is not granted"),
-                )
-            }
-            return false
-        }
+    /** Starts a conversation with Muse, see [Conversation.start]; false when none can start now. */
+    fun startVoiceCall(threadId: String? = null, wakeGeneration: Long? = null, greeting: Boolean = false, answering: Boolean = false, inPhoneCall: Boolean = false): Boolean =
+        conversation.start(threadId, wakeGeneration, greeting, answering, inPhoneCall)
 
-        // Capture once, before any connection work. Changes while dialing apply to the next call.
-        val state = _state.value
-        if (state.pairedOwnerKey != pairing.pairingId) return false
-        val chats = state.chats
-        if (threadId == null && chats == null) {
-            _state.update { it.copy(errorMessage = s(R.string.error_cannot_load_chats, "Cannot start call because chat destinations could not be loaded")) }
-            return false
-        }
-        val destination = threadId ?: chats?.threadId
-        val callGen: Long
-        synchronized(callLock) {
-            if (activeCallGen != 0L || closingHolds()) {
-                return false
-            }
-            if (SystemClock.elapsedRealtime() < _state.value.postHangupGuardUntilElapsedMs) {
-                return false
-            }
-            callGen = ++nextCallGen
-            if (!wakeCalls.accepts(wakeGeneration)) return false
-            // Arm capture before exposing the call so a concurrent disable cannot be undone.
-            // A hang-up racing the previous start can leave capture on with no call; clear it first.
-            preRollBuffer.reset()
-            preRollBuffer.startCapture(
-                includePreRoll = false,
-                // The connect sound of Muse's own apps plays at once, by the wake word or a tap;
-                // the microphone waits it out so the sound is not sent as speech.
-                // After the wake word the sound waits for a pause instead (see WakeOpening).
-                muteUntilElapsedMs = if (wakeGeneration != null) 0L else SystemClock.elapsedRealtime() + startSoundMs(),
-            )
-            wakeCalls.reset()
-            activeCallGen = callGen
-            activeCallOwnerKey = pairing.pairingId
-        }
-        // "Hey Muse" while Muse's call rings answers it: the ring card stays until a clear yes.
-        // A tap opens the owner's own conversation, so the ring ends. The call listening for the
-        // answer keeps it too.
-        if (!answering && wakeGeneration == null && _state.value.museCalling) _state.update { it.copy(museCalling = false) }
-        // Muse's recorded voice gives way to the conversation; the call keeps the music down.
-        stopVoice()
+    /** Muse ran [name], see [QuickRequests.museRan]. */
+    internal fun museRanQuick(name: String) = quick.museRan(name)
 
-        closeSoundPlayer()
+    fun bargeInCall() = conversation.bargeIn()
 
-        if (!isCallGenActive(callGen)) return false
-        CallDiagnostics.record("call", if (wakeGeneration != null) "wake" else "manual")
-        val byWake = wakeGeneration != null
-        val callStartedAt = SystemClock.elapsedRealtime()
-        wakeDisplayAndBringToFront()
-        if (!byWake) EarconPlayer.playWakeChime()
-
-        _state.update { s ->
-            if (isCallGenActive(callGen)) {
-                s.copy(
-                    callPhase = CallPhase.CONNECTING,
-                    museCallTalk = greeting,
-                    museConnecting = false,
-                    activeChatName = if (threadId != null) s(R.string.chat_temporary, "Temporary") else requireNotNull(chats).selected,
-                    hangupSeconds = 0,
-                    transcriptText = "",
-                    liveVideoActive = false,
-                    videoTransport = "",
-                    errorSeverity = ErrorSeverity.NONE,
-                    errorMessage = "",
-                )
-            } else s
-        }
-
-        val launchedJob = scope.launch {
-            val pm = appContext?.getSystemService(Context.POWER_SERVICE) as? PowerManager
-            val wl = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "muserooms:voicecall")?.apply {
-                acquire(CALL_WAKE_LOCK_MS)
-            }
-            @Suppress("DEPRECATION")
-            val screenWl = pm?.newWakeLock(
-                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
-                    PowerManager.ACQUIRE_CAUSES_WAKEUP or
-                    PowerManager.ON_AFTER_RELEASE,
-                "muserooms:callscreen",
-            )?.apply {
-                acquire(CALL_WAKE_LOCK_MS)
-            }
-            var track: AndroidPcm24kTrack? = null
-            var loudVoice: LoudVoice? = null
-            var voiceLinkStop: CompletableDeferred<Unit>? = null
-            val callStartMs = SystemClock.elapsedRealtime()
-            try {
-                val ownerKey = pairing.pairingId
-                val apiRoot = ServerHosts.apiRoot(pairing.apiUrlV2)
-                flushPendingEndCalls(ownerKey)
-
-                fun connectedVmId() = activeControlLink.get()?.takeIf { it.ownerKey == ownerKey }?.session?.vmId
-
-                suspend fun openFreshVoiceSession(allowCache: Boolean): Pair<LinkSession, CompletableDeferred<Unit>>? {
-                    if (!isCallGenActive(callGen)) return null
-                    val connectedVm = connectedVmId()
-                    val cached = if (allowCache) links.cachedTarget(ownerKey, connectedVm) else null
-                    var target = cached ?: run {
-                        var (vms, status) = MuseApi.fetchVmsWithStatus(pairing.accessToken, apiRoot)
-                        if (!isCallGenActive(callGen)) return null
-                        if (status == 401) {
-                            val (updated, _) = rotateDeviceTokenWithStatus(pairing)
-                            if (!isCallGenActive(callGen) || !st.matchesPairing(ownerKey)) return null
-                            if (!updated) {
-                                _state.update { s ->
-                                    if (isCallGenActive(callGen)) s.copy(
-                                        errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                                        errorMessage = s(R.string.error_token_refresh_failed, "Could not refresh token. Please try again shortly."),
-                                    ) else s
-                                }
-                                return null
-                            }
-                            val refreshed = st.loadPairing()?.takeIf { it.pairingId == ownerKey } ?: return null
-                            val retry = MuseApi.fetchVmsWithStatus(refreshed.accessToken, apiRoot)
-                            vms = retry.first
-                            status = retry.second
-                        }
-                        if (!isCallGenActive(callGen)) return null
-                        if (vms.isEmpty()) {
-                            _state.update { s ->
-                                if (isCallGenActive(callGen)) {
-                                    s.copy(
-                                        errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                                        errorMessage = if (isNetworkOnline()) {
-                                            sf(
-                                                R.string.error_fetch_vms_failed,
-                                                "Could not fetch Muse VMs (HTTP %1\$s)",
-                                                status ?: s(R.string.error_connection_failed_short, "connection failed"),
-                                            )
-                                        } else {
-                                            s(R.string.error_wifi_disconnected, "Wi-Fi is disconnected")
-                                        },
-                                    )
-                                } else s
-                            }
-                            return null
-                        }
-                        val targetVm: MuseVmEntry = if (connectedVm != null) MuseApi.requireVm(vms, connectedVm)
-                            else requireNotNull(MuseApi.selectVm(vms, pairing.preferredVmId))
-                        val targetVmId = MuseApi.vmSessionId(targetVm)
-                        if (targetVmId.isEmpty()) {
-                            _state.update { s ->
-                                if (isCallGenActive(callGen)) {
-                                    s.copy(
-                                        errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                                        errorMessage = s(R.string.error_vm_id_unresolved, "Could not resolve target Muse VM ID"),
-                                    )
-                                } else s
-                            }
-                            return null
-                        }
-                        links.cacheVmTarget(ownerKey, targetVmId, targetVm.vmAuthToken, ServerHosts.noiseHost(pairing.noiseHost))
-                    }
-
-                    val targetVmId = target.vmId
-                    for (attempt in 1..2) {
-                        if (!isCallGenActive(callGen)) return null
-                        val stopDef = CompletableDeferred<Unit>()
-                        val candidate = links.callSession(target, pairing.nodeId, st)
-                        val sessJob = launch {
-                            val outcome = candidate.run(stopDef)
-                            if (outcome == LinkOutcome.UNREACHABLE && attempt == 1 && isCallGenActive(callGen)) {
-                                _state.update { s ->
-                                    if (isCallGenActive(callGen) && s.callPhase != CallPhase.IDLE) {
-                                        s.copy(callPhase = CallPhase.WAKING_VM)
-                                    } else s
-                                }
-                                st.wake(pairing, targetVmId)
-                            }
-                        }
-                        try {
-                            candidate.waitTransportReady(20_000L)
-                            if (!isCallGenActive(callGen)) {
-                                stopDef.complete(Unit)
-                                sessJob.cancel()
-                                return null
-                            }
-                            // The conversation woke the VM: the link for commands need not wait out its rest.
-                            if (connectedVmId() == null) gadgetService?.retryNow()
-                            return candidate to stopDef
-                        } catch (e: CancellationException) {
-                            stopDef.complete(Unit)
-                            sessJob.cancel()
-                            throw e
-                        } catch (_: Exception) {
-                            stopDef.complete(Unit)
-                            sessJob.join()
-                            if (!isCallGenActive(callGen)) return null
-                            if (attempt == 1) {
-                                _state.update { s ->
-                                    if (isCallGenActive(callGen) && s.callPhase != CallPhase.IDLE) {
-                                        s.copy(callPhase = CallPhase.WAKING_VM)
-                                    } else s
-                                }
-                                delay(4000L)
-                                if (!isCallGenActive(callGen)) return null
-                                val latestAccess = st.loadPairing()?.takeIf { it.pairingId == ownerKey }?.accessToken ?: return null
-                                val refreshedVms = MuseApi.fetchVmsWithStatus(latestAccess, apiRoot).first
-                                val updated = MuseApi.requireVm(refreshedVms, targetVmId)
-                                target = links.cacheVmTarget(ownerKey, targetVmId, updated.vmAuthToken, target.noiseHost)
-                            }
-                        }
-                    }
-                    _state.update { s ->
-                        if (isCallGenActive(callGen)) {
-                            s.copy(
-                                errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                                errorMessage = s(R.string.error_vm_connect_timeout, "Timed out connecting to Muse VM. Please try again shortly."),
-                            )
-                        } else s
-                    }
-                    return null
-                }
-
-                if (!isCallGenActive(callGen)) return@launch
-                // Muse's voice on its own stream, so the music can go down while it talks.
-                val createdTrack = AndroidPcm24kTrack(usage = VoiceOutput.usage)
-                synchronized(callLock) {
-                    if (!isCallGenActive(callGen)) {
-                        createdTrack.close()
-                        return@launch
-                    }
-                    track = createdTrack
-                }
-                // On a phone too: beside the chimes and the media the voice is quiet as it comes.
-                val louder = LoudVoice(createdTrack).also { loudVoice = it }
-
-                val pcmSource = CallInput(preRollBuffer, frameReady) { isCallGenActive(callGen) }
-
-                val (firstMs, talkMs, questionMs) = SILENCE_WAITS[_state.value.silenceLength.coerceIn(0, 2)]
-                val silenceTimer = CallSilenceTimer(firstMs, talkMs, questionMs) { seconds ->
-                    if (isCallGenActive(callGen)) {
-                        // While Muse's call waits for the answer, its own answer time rules: no countdown.
-                        val shown = if (_state.value.museCalling) 0 else seconds
-                        _state.update { if (isCallGenActive(callGen)) it.copy(hangupSeconds = shown) else it }
-                        Log.i(TAG, "Silence countdown: $seconds")
-                    }
-                }
-                activeSilenceTimer = silenceTimer
-                val events = CallCoordinator(
-                    _state, { isCallGenActive(callGen) }, silenceTimer,
-                    onEndWord = { scope.launch { hangupCall("end_word") } },
-                    onQuickAction = { said -> endsPhoneCall(said, callGen) || byWake && quickAction(said, callStartedAt, callGen, ownerKey) },
-                    onTalk = { endQuickCandidate(callGen) },
-                    onMoreSaid = { if (quickCandidateGen == callGen) quickCandidateGen = 0L },
-                    onMuseAnswer = { yes -> scope.launch { if (isCallGenActive(callGen)) museCallAnswered(yes, callGen) } },
-                ) {
-                    // After the wake word the user may still be speaking: no sound, nothing cut.
-                    if (!byWake) {
-                        preRollBuffer.muteUntil(SystemClock.elapsedRealtime() + READY_CHIME_MUTE_MS)
-                        EarconPlayer.playReadyChime()
-                    }
-                }
-                fun cleanupFailure(session: LinkSession): (String, ByteArray) -> Unit = { id, body ->
-                    enqueuePendingEndCall(ownerKey, session.vmId, id, body)
-                }
-                var admissionSent = false
-
-                // Muse's first words come on the voice call, which can ask for them.
-                // The call that hears the answer to Muse's call is voice only: it reads the owner's words.
-                val useVideoCall = _state.value.videoCallEnabled && !greeting && !answering && !_state.value.museCalling
-                h264Decoder.resetSession()
-
-                suspend fun runOnSession(session: LinkSession) {
-                    if (!isCallGenActive(callGen)) return
-                    val control = activeControlLink.get()
-                    check(control == null || control.ownerKey == ownerKey && control.session.vmId == session.vmId) {
-                        "Call aborted because connection target changed"
-                    }
-                    if (threadId == null && destination != null) {
-                        check(chats?.vmId == session.vmId) { "Call aborted because chat destination Muse changed" }
-                    }
-                    val call: RealtimeCall = if (useVideoCall) {
-                        VideoCall(
-                            session = session,
-                            deviceId = pairing.nodeId,
-                            videoSink = h264Decoder,
-                            threadId = destination,
-                            halfDuplex = true,
-                            silenceTimer = silenceTimer,
-                            overallTimeoutSec = CALL_LIMIT_SEC,
-                            onRemoteCleanupFailed = cleanupFailure(session),
-                            onEvent = events::onVideo,
-                        )
-                    } else {
-                        VoiceCall(
-                            session = session,
-                            deviceId = pairing.nodeId,
-                            threadId = destination,
-                            screen = true,
-                            halfDuplex = true,
-                            silenceTimer = silenceTimer,
-                            greeting = greeting,
-                            overallTimeoutSec = CALL_LIMIT_SEC,
-                            onRemoteCleanupFailed = cleanupFailure(session),
-                            onEvent = events::onVoice,
-                        )
-                    }
-                    synchronized(callLock) {
-                        if (!isCallGenActive(callGen)) return
-                        currentCall = call
-                    }
-                    val thread = CallThread(
-                        session = { activeControlLink.get()?.takeIf { it.ownerKey == ownerKey && it.session.vmId == session.vmId }?.session },
-                        speaking = { _state.value.callPhase == CallPhase.SPEAKING },
-                    ) { m ->
-                        (isCallGenActive(callGen) && !_state.value.museCalling && events.onMessage(m)).also { if (it) PhoneNotices.dropShownInConversation() }
-                    }
-                    val following = scope.launch { thread.follow(destination) }
-                    val reason = try {
-                        call.run(pcmSource, VoiceLevel.Tap(louder))
-                    } finally {
-                        following.cancel()
-                        admissionSent = call.admissionSent
-                    }
-                    CallDiagnostics.record("call", reason)
-                }
-
-                val prewarmed = links.takePrewarmedVoiceLink(ownerKey, connectedVmId())
-                if (prewarmed != null) {
-                    voiceLinkStop = prewarmed.stopSignal
-                    Log.i(TAG, "startVoiceCall: fast-path prewarmed Noise session (${SystemClock.elapsedRealtime() - callStartMs}ms, video=$useVideoCall)")
-                    try {
-                        runOnSession(prewarmed.session)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        if (admissionSent || !isCallGenActive(callGen)) throw e
-                        Log.w(TAG, "Prewarmed transport failed before admission, reopening")
-                        synchronized(callLock) {
-                            if (isCallGenActive(callGen)) {
-                                currentCall = null
-                            }
-                        }
-                        voiceLinkStop?.complete(Unit)
-                        voiceLinkStop = null
-                        links.cachedVmTarget = null
-                        val fresh = openFreshVoiceSession(allowCache = false) ?: run {
-                        CallDiagnostics.note("call not connected")
-                        Log.i(TAG, "Call ended before Muse answered: ${_state.value.errorMessage.ifEmpty { "no reason shown" }}")
-                        return@launch
-                    }
-                        voiceLinkStop = fresh.second
-                        runOnSession(fresh.first)
-                    }
-                } else {
-                    val fresh = openFreshVoiceSession(allowCache = true) ?: run {
-                        CallDiagnostics.note("call not connected")
-                        Log.i(TAG, "Call ended before Muse answered: ${_state.value.errorMessage.ifEmpty { "no reason shown" }}")
-                        return@launch
-                    }
-                    voiceLinkStop = fresh.second
-                    Log.i(TAG, "startVoiceCall: fresh Noise transport ready in ${SystemClock.elapsedRealtime() - callStartMs}ms (video=$useVideoCall)")
-                    runOnSession(fresh.first)
-                }
-            } catch (_: TimeoutCancellationException) {
-                currentCoroutineContext().ensureActive()
-                CallDiagnostics.record("call", "timeout")
-                if (isCallGenActive(callGen)) _state.update {
-                    if (it.showsEndWarning()) it else it.copy(
-                        errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                        errorMessage = s(R.string.error_call_timeout, "Call processing timed out"),
-                    )
-                }
-            } catch (_: CancellationException) {
-            } catch (e: Exception) {
-                CallDiagnostics.record("call", "failed")
-                Log.w(TAG, "Call failed: ${e.javaClass.simpleName}: ${e.message}")
-                if (isCallGenActive(callGen)) {
-                    _state.update {
-                        if (it.showsEndWarning()) it else it.copy(
-                            errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                            errorMessage = sf(R.string.error_call_failed, "Call error: %1\$s", e.message ?: s(R.string.error_disconnected_short, "disconnected")),
-                        )
-                    }
-                }
-            } finally {
-                var endedAsActiveCall = false
-                synchronized(callLock) {
-                    if (activeCallGen == callGen) {
-                        endedAsActiveCall = true
-                        activeCallGen = 0L
-                        activeCallOwnerKey = ""
-                        closingCallJob = activeCallJob
-                        closingSinceMs = SystemClock.elapsedRealtime()
-                        activeCallJob = null
-                        currentCall = null
-                    }
-                }
-                voiceLinkStop?.complete(Unit)
-                try {
-                    track?.close()
-                    loudVoice?.ended()
-                } catch (_: Exception) {
-                }
-                if (endedAsActiveCall) {
-                    resetCallState(SystemClock.elapsedRealtime() + POST_HANGUP_GUARD_MS)
-                    EarconPlayer.playEndChime()
-                    resumeAfterCall(500L)
-                }
-                try {
-                    if (screenWl?.isHeld == true) screenWl.release()
-                } catch (_: Exception) {
-                }
-                try {
-                    if (wl?.isHeld == true) wl.release()
-                } catch (_: Exception) {
-                }
-            }
-        }
-        synchronized(callLock) {
-            if (activeCallGen == callGen) {
-                activeCallJob = launchedJob
-            } else {
-                launchedJob.cancel()
-            }
-        }
-        return true
-    }
-
-    private fun wakeDisplayAndBringToFront() {
-        val ctx = appContext ?: return
-        try {
-            val pm = ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager
-            @Suppress("DEPRECATION")
-            val pulse = pm?.newWakeLock(
-                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
-                    PowerManager.ACQUIRE_CAUSES_WAKEUP or
-                    PowerManager.ON_AFTER_RELEASE,
-                "muserooms:wakeword_wakeup",
-            )
-            pulse?.acquire(10_000L)
-        } catch (_: Exception) {
-        }
-        try {
-            val launch = Intent(ctx, MainActivity::class.java).apply {
-                addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-                )
-            }
-            ctx.startActivity(launch)
-        } catch (_: Exception) {
-        }
-    }
-
-    fun bargeInCall() {
-        val call = currentCall ?: return
-        scope.launch {
-            try {
-                call.bargeIn()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-            }
-        }
-    }
-
-
-    /**
-     * "Hey Muse" and then only a quick action ("次の曲", "天気予報を表示して", a phrase the owner
-     * registered): closes the call and runs it. False when [said] is something else, so the
-     * conversation goes on.
-     */
-    private fun quickAction(said: String, callStartedAt: Long, callGen: Long, ownerKey: String): Boolean {
-        val widgets = WidgetControls.widgets.value.sortedBy { it.stamp }.map { QuickActions.WidgetRef(it.name, it.words) }
-        val match = QuickActions.match(said, BluetoothMusic.state.value.active, widgets) as? QuickActions.Match.Steps
-        // Debug builds only: how the first words arrived, to see why one did not match. Never in a release.
-        if (io.github.muserooms.BuildConfig.DEBUG) Log.d(TAG, "Quick check: \"${EndWords.normalise(said).take(40)}\" -> ${match?.steps?.joinToString { it.command } ?: "none"}")
-        if (match == null) {
-            // Not read here, but short like a request: Muse may run it; then the call closes too.
-            if (QuickActions.enabled.value && QuickIntent.mayBeRequest(said)) startQuickCandidate(callGen)
-            return false
-        }
-        Log.i(TAG, "Quick action: ${match.steps.joinToString { it.command }}")
-        // Muse hears the same words and may send the music command too: only one of them runs it.
-        val runs = match.steps.map { step -> !step.command.startsWith("media.") || QuickMusic.deviceMayRun(step.command, callStartedAt) }
-        scope.launch {
-            hangupCall("quick_action", expectedCall = callGen)
-            withContext(Dispatchers.IO) {
-                match.steps.forEachIndexed { i, step ->
-                    if (!runs[i]) return@forEachIndexed
-                    runCatching { runQuickStep(step, ownerKey) }.onFailure { Log.w(TAG, "Quick step ${step.command} failed: ${it.message}") }
-                }
-            }
-        }
-        return true
-    }
-
-    private fun startQuickCandidate(callGen: Long) {
-        quickCandidateGen = callGen
-        quickCandidateUntil = SystemClock.elapsedRealtime() + QUICK_MUSE_WINDOW_MS
-        quickPendingGen = callGen
-        _state.update { if (isCallGenActive(callGen)) it.copy(quickPending = true) else it }
-        scope.launch {
-            delay(QUICK_HOLD_MS)
-            endQuickCandidate(callGen)
-        }
-    }
-
-    /**
-     * The screen may open the card again. Muse may still close the call with a quick command until
-     * [quickCandidateUntil]. Only the call that held the card back lets it go.
-     */
-    private fun endQuickCandidate(callGen: Long) {
-        if (quickPendingGen != callGen) return
-        quickPendingGen = 0L
-        if (_state.value.quickPending) _state.update { it.copy(quickPending = false) }
-    }
-
-    /** Muse ran [name] for the call's first words: when it is a quick command, close the call. */
-    internal fun museRanQuick(name: String) {
-        val gen = quickCandidateGen
-        if (gen == 0L || name !in museQuickCommands) return
-        if (gen != activeCallGen || SystemClock.elapsedRealtime() > quickCandidateUntil) { quickCandidateGen = 0L; return }
-        quickCandidateGen = 0L
-        Log.i(TAG, "Quick action by Muse: $name")
-        CallDiagnostics.record("call", "quick_action")
-        scope.launch { hangupCall("quick_action", expectedCall = gen) }
-    }
-
-    private fun runQuickStep(step: QuickActions.Step, ownerKey: String) {
-        when (step.command) {
-            "widget.show" -> {
-                val seconds = step.params.optInt("seconds", QuickActions.WIDGET_SECONDS).coerceIn(5, 12 * 60 * 60)
-                val name = step.params.optString("name")
-                if (!WidgetControls.showFor(name, seconds) && name == WidgetControls.PLAYER) BluetoothMusic.showPlayer(seconds * 1000L)
-            }
-            "widget.hide" -> { WidgetControls.hideShown(); BluetoothMusic.hidePlayer() }
-            "audio.volume_up", "audio.volume_down" -> {
-                val audio = appContext?.getSystemService(android.media.AudioManager::class.java) ?: return
-                val max = CallVolume.top(audio)
-                // About a fifth of the range, a tenth for "a little"; at least one step.
-                val by = maxOf(1, max / if (step.params.optBoolean("small")) 10 else 5)
-                val now = CallVolume.musicIndex(audio)
-                val next = (if (step.command == "audio.volume_up") now + by else now - by).coerceIn(0, max)
-                deviceCommands.executeDeviceCommand("audio.set_volume", JSONObject().put("percent", (next * 100 + max / 2) / max), ownerKey, quick = true)
-            }
-            "display.brightness_up", "display.brightness_down" -> {
-                val ctx = appContext ?: return
-                val level = android.provider.Settings.System.getInt(ctx.contentResolver, android.provider.Settings.System.SCREEN_BRIGHTNESS, 128)
-                val percent = level * 100 / 255
-                val delta = if (step.params.optBoolean("small")) 10 else 25
-                val next = (if (step.command == "display.brightness_up") percent + delta else percent - delta).coerceIn(1, 100)
-                deviceCommands.executeDeviceCommand("display.set_brightness", JSONObject().put("percent", next), ownerKey, quick = true)
-            }
-            else -> deviceCommands.executeDeviceCommand(step.command, step.params, ownerKey, quick = true)
-        }
-    }
-
-    fun hangupCall(reason: String = "user_hangup", expectedCall: Long? = null, chime: Boolean = true) {
-        var jobToCancel: Job? = null
-        var callToStop: RealtimeCall? = null
-        var wasActive = false
-        val guardUntil = SystemClock.elapsedRealtime() + POST_HANGUP_GUARD_MS
-
-        synchronized(callLock) {
-            if (expectedCall != null && activeCallGen != expectedCall) return
-            if (activeCallGen != 0L || _state.value.callPhase != CallPhase.IDLE) {
-                wasActive = true
-                activeCallGen = 0L
-                activeCallOwnerKey = ""
-                jobToCancel = activeCallJob
-                activeCallJob = null
-                callToStop = currentCall
-                currentCall = null
-                closingCallJob = jobToCancel
-                closingSinceMs = SystemClock.elapsedRealtime()
-            }
-        }
-
-        resetCallState(guardUntil)
-        if (wasActive && chime) EarconPlayer.playEndChime()
-
-        // Leave the transport and playback owner alive until end-call completes.
-        callToStop?.requestHangup(reason) ?: jobToCancel?.cancel()
-        if (wasActive) resumeAfterCall(700L)
-    }
-
-    private fun resetCallState(guardUntil: Long) {
-        quickPendingGen = 0L
-        preRollBuffer.reset()
-        wakeCalls.reset()
-        h264Decoder.resetSession()
-        _state.update {
-            it.copy(
-                callPhase = CallPhase.IDLE,
-                quickPending = false,
-                hangupSeconds = 0,
-                micRms = 0,
-                liveVideoActive = false,
-                videoTransport = "",
-                postHangupGuardUntilElapsedMs = guardUntil,
-                // The conversation took the place of the warning; the wake word is still paused.
-            ).let { s -> if (s.errorMessage.isEmpty()) s.withoutError() else s }
-        }
-    }
+    fun hangupCall(reason: String = "user_hangup", expectedCall: Long? = null, chime: Boolean = true): Unit =
+        conversation.hangUp(reason, expectedCall, chime)
 
     private fun resumeAfterCall(delayMs: Long) {
         if (_state.value.isPaired && _state.value.linkConnected) {
@@ -2213,92 +1368,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         }
     }
 
-    private fun MuseRoomsUiState.showsEndWarning() =
-        errorMessage.isNotEmpty() && errorMessage == endWarningText
-
-    /** No error, or the warning that the wake word is paused, for as long as it is. */
-    private fun MuseRoomsUiState.withoutError() =
-        if (pendingEndCalls.paused && endWarningText.isNotEmpty()) copy(errorSeverity = ErrorSeverity.NETWORK_WARNING, errorMessage = endWarningText)
-        else copy(errorSeverity = ErrorSeverity.NONE, errorMessage = "")
-
-    private fun MuseRoomsUiState.clearEndWarning() =
-        if (showsEndWarning()) copy(errorSeverity = ErrorSeverity.NONE, errorMessage = "") else this
-
-    internal fun enqueuePendingEndCall(
-        ownerKey: String,
-        vmId: String,
-        callId: String,
-        bodyBytes: ByteArray,
-        autoFlush: Boolean = true,
-    ) {
-        if (!pendingEndCalls.enqueue(ownerKey, vmId, callId, bodyBytes)) return
-        Log.w(TAG, "Waiting for end-call acknowledgement")
-        val warning = s(R.string.error_end_call_pending, "Could not confirm call end; wake-word listening is paused")
-        endWarningText = warning
-        _state.update { s ->
-            if (s.pairedOwnerKey != ownerKey) s else s.copy(
-                wakeListeningActive = false, errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                errorMessage = warning,
-            )
-        }
-        if (autoFlush) {
-            scope.launch {
-                flushPendingEndCalls(ownerKey)
-                // Keep trying on its own: the failed call often took the control link down with
-                // it, and the end is only sent over a ready link. Reconnect once if it stays down.
-                var restarted = false
-                var waitMs = 4_000L
-                val until = SystemClock.elapsedRealtime() + PENDING_END_CALL_TTL_MS
-                while (SystemClock.elapsedRealtime() < until) {
-                    val pending = pendingEndCalls.hasPending(ownerKey)
-                    if (!pending) break
-                    delay(waitMs)
-                    val link = activeControlLink.get()
-                    if (!restarted && (link == null || link.ownerKey != ownerKey || !link.session.isReadyAndOpen)) {
-                        restarted = true
-                        Log.i(TAG, "Reconnecting to send the pending call end")
-                        reconnectLink()
-                    } else {
-                        flushPendingEndCalls(ownerKey)
-                    }
-                    waitMs = (waitMs * 2).coerceAtMost(30_000L)
-                }
-                // Given up without an answer: the wake word is heard again.
-                if (!pendingEndCalls.paused) {
-                    _state.update { if (it.pairedOwnerKey == ownerKey) it.clearEndWarning() else it }
-                }
-            }
-        }
-    }
-
-    private suspend fun flushPendingEndCalls(ownerKey: String) = endCallFlushMutex.withLock {
-        if (ownerKey.isEmpty()) return@withLock
-        val link = activeControlLink.get() ?: return@withLock
-        if (link.ownerKey != ownerKey) return@withLock
-        val session = link.session
-        for (item in pendingEndCalls.snapshot(ownerKey, session.vmId)) {
-            if (store?.matchesPairing(ownerKey) == false) break
-            if (activeControlLink.get() !== link || !session.isReadyAndOpen) break
-            val result = try {
-                session.sendEndCall(item.bodyBytes, timeoutMs = 5_000L)
-            } catch (_: TimeoutCancellationException) {
-                currentCoroutineContext().ensureActive()
-                Log.w(TAG, "End-call retry timed out")
-                EndCallResult.UNCONFIRMED
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                Log.w(TAG, "End-call retry failed")
-                EndCallResult.UNCONFIRMED
-            }
-            if (pendingEndCalls.complete(item, result)) {
-                wakeCalls.reset()
-                _state.update {
-                    if (it.pairedOwnerKey == ownerKey && !pendingEndCalls.paused) it.clearEndWarning() else it
-                }
-            }
-        }
-    }
+    internal fun enqueuePendingEndCall(ownerKey: String, vmId: String, callId: String, bodyBytes: ByteArray, autoFlush: Boolean = true) =
+        endCalls.enqueue(ownerKey, vmId, callId, bodyBytes, autoFlush)
 
     private fun ensureBackgroundLoops() {
         ensureGadgetService()
@@ -2510,7 +1581,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 prev
             } else {
                 val sameOwner = prev.pairedOwnerKey == ownerKey
-                prev.copy(
+                endCalls.withoutError(prev.copy(
                     isPaired = true,
                     pairedOwnerKey = ownerKey,
                     chats = keptChats ?: if (sameOwner) prev.chats else ChatTargets.load(baseDir, ownerKey, mainChatNames()),
@@ -2528,12 +1599,12 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     },
                     pinnedNotice = if (sameOwner) prev.pinnedNotice else savedPinned(ownerKey),
                     transcriptText = if (sameOwner) prev.transcriptText else "",
-                ).withoutError()
+                ))
             }
         }
-        if (pendingEndCalls.hasPending(ownerKey)) {
+        if (endCalls.hasPending(ownerKey)) {
             scope.launch {
-                flushPendingEndCalls(ownerKey)
+                endCalls.flush(ownerKey)
             }
         }
         if (!isCallActive) links.ensurePrewarmedVoiceLink()
@@ -2731,12 +1802,12 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             activeControlLink.set(null)
             val baseDir = storeDir ?: appContext?.let { File(it.filesDir, "musegadget") }
             if (st != null) {
-                pendingEndCalls.retainOwner("")
+                endCalls.retainOwner("")
                 if (baseDir != null) {
                     AvatarSync.reconcileAndLoadCache(baseDir) { st.loadPairing()?.pairingId ?: "" }
                 }
             } else {
-                pendingEndCalls.clear()
+                endCalls.clear()
                 if (baseDir != null) AvatarSync.clearCache(baseDir)
             }
             links.clearPrewarmedVoiceLink(clearVmCache = true)
@@ -2943,7 +2014,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 timeoutMs = 120_000L,
             ) { params ->
                 stillPaired()
-                callOwner(session, params.optString("path", ""), sanitizeDisplayText(params.optString("topic", "")).trim().take(40))
+                ring.call(sanitizeDisplayText(params.optString("topic", "")).trim().take(40)) { onlyIf -> speak(session, params.optString("path", ""), onlyIf) }
             },
             Command(
                 name = "audio.set_volume",
@@ -2984,6 +2055,9 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
     }
 
     private val deviceCommands = DeviceCommandHandler(_state, { store }, { appContext }, ::closeSoundPlayer, ::savePinned)
+
+    /** One the device runs itself, for a quick action. */
+    private fun runQuickCommand(name: String, params: JSONObject, ownerKey: String) { deviceCommands.executeDeviceCommand(name, params, ownerKey, quick = true) }
 
     internal fun executeDeviceCommand(
         name: String,

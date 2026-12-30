@@ -1,0 +1,81 @@
+package io.github.muserooms.service
+
+import kotlinx.coroutines.Job
+import org.junit.Assert.*
+import org.junit.Test
+
+class ActiveCallTest {
+    private var now = 0L
+    private val calls = ActiveCall { now }
+
+    private fun begin(owner: String = "owner") = calls.begin(owner) { true }
+
+    @Test fun oneConversationAtATimeAndEachHasItsOwnNumber() {
+        val first = begin()
+        assertTrue(calls.isOn(first))
+        assertEquals("owner", calls.ownerKey)
+        assertEquals(0L, begin("other"))
+        assertTrue(calls.finish(first))
+        val second = begin()
+        assertNotEquals(first, second)
+        assertFalse(calls.isOn(first))
+        assertFalse(calls.isOn(0L))
+    }
+
+    @Test fun aRefusedStartLeavesNothingOn() {
+        assertEquals(0L, calls.begin("owner") { false })
+        assertFalse(calls.active)
+        assertEquals("", calls.ownerKey)
+    }
+
+    @Test fun whatComesLateFromAnOldCallChangesNothing() {
+        val old = begin()
+        calls.finish(old)
+        val next = begin()
+        val job = Job()
+        calls.attach(next, job)
+
+        assertNull(calls.stop(old) { true })
+        assertFalse(calls.finish(old))
+        var kept = false
+        var dropped = false
+        assertFalse(calls.choose(old, on = { kept = true }, off = { dropped = true }))
+        assertFalse(kept)
+        assertTrue(dropped)
+        val late = Job()
+        calls.attach(old, late)
+        assertTrue(late.isCancelled)
+
+        assertTrue(calls.isOn(next))
+        assertSame(job, calls.stop(next) { true }!!.job)
+    }
+
+    @Test fun aHangUpAndTheEndByItselfCountOnce() {
+        val call = begin()
+        assertTrue(calls.stop(null) { true }!!.wasActive)
+        assertFalse(calls.finish(call))
+        assertFalse(calls.stop(null) { false }!!.wasActive)
+        // The screen may still show a conversation nobody runs: a preview.
+        assertTrue(calls.stop(null) { true }!!.wasActive)
+    }
+
+    @Test fun aCallStillClosingHoldsTheNextOneForEightSeconds() {
+        val job = Job()
+        now = 1_000L
+        calls.attach(begin(), job)
+        calls.stop(null) { true }
+        assertTrue(calls.closingHolds())
+        assertEquals(0L, begin())
+        now = 9_000L
+        assertFalse(calls.closingHolds())
+        assertNotEquals(0L, begin())
+    }
+
+    @Test fun aClosedCallHoldsNothing() {
+        val job = Job()
+        calls.attach(begin(), job)
+        calls.stop(null) { true }
+        job.complete()
+        assertNotEquals(0L, begin())
+    }
+}
