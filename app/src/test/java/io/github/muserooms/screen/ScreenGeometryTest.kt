@@ -59,6 +59,16 @@ class ScreenGeometryTest {
         assertEquals(50, scaling.initialScalePercent)
     }
 
+    @Test fun standbyCardHangsUnderTheClock() {
+        // The clock's bottom is 130 on every screen; the card hangs 48 below it, at 178 on
+        // both the Echo Show 5 and the taller Y700 canvas, not sunk to the bottom (298 there).
+        assertEquals(178, ScreenGeometry(960, 480).widgetBox(full = false).y)
+        assertEquals(178, ScreenGeometry(2560, 1600).widgetBox(full = false).y)
+        // The full column still fills down to the panes' bottom line on both.
+        assertEquals(98, ScreenGeometry(960, 480).widgetBox(full = true).y)
+        assertEquals(218, ScreenGeometry(2560, 1600).widgetBox(full = true).y)
+    }
+
     @Test fun setupActionsStayUnderTheHelpText() {
         // The help text's bottom is 374 on every screen; the buttons are at 388 on both
         // the Echo Show 5 and the taller Y700 canvas, not sunk to the bottom (508 there).

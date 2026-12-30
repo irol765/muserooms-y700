@@ -76,7 +76,13 @@ class ScreenGeometry(
     /** A left widget in design units (= CSS px of its page): a card under the clock, or the full column. */
     fun widgetBox(full: Boolean): Box {
         val h = if (full) WIDGET_FULL_H else WIDGET_CARD_H
-        return Box(leftPaneX, widgetBottom - h, paneW, h)
+        // The card hangs under the clock, 48 units below its bottom, instead of standing on
+        // the panes' bottom line: on a taller canvas (the Y700's is 600 units) the bottom
+        // line sank it far from the clock it belongs under. Under the clock it is at 178 on
+        // any screen, as on the Echo Show 5. The full column takes the clock's place, so it
+        // still fills down to the bottom line.
+        val y = if (full) widgetBottom - h else clockBox.bottom + WIDGET_CARD_TOP_GAP
+        return Box(leftPaneX, y, paneW, h)
     }
     /** A widget's page size in CSS px, as Muse designs it. */
     fun widgetCss(full: Boolean): Pair<Int, Int> = widgetBox(full).let { it.w to it.h }
@@ -145,6 +151,8 @@ class ScreenGeometry(
         const val PANE_GAP = 20
         const val WIDGET_CARD_H = 280
         const val WIDGET_FULL_H = 360
+        /** The standby widget card hangs this far under the clock. */
+        const val WIDGET_CARD_TOP_GAP = 48
         /** Room the Muse mark takes at the top left of the home screen. */
         const val MARK_ROOM = 62
         /** Android's density on the Echo Show 5 (195 dpi). */

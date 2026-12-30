@@ -437,8 +437,9 @@ class MainActivity : Activity() {
         // At the trailing side, measured from the far edge (600 at 960).
         micState.at(geo.designW - 360, 82, 320, 40)
 
-        // A full-column widget takes the clock's place.
-        // Bottom on the call card's bottom edge, so in a call the two line up without the widget moving.
+        // A full-column widget takes the clock's place, its bottom on the call card's bottom
+        // edge, so in a call the two line up without the widget moving. A card hangs under
+        // the clock instead (see ScreenGeometry.widgetBox).
         geo.widgetBox(full).let { widgetCard.at(it.x, it.y, it.w, it.h) }
         applyClockVisibility()
     }
