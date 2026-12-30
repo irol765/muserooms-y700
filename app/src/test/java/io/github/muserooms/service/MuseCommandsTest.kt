@@ -7,6 +7,9 @@ import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.run
+import io.github.muserooms.talk.ChatCommands
+import io.github.muserooms.talk.ChatController
+import io.github.muserooms.talk.ChatMove
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

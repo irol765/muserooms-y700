@@ -1,0 +1,48 @@
+package io.github.muserooms.talk
+
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ThreadMessagesTest {
+    private val messages = ThreadMessages(null, since = 1_000)
+    private var seq = 0
+
+    private fun event(id: String, text: String, name: String = "message.assistant", at: Long = 2_000, change: JSONObject.() -> Unit = {}) =
+        messages.feed(JSONObject().put("type", "event").put("event", name).put("ts_ms", at).put("seq", ++seq)
+            .put("payload", JSONObject().put("message_id", id).put("content", text).put("is_thread", false).apply(change)))?.text
+
+    @Test
+    fun `a finished message comes once`() {
+        assertNull(event("a", "Hel", "delta.text_append") { put("text", "Hel") })
+        assertEquals("Hello", event("a", "Hello"))
+        assertNull(event("a", "Hello"))
+    }
+
+    @Test
+    fun `old messages, other threads, the user's words and notes do not count`() {
+        assertNull(event("a", "old", at = 500))
+        assertNull(event("b", "other") { put("is_thread", true) })
+        assertNull(event("c", "mine", "message.user"))
+        assertNull(event("d", "note") { put("metadata", JSONObject().put("is_commentary", true)) })
+    }
+
+    @Test
+    fun `marks and widgets are left out`() {
+        assertEquals("Title\nIt is done now", ThreadMessages.readable("## Title\n\nIt is **done** [[hatch_widget:x]] now"))
+        assertEquals("", ThreadMessages.readable("[[hatch_widget:x]]"))
+        assertEquals(601, ThreadMessages.readable("x".repeat(900)).length)
+    }
+
+    @Test
+    fun `the same words are found though they differ a little`() {
+        val said = listOf("明日は晴れです。", "最高気温は14度になりそうですよ。")
+        assertTrue(SameWords.covered("明日は晴れ、最高気温は14度になりそうです", said))
+        assertFalse(SameWords.covered("牛乳を買い物リストに入れました", said))
+        assertTrue(SameWords.covered("OK", listOf("ok!")))
+        assertFalse(SameWords.covered("はい", emptyList()))
+    }
+}

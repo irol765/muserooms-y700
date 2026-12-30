@@ -7,9 +7,9 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.phone.PhoneQuiet
-import io.github.muserooms.service.LoudVoice
-import io.github.muserooms.service.VoiceOutput
-import io.github.muserooms.service.VoiceSteps
+import io.github.muserooms.talk.LoudVoice
+import io.github.muserooms.talk.VoiceOutput
+import io.github.muserooms.talk.VoiceSteps
 
 /**
  * The music turned down while Muse talks, with Muse's voice as loud as the volume setting.

@@ -1,7 +1,7 @@
 package io.github.muserooms.phone
 
 import io.github.muserooms.music.QuickMusic
-import io.github.muserooms.service.EndWords
+import io.github.muserooms.talk.EndWords
 
 /** Words that, said to Muse in a phone call, end that call: 電話切って, 切って, 挂断电话, hang up. */
 internal object PhoneWords {

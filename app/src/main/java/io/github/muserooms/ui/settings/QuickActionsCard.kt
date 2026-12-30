@@ -3,8 +3,8 @@ package io.github.muserooms.ui.settings
 import android.app.Activity
 import android.view.View
 import io.github.muserooms.R
-import io.github.muserooms.service.QuickActions
 import io.github.muserooms.service.WidgetControls
+import io.github.muserooms.talk.QuickActions
 
 /**
  * The phrases that work after "Hey Muse": the ones Muse registered (with a button to remove

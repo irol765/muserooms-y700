@@ -3,9 +3,9 @@ package io.github.muserooms.ui.call
 import android.app.Activity
 import android.app.Dialog
 import io.github.muserooms.R
-import io.github.muserooms.service.CallFailure
-import io.github.muserooms.service.CallFailure.Why
 import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.talk.CallFailure
+import io.github.muserooms.talk.CallFailure.Why
 import io.github.muserooms.ui.PerimeterFrameView.SignalMode
 import io.github.muserooms.ui.settings.MuseCards
 import kotlinx.coroutines.delay

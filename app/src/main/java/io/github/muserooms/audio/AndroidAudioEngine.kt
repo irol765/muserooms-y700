@@ -181,7 +181,7 @@ object EarconPlayer {
                     .setAudioAttributes(
                         AudioAttributes.Builder()
                             // With Muse's voice, on its own stream: the call may turn the music down.
-                            .setUsage(io.github.muserooms.service.VoiceOutput.usage)
+                            .setUsage(io.github.muserooms.talk.VoiceOutput.usage)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                             .build()
                     )
