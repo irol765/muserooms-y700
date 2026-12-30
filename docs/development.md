@@ -28,6 +28,7 @@ Meta's sounds (`res/raw/earcon_*.wav`) and the Muse logo (`res/drawable/ic_wave.
 | --- | --- |
 | `app/src/main/java/io/github/muserooms/service/` | The resident service. Connection, calls, the wake word, device commands. A new feature for Muse is a `Feature` in `service/Features.kt`: what it loads, its commands, its guide and what it deletes when the owner unpairs. A new command from ADB goes into the `Admin…Commands.kt` file of its group |
 | `app/src/main/java/io/github/muserooms/ui/` | Screens. Standby, the room, widgets. The settings, the PIN pad and the cards that ask the owner are in `ui/settings/`; how texts, buttons and pills look is in `ui/Look.kt` |
+| `app/src/main/java/io/github/muserooms/ui/standby/` | The cards of the standby screen: the music card and its playlist, the widget card and its stack, and the phone's notifications. `MainActivity` builds them and tells them what the screen shows |
 | `app/src/main/java/io/github/muserooms/screen/` | Sizes and positions computed from the device's screen size. Also used for the sizes of things Muse makes |
 | `app/src/main/java/io/github/muserooms/kiosk/` | The kiosk (device owner policies), and installing a newer version of the app |
 | `app/src/main/java/io/github/muserooms/audio/` | Plays the sound effects, such as the connect and disconnect sounds |

@@ -5,6 +5,32 @@ import io.github.muserooms.phone.CallFace
 import io.github.muserooms.phone.Callee
 import io.github.muserooms.phone.ContactPhotos
 import io.github.muserooms.R
+import io.github.muserooms.ui.standby.CARD_RADIUS
+import io.github.muserooms.ui.standby.CardGlass
+import io.github.muserooms.ui.standby.HomeChrome
+import io.github.muserooms.ui.standby.HomeLook
+import io.github.muserooms.ui.standby.HomeScreen
+import io.github.muserooms.ui.standby.MuseWidgets
+import io.github.muserooms.ui.standby.MusicFront
+import io.github.muserooms.ui.standby.NOTICE_ICON
+import io.github.muserooms.ui.standby.NOW_PLAYING_NAME
+import io.github.muserooms.ui.standby.NowPlayingCard
+import io.github.muserooms.ui.standby.OwnWidgets
+import io.github.muserooms.ui.standby.PhoneMusic
+import io.github.muserooms.ui.standby.PhoneNoticeCards
+import io.github.muserooms.ui.standby.SIDE_CARD_IN_DELAY_MS
+import io.github.muserooms.ui.standby.SIDE_CARD_IN_MS
+import io.github.muserooms.ui.standby.SIDE_CARD_OUT_MS
+import io.github.muserooms.ui.standby.SIDE_CARD_SHIFT_PX
+import io.github.muserooms.ui.standby.StandbyWidgets
+import io.github.muserooms.ui.standby.WIDGET_GLASS_TINT
+import io.github.muserooms.ui.standby.WidgetCard
+import io.github.muserooms.ui.standby.WidgetPages
+import io.github.muserooms.ui.standby.WidgetStack
+import io.github.muserooms.ui.standby.appBadge
+import io.github.muserooms.ui.standby.blockLocalServiceWorkers
+import io.github.muserooms.ui.standby.roundedOutline
+import io.github.muserooms.ui.standby.showNoticeIcon
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.screen.fitScreenGeometry
 import io.github.muserooms.screen.readScreenGeometry
@@ -84,7 +110,6 @@ import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.MuseBusy
 import io.github.muserooms.service.CommandPermissions
 import io.github.muserooms.service.MuseRoomsRuntime
-import io.github.muserooms.service.PhoneNotice
 import io.github.muserooms.service.CallOut
 import io.github.muserooms.service.MuseReadGate
 import io.github.muserooms.service.RecordAsk
@@ -101,9 +126,7 @@ import io.github.muserooms.service.RoomControls
 import io.github.muserooms.service.SpaceControls
 import io.github.muserooms.service.Widget
 import io.github.muserooms.service.WidgetControls
-import io.github.muserooms.service.WidgetHosts
 import io.github.muserooms.service.BluetoothMusic
-import io.github.muserooms.service.BluetoothMusicModel
 import io.github.muserooms.service.RoomCue
 import io.github.muserooms.service.SceneKind
 import io.github.muserooms.service.ErrorSeverity
@@ -113,9 +136,6 @@ import io.github.muserooms.muse.protocol.AvatarAssets
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.sin
-
-/** The tint over a widget card's frosted glass; the page's own background goes over it. */
-private const val WIDGET_GLASS_TINT = 0x33101624
 
 class MainActivity : Activity() {
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -386,13 +406,15 @@ class MainActivity : Activity() {
             android.graphics.Shader.TileMode.CLAMP))
     }
 
-    private lateinit var widgetCard: FrameLayout
-    private var widgetWeb: android.webkit.WebView? = null
-    private lateinit var widgetImage: ImageView
-    private lateinit var stackDots: LinearLayout
-    /** The widget picked by flipping the stack, until the owner leaves it for a while. */
-    private var stackPick: String? = null
-    private var widgetShown: Widget? = null
+    // The cards of the home screen.
+    private val look = HomeLook()
+    private lateinit var widgetPages: WidgetPages
+    private lateinit var nowPlaying: NowPlayingCard
+    private lateinit var music: MusicFront
+    private lateinit var widgetStack: WidgetStack
+    private lateinit var widgetCard: WidgetCard
+    private lateinit var widgets: StandbyWidgets
+    private lateinit var notices: PhoneNoticeCards
 
     private lateinit var micState: TextView
     private lateinit var talk: TextView
@@ -436,7 +458,7 @@ class MainActivity : Activity() {
 
         // A full-column widget takes the clock's place.
         // Bottom on the call card's bottom edge, so in a call the two line up without the widget moving.
-        geo.widgetBox(full).let { widgetCard.at(it.x, it.y, it.w, it.h) }
+        geo.widgetBox(full).let { widgetCard.view.at(it.x, it.y, it.w, it.h) }
         applyClockVisibility()
     }
 
@@ -445,7 +467,7 @@ class MainActivity : Activity() {
 
     private fun placeDate(animate: Boolean = true) {
         if (!::dateTextView.isInitialized) return
-        val inline = widgetCardShown
+        val inline = widgetCard.up
         val clockText = clockTextView.text.toString()
         val key = if (inline) "inline" else ""
         if (dateInline == inline && (dateTag == key)) return
@@ -508,7 +530,7 @@ class MainActivity : Activity() {
 
     /** The clock steps aside for a full widget, for the talk card where Muse stands under it, and for notices. */
     private fun applyClockVisibility() {
-        val clockShown = if (chromeFull || talkLook || noticesUp || ringShown) View.INVISIBLE else View.VISIBLE
+        val clockShown = if (chromeFull || talkLook || notices.up || ringShown) View.INVISIBLE else View.VISIBLE
         clockTextView.visibility = clockShown
         dateTextView.visibility = clockShown
     }
@@ -524,7 +546,7 @@ class MainActivity : Activity() {
         clockTextView.postDelayed({
             chromeMoving = false
             // Read the wish again: a widget may have come or gone during the fade.
-            layoutChrome(widgetShown?.right ?: right, widgetShown?.full ?: full)
+            layoutChrome(widgetCard.shown?.right ?: right, widgetCard.shown?.full ?: full)
             views.forEach { it.animate().alpha(1f).setDuration(480L).start() }
         }, 360L)
     }
@@ -656,69 +678,21 @@ class MainActivity : Activity() {
         private const val CALL_HEADER_ALPHA = 0.62f
         private const val VOLUME_HUD_W = 300
         private const val VOLUME_HUD_MS = 1_600L
-        /** How long a side the owner tapped stays in view untouched. */
-        private const val SIDE_LOOK_MS = 60_000L
-        private const val MEMO_NAME = "memo"
         /** The dark edge under the white clock, and the light one around the deep ink clock. */
         private const val CLOCK_SHADOW = 0xCC000000.toInt()
         private const val CLOCK_HALO = 0xF2FFFFFF.toInt()
-        /** The how-to card shown before any widget exists; "#" keeps it apart from Muse's names. */
-        private const val HOWTO_NAME = "#how_to"
-        private val HOWTO_PAGE = """<!doctype html><meta charset="utf-8">
-<style>
-html,body{margin:0;width:100%;height:100%;overflow:hidden}
-body{background:rgba(20,28,48,.2);color:#fff;font-family:sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.35);
-  box-sizing:border-box;padding:24px 26px;display:flex;flex-direction:column;justify-content:center}
-h1{font-size:26px;margin:0 0 8px;font-weight:700}
-p{font-size:19px;line-height:1.45;margin:0 0 14px;opacity:.85}
-.ex{font-size:20px;line-height:1.3;margin:0 0 8px;padding:9px 14px;border-radius:14px;background:rgba(255,255,255,.14)}
-</style>
-<h1>{{TITLE}}</h1>
-<p>{{LEAD}}</p>
-<div class="ex">{{EX1}}</div>
-<div class="ex">{{EX2}}</div>"""
-        /** The now-playing card's name in the stack; widget names Muse gives cannot hold "#". */
-        private const val NOW_PLAYING_NAME = "#now_playing"
-        /** One playlist row on the now-playing card, in design units. */
-        private const val NP_ROW_H = 32
         private const val CALL_MUSIC_CARD_MS = 8_000L
         /** After a touch on it: time to read the playlist or press again. */
         private const val CALL_MUSIC_TOUCHED_MS = 20_000L
-        /** How long the card keeps the last title while the phone sends none (between tracks). */
-        private const val NP_TITLE_GAP_MS = 3_000L
-        /** How often the card, due to go during a call, looks again whether the call is over. */
-        private const val NP_CALL_WAIT_MS = 3_000L
-        private const val NP_BAR_H = 6
-        private const val NP_FADE_OUT_MS = 140L
-        private const val NP_FADE_IN_MS = 220L
-        private val MEMO_PAGE = """<!doctype html><meta charset="utf-8">
-<style>
-html,body{margin:0;width:100%;height:100%;overflow:hidden}
-body{background:rgba(20,28,48,.2);color:#fff;font-family:sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.4);
-  display:flex;align-items:center;box-sizing:border-box;padding:22px 26px}
-#t{font-size:30px;line-height:1.45;word-break:break-word}
-</style>
-<div id="t">{{TEXT}}</div>
-<script>
-var t=document.getElementById('t'),s=30;
-while(s>16&&t.scrollHeight>document.body.clientHeight-44){s-=1;t.style.fontSize=s+'px';}
-</script>"""
         /** How long a call waits before opening the card, for an end word to close it first. */
         private const val ENGAGE_DELAY_MS = 800L
         /** The conversation card slides this far in from the right as a call starts. */
         private const val CARD_SLIDE_PX = 140
         private const val CARD_SLIDE_MS = 600L
-        // The widget card moves as the talk card does, so the two sides of a swipe match.
-        /** The corners of every glass card: they stand side by side. */
-        private const val CARD_RADIUS = 22f
         /** Bars that come and go change the window for a moment. */
         private const val FIT_SCREEN_MS = 700L
         private const val NOTICE_MAX_W = 840
-        private const val SIDE_CARD_SHIFT_PX = 60f
-        private const val SIDE_CARD_IN_DELAY_MS = 120L
-        private const val SIDE_CARD_IN_MS = 520L
         private const val RING_GONE_MS = 800L
-        private const val SIDE_CARD_OUT_MS = 320L
         /** The date under or beside the time: one size everywhere. */
         private const val DATE_SIZE = 22
         /** A little more room between the Muse mark and the time than [ScreenGeometry.MARK_ROOM] keeps. */
@@ -726,26 +700,6 @@ while(s>16&&t.scrollHeight>document.body.clientHeight-44){s-=1;t.style.fontSize=
         private const val DATE_H = 32
         /** Longer than the clock's fade out (160 ms) when a drag starts. */
         private const val DATE_FADE_WAIT_MS = 200L
-        /** iPhone notices: where the first stands, their height and the space between two. */
-        private const val NOTICE_TOP = 16
-        private const val NOTICE_H = 72
-        private const val NOTICE_GAP = 8
-        /** How long Muse's music loop rides out the phone's music stopping (a notification's sound). */
-        private const val MUSIC_LOOP_GRACE_MS = 4000L
-        /** One row's move: the stack scrolling, a card coming in or going out. */
-        private const val NOTICE_MOVE_MS = 460L
-        /** The scene's pan takes 1.1 s, most of it at the start: the first card comes in as it settles. */
-        private const val NOTICE_PAN_WAIT_MS = 450L
-        /** Quick off the mark and a long, soft settle (Material's emphasized decelerate). */
-        private val NOTICE_EASE = android.view.animation.PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
-        private const val NOTICE_GLASS_TINT = 0xA0141822.toInt()
-        private const val NOTICE_ICON = "notice-icon"
-        private const val NOTICE_LETTER = "notice-letter"
-        private const val NOTICE_DRAGGING = "notice-dragging"
-        private val NOTICE_COLORS = intArrayOf(
-            0xFF34A853.toInt(), 0xFF1A6EF0.toInt(), 0xFFE8453C.toInt(), 0xFFF29900.toInt(),
-            0xFF8E44AD.toInt(), 0xFF00897B.toInt(), 0xFF5C6BC0.toInt(), 0xFFD81B60.toInt(),
-        )
         /** Setup screens with a number: token, pairing, passcode. The done screen comes after them. */
         private const val SETUP_STEPS = 3
         /**
@@ -755,33 +709,6 @@ while(s>16&&t.scrollHeight>document.body.clientHeight-44){s-=1;t.style.fontSize=
          */
         private val SETUP_STEP_SINCE = intArrayOf(1, 1, 2)
         private const val SETUP_VERSION = 2
-        /** Widget pages live under this made-up domain, one host per widget; it never reaches the network. */
-        private const val WIDGET_DOMAIN = "widget.local"
-        /**
-         * Removes WebRTC from a widget page before its code runs, and from every frame it makes:
-         * adding nodes, or reaching into a frame, runs the same script inside each new frame first.
-         */
-        private const val NO_WEBRTC_JS = """(function f(){
-var names=['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel','RTCIceCandidate','RTCSessionDescription','RTCRtpSender','RTCRtpReceiver','RTCRtpTransceiver','RTCDtlsTransport','RTCIceTransport','RTCSctpTransport','RTCCertificate','RTCDTMFSender','RTCPeerConnectionIceEvent','RTCTrackEvent','RTCDataChannelEvent'];
-names.forEach(function(n){try{Object.defineProperty(window,n,{value:undefined,writable:false,configurable:false})}catch(e){}});
-if(window.__noRtc)return;
-Object.defineProperty(window,'__noRtc',{value:1});
-var src='('+f+')()';
-function fix(w){try{if(w&&!w.__noRtc)w.eval(src)}catch(e){}}
-function sweep(){var l=document.querySelectorAll('iframe,frame,object,embed');for(var i=0;i<l.length;i++)fix(l[i].contentWindow);for(var j=0;j<window.length;j++)fix(window[j])}
-function wrap(o,k){var d=o&&Object.getOwnPropertyDescriptor(o,k);if(!d)return;
-if(typeof d.value=='function'){var fn=d.value;o[k]=function(){var r=fn.apply(this,arguments);sweep();return r}}
-else if(d.set){Object.defineProperty(o,k,{get:d.get,set:function(v){d.set.call(this,v);sweep()},configurable:true})}}
-[[Node.prototype,['appendChild','insertBefore','replaceChild']],
-[Element.prototype,['append','prepend','after','before','replaceWith','replaceChildren','insertAdjacentElement','insertAdjacentHTML','innerHTML','outerHTML','setHTMLUnsafe']],
-[Document.prototype,['write','writeln','append','prepend','replaceChildren']],
-[DocumentFragment.prototype,['append','prepend','replaceChildren']],
-[window.ShadowRoot&&ShadowRoot.prototype,['innerHTML','setHTMLUnsafe']]].forEach(function(p){p[1].forEach(function(k){wrap(p[0],k)})});
-[window.HTMLIFrameElement,window.HTMLFrameElement,window.HTMLObjectElement].forEach(function(C){if(!C)return;
-['contentWindow','contentDocument'].forEach(function(k){var d=Object.getOwnPropertyDescriptor(C.prototype,k);if(!d||!d.get)return;
-Object.defineProperty(C.prototype,k,{get:function(){var v=d.get.call(this);fix(k=='contentWindow'?v:(v&&v.defaultView));return v},configurable:true})})});
-new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
-})();"""
         /** The light end of the working sweep on the mark. */
         private const val MARK_GLOW = 0xFF9BE3FF.toInt()
         private const val MARK_SWEEP_MS = 1800L
@@ -880,9 +807,9 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             WidgetControls.shown.collect { shown ->
                 // A widget asked for by name ("天気予報を表示して") comes forward over a look chosen earlier.
                 if (shown != null && !callEngaged) {
-                    stackPick = null
-                    sideLook = null
-                    centreLook = false
+                    look.pick = null
+                    look.side = null
+                    look.centre = false
                     if (talkLook) setTalkLook(false)
                 }
                 // Asked for last: it takes the player's place.
@@ -890,98 +817,13 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 updateWidget()
             }
         }
-        uiScope.launch {
-            BluetoothMusic.putAway.collect { at ->
-                if (at == 0L) return@collect
-                if (npFromCall) npFrontUntil = 0L
-                if (callEngaged) { callWidget.removeCallbacks(musicCardAway); musicCardAway.run() }
-                else if (widgetShown?.name == NOW_PLAYING_NAME) { stackPick = null; npQueueShown = false; centreLook = true; lastInteractionMs = at }
-                updateWidget()
-            }
-        }
+        uiScope.launch { BluetoothMusic.putAway.collect { music.onPutAway(it) } }
         uiScope.launch { BluetoothMusic.stopping.collect { renderState(MuseRoomsRuntime.state.value) } }
-        uiScope.launch {
-            var wasPlaying = false
-            var lastTrack: String? = null
-            BluetoothMusic.state.collect { s ->
-                // Music starting puts its card at the front: drop a page the owner flipped to earlier.
-                val playing = s.active && s.playback == "playing"
-                val track = BluetoothMusicModel.trackKey(s)
-                val newTrack = playing && wasPlaying && track != null && lastTrack != null && track != lastTrack
-                musicHold.onMusic(playing)
-                if ((playing && !wasPlaying || newTrack) && !musicHidden()) {
-                    stackPick = null; npQueueShown = false
-                    // Started from the phone too: the card comes forward over a centre look left by a voice pause,
-                    // for a while; then the scene comes back to the centre.
-                    if (!callEngaged && BluetoothMusic.voicePaused.value.not()) bringNowPlaying()
-                }
-                if (track != null) lastTrack = track
-                // The iPhone stops its music for a moment to play a notification's sound: Muse's
-                // music loop keeps on for a while, so the room does not jump back and forth.
-                if (wasPlaying && !playing) {
-                    musicStoppedAt = SystemClock.elapsedRealtime()
-                    uiScope.launch { delay(MUSIC_LOOP_GRACE_MS + 50L); renderState(MuseRoomsRuntime.state.value) }
-                }
-                // Muse's music loop, when it has one, starts and stops with the music; the notice
-                // line names the track.
-                if (playing != wasPlaying || newTrack) renderState(MuseRoomsRuntime.state.value)
-                wasPlaying = playing
-                bindNowPlaying()
-                updateWidget()
-            }
-        }
-        uiScope.launch { BluetoothMusic.art.collect { bindNowPlaying() } }
-        uiScope.launch {
-            // "プレイリストを開いて": the card comes forward on its list page.
-            BluetoothMusic.queueAsked.collect { at ->
-                if (at == 0L) return@collect
-                musicHold.release()
-                if (callEngaged) showPlayerInCall()
-                else {
-                    bringNowPlaying()
-                    lastInteractionMs = SystemClock.elapsedRealtime()
-                }
-                npQueueShown = true
-                bindNowPlaying()
-                updateWidget()
-            }
-        }
-        uiScope.launch {
-            // Muse paused the music: the card goes and the scene comes back to the centre.
-            BluetoothMusic.voicePaused.collect { paused ->
-                if (paused && widgetShown?.name == NOW_PLAYING_NAME) {
-                    stackPick = null
-                    sideLook = null
-                    if (talkLook) setTalkLook(false)
-                    // The centre, not the next widget in line, for a while (as after a drag there).
-                    centreLook = true
-                    lastInteractionMs = SystemClock.elapsedRealtime()
-                }
-                updateWidget()
-            }
-        }
-        uiScope.launch {
-            // Muse played or changed the music: its card comes to the front, in a call too.
-            BluetoothMusic.asked.collect { at ->
-                if (at == 0L) return@collect
-                musicHold.release()
-                stackPick = null
-                npQueueShown = false
-                // A look the owner chose earlier (centre, the talk card) gives way to the card,
-                // and so does a left widget shown by name before: the music was asked for last.
-                val askedMs = BluetoothMusic.askedMs
-                // Asked for by name in a conversation, it stays for its time also when that ends first.
-                if (!callEngaged || askedMs != null) {
-                    bringNowPlaying(askedMs ?: BluetoothMusicModel.CARD_FRONT_MS)
-                    npFromCall = callEngaged
-                    val shown = WidgetControls.shown.value
-                    if (shown != null && (askedMs != null || WidgetControls.widgets.value.firstOrNull { it.name == shown.name }?.right != true)) WidgetControls.hideShown()
-                }
-                // Another request while the card shows keeps it up a while longer.
-                if (callEngaged) showPlayerInCall()
-                updateWidget()
-            }
-        }
+        uiScope.launch { BluetoothMusic.state.collect { music.onState(it) } }
+        uiScope.launch { BluetoothMusic.art.collect { nowPlaying.bind() } }
+        uiScope.launch { BluetoothMusic.queueAsked.collect { music.onQueueAsked(it) } }
+        uiScope.launch { BluetoothMusic.voicePaused.collect { music.onVoicePaused(it) } }
+        uiScope.launch { BluetoothMusic.asked.collect { music.onAsked(it) } }
         uiScope.launch {
             io.github.muserooms.service.BrowserControls.allowed.collect { musePanel.showControl(it) }
         }
@@ -1019,7 +861,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 driftChrome()
                 updateChromeInk()
                 updateWidget()
-                if (widgetShown?.name == NOW_PLAYING_NAME || callWidgetShown?.name == NOW_PLAYING_NAME) bindNowPlaying()
+                if (widgetCard.shown?.name == NOW_PLAYING_NAME || callWidgetShown?.name == NOW_PLAYING_NAME) nowPlaying.bind()
                 updateCallWidget(callEngaged && MuseRoomsRuntime.state.value.let { it.effectiveStage == ScreenStage.CALL && !it.videoCallEnabled })
                 if (System.currentTimeMillis() / 1000 % 30 == 0L) RoomControls.refreshTime()
                 refreshGlasses(force = true)
@@ -1168,8 +1010,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         if (::ringCard.isInitialized) { ringCard.removeCallbacks(callTick); ringCard.rest() }
         markPulse?.cancel()
         markPulse = null
-        widgetWeb?.destroy()
-        widgetWeb = null
+        widgetCard.destroy()
         callWidgetWeb?.destroy()
         callWidgetWeb = null
         questions.dismissHosts()
@@ -1258,10 +1099,10 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         room.onSnap = snap@{ to ->
             if (MuseRoomsRuntime.state.value.effectiveStage != ScreenStage.STANDBY || musePanel.isOpen || callHoldsRoom()) return@snap
             lastInteractionMs = SystemClock.elapsedRealtime()
-            sideLook = if (to > 0f) false else null
-            centreLook = to == 0f
+            look.side = if (to > 0f) false else null
+            look.centre = to == 0f
             setTalkLook(to < 0f)
-            stackPick = null
+            look.pick = null
             snapped = true
             updateWidget()
         }
@@ -1337,11 +1178,17 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             openSettings()
         }
         // iPhone notices sit over the clock and over the mark, under the settings.
-        noticeLayer = FrameLayout(this).apply { translationX = standbyContainer.translationX }
-        // A window over the clock that clips: a card rises into it at its lower edge and leaves at the top.
-        noticeStack = FrameLayout(this)
-        noticeLayer.place(noticeStack, geo.leftPaneX, 0, geo.paneW, NOTICE_TOP + 2 * NOTICE_H + NOTICE_GAP + 2)
-        rootFrame.addView(noticeLayer, canvasParams(noticeLayer))
+        notices = PhoneNoticeCards(this, geo, glass,
+            onTouched = { lastInteractionMs = SystemClock.elapsedRealtime() },
+            onDismiss = PhoneNotices::remove,
+            onReleased = ::renderNotices,
+            onUpChanged = {
+                applyClockVisibility()
+                // The scene pans for them, and back after.
+                renderState(MuseRoomsRuntime.state.value)
+            })
+        notices.layer.translationX = standbyContainer.translationX
+        rootFrame.addView(notices.layer, canvasParams(notices.layer))
         rootFrame.addView(settingsOverlay, canvasParams(settingsOverlay))
         rootFrame.addView(perimeterView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         rootFrame.addView(dimScrimView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -1629,34 +1476,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         addView(talk, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, 52,
             Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM).apply { bottomMargin = 28 })
         // A widget Muse made sits under the small clock; Muse moves over on the scene to make room.
-        widgetCard = FrameLayout(context).frosted(CARD_RADIUS, WIDGET_GLASS_TINT).apply { visibility = View.GONE }
-        widgetImage = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-        widgetCard.addView(widgetImage, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        geo.widgetBox(full = false).let { place(widgetCard, it.x, it.y, it.w, it.h) }
-        // No shadow and no rim: the glass alone sets the card off the scene.
-        // Like a stack on iOS: a swipe up or down on the card flips to the next widget on that side.
-        val flips = android.view.GestureDetector(context, object : android.view.GestureDetector.SimpleOnGestureListener() {
-            override fun onDown(e: MotionEvent) = true
-            // A plain tap still goes to the room, as before the stack.
-            override fun onSingleTapUp(e: MotionEvent): Boolean { onRoomTap((widgetCard.x + e.x) * geo.scale); return true }
-            override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
-                if (kotlin.math.abs(vy) < 500f || kotlin.math.abs(vy) < kotlin.math.abs(vx)) return false
-                flipStack(if (vy < 0) 1 else -1)
-                return true
-            }
-        })
-        // Over the page: widget pages have no buttons, so the card takes the touches for the stack.
-        widgetCard.addView(View(context).apply {
-            elevation = 1f
-            setOnTouchListener { _, ev -> flips.onTouchEvent(ev) }
-        }, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        // Above that, the now-playing card: its buttons take their taps, and the rest falls through to the stack.
-        widgetCard.addView(buildNowPlayingCard(geo.widgetBox(full = false)), FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        stackDots = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            visibility = View.GONE
-        }
+        buildCards()
+        geo.widgetBox(full = false).let { place(widgetCard.view, it.x, it.y, it.w, it.h) }
         // The talk card: where a call's captions sit, with the last conversation and a tap to talk.
         // Its window is [cardGlass], shared with the call: a call started here keeps the same window.
         talkCard = FrameLayout(context).apply {
@@ -1695,551 +1516,70 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         // A call, in the same window; over the talk card.
         ringCard = buildCallCard()
         place(ringCard, glassX, glassY, glassW, glassH)
-        geo.widgetBox(full = false).let { place(stackDots, it.right + 4, it.y, 12, it.h) }
+        geo.widgetBox(full = false).let { place(widgetCard.dots, it.right + 4, it.y, 12, it.h) }
         micState = label("", 17, true).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
         place(micState, geo.designW - 360, 82, 320, 40)
         // Night mode turns on by itself after a while untouched, and settings open from the Muse
         // mark at top left, so the home screen has no buttons.
     }
 
-    /**
-     * Shows the widget due now (one Muse asked for, else one in its daily window) on the
-     * home screen only, and moves Muse over to the right on the scene to make room.
-     */
+    /** Makes the widget card, the music card on it, and what chooses between them. */
+    private fun buildCards() {
+        widgetPages = WidgetPages(this, uiScope, geo.paneW, onGone = ::replaceWidgetPage, onBroken = WidgetControls::refresh)
+        nowPlaying = NowPlayingCard(this, geo.widgetBox(full = false), PhoneMusic, uiScope, { lastInteractionMs }) {
+            lastInteractionMs = SystemClock.elapsedRealtime()
+        }
+        music = MusicFront(PhoneMusic, MuseWidgets, home, look, nowPlaying, cacheDir, uiScope, SystemClock::elapsedRealtime)
+        val own = OwnWidgets(cacheDir, { MuseRoomsRuntime.state.value.pinnedNotice }) { getString(it) }
+        widgetStack = WidgetStack(MuseWidgets, music::entry, own::memo, own::howTo)
+        widgetCard = WidgetCard(this, glass, widgetPages, nowPlaying,
+            onTap = { x -> onRoomTap(x * geo.scale) },
+            onFlip = { dir -> widgets.flip(dir) },
+            onUpChanged = { placeDate(); placeNotice() })
+        widgets = StandbyWidgets(home, chrome, look, widgetStack, music, widgetCard)
+    }
+
+    /** What the cards see of this screen and ask of it. */
+    private val home = object : HomeScreen {
+        override val state get() = MuseRoomsRuntime.state.value
+        override val callEngaged get() = this@MainActivity.callEngaged
+        override val ringShown get() = this@MainActivity.ringShown
+        override val talkLook get() = this@MainActivity.talkLook
+        override val clear get() = !musePanel.isOpen && (talk.visibility != View.VISIBLE || !realNoticeShown)
+        override val widgetShown get() = widgetCard.shown
+        override var lastInteractionMs
+            get() = this@MainActivity.lastInteractionMs
+            set(value) { this@MainActivity.lastInteractionMs = value }
+        override val pillTrace get() = "pill=${talk.visibility == View.VISIBLE}/music=$musicNoticeShown/real=$realNoticeShown"
+        override fun leaveTalkLook() = setTalkLook(false)
+        override fun updateWidget() = this@MainActivity.updateWidget()
+        override fun render(st: MuseRoomsUiState) = renderState(st)
+        override fun showPlayerInCall() = this@MainActivity.showPlayerInCall()
+        override fun putPlayerAwayInCall() { callWidget.removeCallbacks(musicCardAway); musicCardAway.run() }
+        override fun postDelayed(what: Runnable, ms: Long) { rootFrame.postDelayed(what, ms) }
+        override fun removeCallbacks(what: Runnable) { rootFrame.removeCallbacks(what) }
+    }
+
+    private val chrome = object : HomeChrome {
+        override val dragging get() = homeDragging || dragSettling()
+        override fun move(right: Boolean, full: Boolean) = moveChrome(right, full)
+        override fun applyClockVisibility() = this@MainActivity.applyClockVisibility()
+    }
+
+    private val glass = object : CardGlass {
+        override fun frost(card: FrameLayout, radius: Float, tint: Int) = card.frosted(radius, tint)
+        override fun forget(card: FrameLayout) { glasses.removeAll { it.host === card } }
+        override fun refresh(force: Boolean) = refreshGlasses(force)
+    }
+
     private fun updateWidget() {
-        if (!::widgetCard.isInitialized) return
-        val st = MuseRoomsRuntime.state.value
-        val waitingCall = st.effectiveStage == ScreenStage.CALL && !callEngaged
-        val home = (st.effectiveStage == ScreenStage.STANDBY || waitingCall) && st.suspendedVmId == null && st.isPaired &&
-            !musePanel.isOpen && (talk.visibility != View.VISIBLE || !realNoticeShown)
-        val nowMs = System.currentTimeMillis()
-        val now = java.time.LocalTime.now()
-        if (sideLook != null && (!home || SystemClock.elapsedRealtime() - lastInteractionMs > SIDE_LOOK_MS)) sideLook = null
-        if (centreLook && (!home || SystemClock.elapsedRealtime() - lastInteractionMs > SIDE_LOOK_MS)) centreLook = false
-        if (talkLook && (!home || SystemClock.elapsedRealtime() - lastInteractionMs > SIDE_LOOK_MS)) setTalkLook(false)
-        val base = when {
-            !home -> null
-            centreLook || talkLook || ringShown -> null
-            sideLook == true -> WidgetControls.forSide(true, nowMs, now)
-            sideLook == false -> leftWidget(nowMs, now)
-            // What was asked for last comes first: a widget shown by name, then the music.
-            else -> askedWidget(nowMs, now) ?: nowPlayingWidget() ?: WidgetControls.current(nowMs, now) ?: memoWidget()
-        }
-        if (stackPick != null && SystemClock.elapsedRealtime() - lastInteractionMs > SIDE_LOOK_MS) stackPick = null
-        val due = base?.let { b -> stackPick?.let { p -> stackFor(b.right).firstOrNull { it.name == p } } ?: b }
-        val same = due?.name == widgetShown?.name && due?.stamp == widgetShown?.stamp
-        if (!same) {
-            // Debug builds only: why the card changed, to follow a flicker.
-            if (io.github.muserooms.BuildConfig.DEBUG) android.util.Log.d("MuseRoomsWidget",
-                "show ${due?.name} (was ${widgetShown?.name}) home=$home stage=${st.effectiveStage} engaged=$callEngaged " +
-                    "centre=$centreLook side=$sideLook talk=$talkLook front=${npFrontUntil - SystemClock.elapsedRealtime()} " +
-                    "play=${BluetoothMusic.state.value.playback} active=${BluetoothMusic.state.value.active} pill=${talk.visibility == View.VISIBLE}/music=$musicNoticeShown/real=$realNoticeShown")
-            widgetShown = due
-            if (due != null) loadWidget(due)
-            renderState(st)
-        }
-        if (due != null) moveChrome(due.right, due.full) else if (!widgetCardShown) moveChrome(false, false)
-        showWidgetCard(due != null && !homeDragging && !dragSettling())
-        updateStackDots(due)
-        applyClockVisibility()
+        if (::widgets.isInitialized) widgets.update()
     }
 
-    /** One side's stack; on the left the now-playing card and the memo card (display.card's note) come first. */
-    private fun stackFor(right: Boolean): List<Widget> =
-        if (right) WidgetControls.stack(true)
-        // Before Muse has made any widget, the how-to card comes last in the stack (after the music card).
-        else listOfNotNull(nowPlayingWidget(front = false), memoWidget()) + WidgetControls.stack(false) + listOfNotNull(howToWidget())
-
-    /** The widget Muse asked for with widget.show, while it is due. */
-    private fun askedWidget(nowMs: Long, now: java.time.LocalTime): Widget? =
-        WidgetControls.current(nowMs, now)?.takeIf { w -> WidgetControls.shown.value?.name == w.name }
-
-    /** The left side's widget: the phone's music, one Muse asked for there, the side's widget, or the memo. */
-    private fun leftWidget(nowMs: Long, now: java.time.LocalTime): Widget? =
-        nowPlayingWidget(front = false) ?: askedWidget(nowMs, now)?.takeIf { !it.right }
-            ?: WidgetControls.forSide(false, nowMs, now) ?: memoWidget() ?: howToWidget()
-
-    private var howToCache: Widget? = null
-
-    /** With no widget at all yet, the left side shows one that says how to get them. */
-    private fun howToWidget(): Widget? {
-        if (WidgetControls.stack(false).isNotEmpty() || WidgetControls.stack(true).isNotEmpty()) return null
-        howToCache?.let { return it }
-        fun esc(t: String) = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        val f = java.io.File(cacheDir, "howto-widget.html")
-        f.writeText(HOWTO_PAGE
-            .replace("{{TITLE}}", esc(getString(R.string.widget_howto_title)))
-            .replace("{{LEAD}}", esc(getString(R.string.widget_howto_lead)))
-            .replace("{{EX1}}", esc(getString(R.string.widget_howto_example1)))
-            .replace("{{EX2}}", esc(getString(R.string.widget_howto_example2))))
-        return Widget(HOWTO_NAME, f, html = true, from = null, to = null, stamp = 1L).also { howToCache = it }
-    }
-
-    private var nowPlayingEntry: Widget? = null
     /** The notice line names the track: it gives way to a widget, unlike a real notice. */
     private var musicNoticeShown = false
     private var realNoticeShown = false
-    private var npTitleAt = 0L
-    /** Until when the music card stays at the front by itself (elapsedRealtime). */
-    private var npFrontUntil = 0L
-    /** The card's time was given in a conversation: it does not wait for the end of it. */
-    private var npFromCall = false
 
-    /**
-     * The iPhone sends its ringtone as Bluetooth music: from a ring until music starts again after
-     * the call, the phone's playback is not shown as music (no card, no line, no music loop).
-     */
-    private val musicHold = MusicHold(SystemClock::elapsedRealtime)
-    private fun musicHidden() = musicHold.held || ringShown || MuseRoomsRuntime.state.value.phoneCalls.busy
-    private val npAway = Runnable { nowPlayingAway() }
-
-    /**
-     * The track playing from the phone, for the notice line while the scene is in the centre
-     * (no card shown): "title · artist". Empty otherwise.
-     */
-    private fun nowPlayingNotice(): String {
-        if (widgetShown != null || musicHidden()) return ""
-        val now = SystemClock.elapsedRealtime()
-        // The card is due: no track on the line meanwhile, even in a gap between its updates.
-        if (now < npFrontUntil && !centreLook) return ""
-        val s = BluetoothMusic.state.value
-        if (!BluetoothMusicModel.playingNow(s, now)) return ""
-        val title = s.title?.trim().orEmpty().ifEmpty { return "" }
-        return listOfNotNull(title, s.artist?.trim()?.takeIf { it.isNotEmpty() }).joinToString("  ·  ")
-    }
-
-    /** The music card to the front for [ms], over a look chosen earlier. */
-    private fun bringNowPlaying(ms: Long = BluetoothMusicModel.CARD_FRONT_MS) {
-        npFrontUntil = SystemClock.elapsedRealtime() + ms
-        npFromCall = false
-        centreLook = false; sideLook = null; stackPick = null
-        if (talkLook) setTalkLook(false)
-        rootFrame.removeCallbacks(npAway)
-        rootFrame.postDelayed(npAway, ms + 50)
-    }
-
-    /** Its time is up: back to the centre, unless the owner is still using the card. */
-    private fun nowPlayingAway() {
-        val now = SystemClock.elapsedRealtime()
-        // Not while a call is on: "Hey Muse, 次の曲" near the end would send the card away and bring it back.
-        if (MuseRoomsRuntime.state.value.callPhase != CallPhase.IDLE) {
-            if (npFromCall && callEngaged) return
-            npFrontUntil = now + NP_CALL_WAIT_MS + 50
-            rootFrame.removeCallbacks(npAway)
-            rootFrame.postDelayed(npAway, NP_CALL_WAIT_MS)
-            return
-        }
-        // The line may name the track again now.
-        if (widgetShown?.name != NOW_PLAYING_NAME || stackPick != null) { updateWidget(); renderState(MuseRoomsRuntime.state.value); return }
-        val idle = now - lastInteractionMs
-        if (idle < BluetoothMusicModel.CARD_FRONT_MS) {
-            npFrontUntil = lastInteractionMs + BluetoothMusicModel.CARD_FRONT_MS
-            rootFrame.postDelayed(npAway, BluetoothMusicModel.CARD_FRONT_MS - idle + 50)
-            updateWidget()
-            return
-        }
-        npQueueShown = false
-        centreLook = true
-        lastInteractionMs = now
-        updateWidget()
-    }
-
-    /**
-     * The phone's Bluetooth music as an entry of the left stack. [front]: whether it comes to the
-     * front by itself, while it plays and for a while after (not after Muse paused it). Otherwise
-     * it stays in the left stack while the phone is connected, to play from the screen.
-     */
-    private fun nowPlayingWidget(front: Boolean = true): Widget? {
-        if (front && musicHidden()) return null
-        val s = BluetoothMusic.state.value
-        val shown = if (front) BluetoothMusicModel.cardFront(s, SystemClock.elapsedRealtime(), npFrontUntil) &&
-            !(BluetoothMusic.voicePaused.value && s.playback != "playing")
-        else s.active
-        if (!shown) return null
-        // The card is drawn natively and kept up to date by bindNowPlaying, so its stamp never changes.
-        return nowPlayingEntry ?: Widget(NOW_PLAYING_NAME, File(cacheDir, "now-playing"), html = false,
-            from = null, to = null, stamp = 0L).also { nowPlayingEntry = it }
-    }
-
-    private lateinit var nowPlayingCard: FrameLayout
-    private lateinit var npArt: ImageView
-    private lateinit var npArtNote: TextView
-    private lateinit var npTitle: TextView
-    private lateinit var npArtist: TextView
-    private lateinit var npDetail: TextView
-    private lateinit var npElapsed: TextView
-    private val npScrollers = HashMap<TextView, TextScroller>()
-    private lateinit var npLength: TextView
-    private lateinit var npTrack: View
-    private lateinit var npProgress: View
-    private lateinit var npPlay: ImageView
-    private lateinit var npQueueButton: ImageView
-    private lateinit var npQueueList: LinearLayout
-    private lateinit var npQueueEmpty: TextView
-    /** The track's art, title, artist and time; hidden while the playlist shows in their place. */
-    private var npInfoViews: List<View> = emptyList()
-    /** How many playlist rows fit on the card. */
-    private var npQueueRows = 0
-    /** Where the row of buttons begins, with a little room above it. */
-    private var npButtonsTop = 0
-    /** The playlist shows in place of the track's details; back to the track after a minute untouched. */
-    private var npQueueShown = false
-    /** What the playlist rows show now, so they are rebuilt only when it changes. */
-    private var npQueueKey = ""
-    /** The track the rows were built around, so a step to the next or previous one can glide. */
-    private var npQueueCurrent: Int? = null
-    private var npQueueGlide: android.animation.ValueAnimator? = null
-
-    /**
-     * The now-playing card, laid out in [box] (design units): cover art (or a plain note) with the
-     * title, artist and time beside it, a thin progress line, and previous, play/pause and next.
-     */
-    private fun buildNowPlayingCard(box: io.github.muserooms.screen.Box): FrameLayout = FrameLayout(this).apply {
-        visibility = View.GONE
-        elevation = 2f
-        // Over the card's frosted glass and tint, about as dark as the memo page on the same glass.
-        setBackgroundColor(0x33141C30)
-        nowPlayingCard = this
-        fun at(v: View, x: Int, y: Int, w: Int, h: Int) =
-            addView(v, FrameLayout.LayoutParams(w, h).apply { leftMargin = x; topMargin = y })
-        val pad = 24
-        val buttonH = 64
-        val buttonsY = box.h - 18 - buttonH
-        npButtonsTop = buttonsY - 10
-        // The bar sits midway: the same gap above it (to the art or the list) as below it (to the buttons).
-        val barGap = 22
-        val barY = buttonsY - barGap - NP_BAR_H
-        val contentBottom = barY - barGap
-        // The art fills the room above: its top margin matches the left one, and it ends the same gap
-        // above the bar as the buttons are below it.
-        val art = (contentBottom - pad).coerceAtMost(box.w * 2 / 5).coerceAtLeast(40)
-        val artY = pad
-        npArtNote = label("\u266A", art * 2 / 5).apply {
-            background = roundedBg(0x33FFFFFF, 14f)
-            setTextColor(0xCCFFFFFF.toInt())
-        }
-        at(npArtNote, pad, artY, art, art)
-        npArt = ImageView(context).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            clipToOutline = true
-            outlineProvider = roundedOutline(14f)
-            visibility = View.GONE
-        }
-        at(npArt, pad, artY, art, art)
-        val textX = pad + art + 18
-        val textW = box.w - textX - pad
-        // One line each; words too long for it glide to the end and fade back (TextScroller).
-        fun line(size: Int, bold: Boolean, color: Int) = label("", size, bold).apply {
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            setTextColor(color)
-            npScrollers[this] = TextScroller(this)
-        }
-        // Title, artist and source, centred on the art.
-        val blockTop = artY + ((art - 102) / 2).coerceAtLeast(0)
-        npTitle = line(26, true, Color.WHITE)
-        at(npTitle, textX, blockTop, textW, 38)
-        npArtist = line(20, false, 0xE6FFFFFF.toInt())
-        at(npArtist, textX, blockTop + 44, textW, 30)
-        npDetail = line(16, false, 0xB3FFFFFF.toInt())
-        at(npDetail, textX, blockTop + 78, textW, 24)
-        npInfoViews = listOf(npArt, npArtNote, npTitle, npArtist, npDetail)
-        // The playlist: as many rows as fit above the progress line; nothing scrolls.
-        // As many rows as fit, ending where the art ends.
-        val listH = contentBottom - (pad - 8)
-        npQueueRows = listH / NP_ROW_H
-        val listY = contentBottom - npQueueRows * NP_ROW_H
-        npQueueList = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = View.GONE
-        }
-        at(npQueueList, pad - 8, listY, box.w - 2 * pad + 16, npQueueRows * NP_ROW_H)
-        npQueueEmpty = label(getString(R.string.np_queue_empty), 18).apply {
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            setTextColor(0xB3FFFFFF.toInt())
-            maxLines = 3
-            visibility = View.GONE
-        }
-        at(npQueueEmpty, pad, listY, box.w - 2 * pad, npQueueRows * NP_ROW_H)
-        npQueueButton = ImageView(context).apply {
-            setImageResource(R.drawable.ic_np_queue)
-            contentDescription = getString(R.string.np_queue)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            setPadding(10, 10, 10, 10)
-            setOnClickListener {
-                lastInteractionMs = SystemClock.elapsedRealtime()
-                toggleQueue()
-            }
-        }
-        // Elapsed time left of the bar, the track's length right of it.
-        val timeW = 46
-        fun time(gravity: Int) = label("", 14).apply {
-            this.gravity = gravity or Gravity.CENTER_VERTICAL
-            maxLines = 1
-            setTextColor(0xB3FFFFFF.toInt())
-        }
-        npElapsed = time(Gravity.START)
-        at(npElapsed, pad, barY + 3 - 12, timeW, 24)
-        npLength = time(Gravity.END)
-        at(npLength, box.w - pad - timeW, barY + 3 - 12, timeW, 24)
-        val barX = pad + timeW + 2
-        val barW = box.w - 2 * barX
-        npTrack = View(context).apply { background = roundedBg(0x40FFFFFF, 3f) }
-        at(npTrack, barX, barY, barW, NP_BAR_H)
-        npProgress = View(context).apply { background = roundedBg(Color.WHITE, 3f); pivotX = 0f }
-        at(npProgress, barX, barY, barW, NP_BAR_H)
-        fun button(icon: Int, label: Int, size: Int, action: () -> Unit) = ImageView(context).apply {
-            setImageResource(icon)
-            contentDescription = getString(label)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            val inset = size / 5
-            setPadding(inset, inset, inset, inset)
-            setOnClickListener {
-                lastInteractionMs = SystemClock.elapsedRealtime()
-                // Binder calls to the Bluetooth app: off the main thread.
-                uiScope.launch(Dispatchers.IO) { runCatching(action) }
-            }
-        }
-        val small = 56
-        val gap = 28
-        val mid = box.w / 2
-        at(button(R.drawable.ic_np_previous, R.string.np_previous, small) { BluetoothMusic.previous() },
-            mid - buttonH / 2 - gap - small, buttonsY + (buttonH - small) / 2, small, small)
-        npPlay = button(R.drawable.ic_np_play, R.string.np_play, buttonH) { BluetoothMusic.togglePlay() }.apply {
-            background = roundedBg(0x33FFFFFF, buttonH / 2f)
-        }
-        at(npPlay, mid - buttonH / 2, buttonsY, buttonH, buttonH)
-        at(button(R.drawable.ic_np_next, R.string.np_next, small) { BluetoothMusic.next() },
-            mid + buttonH / 2 + gap, buttonsY + (buttonH - small) / 2, small, small)
-        // Up next sits in the same row at its right end: smaller than the other buttons, a secondary control.
-        val queueSize = 44
-        at(npQueueButton, box.w - pad - queueSize + 6, buttonsY + (buttonH - queueSize) / 2, queueSize, queueSize)
-    }
-
-    /** Up next and the track's details trade places with a quick fade. */
-    private fun toggleQueue() {
-        val upper = npInfoViews + npQueueList + npQueueEmpty
-        val leaving = upper.filter { it.visibility == View.VISIBLE }
-        leaving.forEach { it.animate().alpha(0f).setDuration(NP_FADE_OUT_MS).start() }
-        nowPlayingCard.postDelayed({
-            npQueueShown = !npQueueShown
-            bindNowPlaying()
-            val coming = upper.filter { it.visibility == View.VISIBLE }
-            leaving.filter { it !in coming }.forEach { it.animate().cancel(); it.alpha = 1f }
-            coming.forEach { it.animate().cancel(); it.alpha = 0f; it.animate().alpha(1f).setDuration(NP_FADE_IN_MS).start() }
-        }, NP_FADE_OUT_MS)
-    }
-
-    /** New words start from the beginning, once laid out. */
-    private fun TextView.restartScroll() = post { npScrollers[this]?.restart() }
-
-    /** Fills the now-playing card from the phone's music; a second's tick moves its time on. */
-    private fun bindNowPlaying() {
-        if (!::nowPlayingCard.isInitialized) return
-        val s = BluetoothMusic.state.value
-        val now = SystemClock.elapsedRealtime()
-        if (npQueueShown && now - lastInteractionMs > SIDE_LOOK_MS) npQueueShown = false
-        bindQueue(s)
-        // Between tracks the phone may send no title for a moment: keep the last one meanwhile.
-        s.title?.takeIf { it.isNotBlank() }?.let { npTitleAt = now }
-        val playing = s.playback == "playing" || s.playback == "buffering"
-        val track = s.title?.takeIf { it.isNotBlank() }
-            ?: npTitle.text.toString().takeIf { s.active && it.isNotEmpty() && now - npTitleAt < NP_TITLE_GAP_MS }
-            ?: if (playing) getString(R.string.np_untitled) else null
-        // With no track there are no words, only the note in the place of the art. The phone tells of a position even then.
-        val idle = track == null
-        val title = track.orEmpty()
-        if (npTitle.text.toString() != title) { npTitle.text = title; npTitle.restartScroll() }
-        // Up next needs the playing track in the phone's queue: an iPhone may send another playlist
-        // than the one playing. Without it, no button.
-        val hasQueue = BluetoothMusicModel.currentIndex(s.queue, s.activeQueueId, s.title, s.artist) != null
-        if (!hasQueue) npQueueShown = false
-        npQueueButton.visibility = if (hasQueue) View.VISIBLE else View.GONE
-        val artist = (s.artist ?: s.album).takeUnless { idle }
-        if (npArtist.text.toString() != artist.orEmpty()) { npArtist.text = artist.orEmpty(); npArtist.restartScroll() }
-        if (!npQueueShown) npArtist.visibility = if (artist.isNullOrBlank()) View.INVISIBLE else View.VISIBLE
-        // Setting the same text again would restart the scrolling every second.
-        val device = if (idle) "" else s.device.orEmpty()
-        if (npDetail.text.toString() != device) { npDetail.text = device; npDetail.restartScroll() }
-        // Lines with nothing to say leave no gap: the others close up around the middle of the art.
-        val closeUp = if (artist.isNullOrBlank()) 17f else 0f
-        npTitle.translationY = closeUp
-        npDetail.translationY = -closeUp
-        val pos = if (idle) null else BluetoothMusicModel.position(s, now)
-        val dur = s.durationMs?.takeIf { it > 0L }
-        val known = pos != null && dur != null
-        npTrack.visibility = if (known) View.VISIBLE else View.INVISIBLE
-        npProgress.visibility = npTrack.visibility
-        if (known) npProgress.scaleX = (pos!!.toFloat() / dur!!).coerceIn(0f, 1f)
-        npElapsed.text = pos?.let { BluetoothMusicModel.clock(it) }.orEmpty()
-        npLength.text = dur?.takeIf { known }?.let { BluetoothMusicModel.clock(it) }.orEmpty()
-        val icon = if (playing) R.drawable.ic_np_pause else R.drawable.ic_np_play
-        if (npPlay.tag != icon) {
-            npPlay.tag = icon
-            npPlay.setImageResource(icon)
-            npPlay.contentDescription = getString(if (playing) R.string.np_pause else R.string.np_play)
-        }
-        val art = BluetoothMusic.art.value
-        if (npArt.drawable.let { (it as? android.graphics.drawable.BitmapDrawable)?.bitmap } !== art) npArt.setImageBitmap(art)
-        npArt.visibility = if (npQueueShown) View.INVISIBLE else if (art != null) View.VISIBLE else View.GONE
-        npArtNote.visibility = if (npQueueShown) View.INVISIBLE else if (art != null) View.GONE else View.VISIBLE
-    }
-
-    /** Shows the playlist or the track's details, and fills the playlist rows that fit. */
-    private fun bindQueue(s: io.github.muserooms.service.BluetoothMusicState) {
-        val shown = npQueueShown
-        npQueueButton.background = if (shown) roundedBg(0x33FFFFFF, 22f) else null
-        npInfoViews.forEach { v ->
-            // Art and its placeholder are chosen in bindNowPlaying; here they are only hidden.
-            if (shown) v.visibility = View.INVISIBLE else if (v !== npArt && v !== npArtNote) v.visibility = View.VISIBLE
-        }
-        if (!shown) {
-            npQueueList.visibility = View.GONE
-            npQueueEmpty.visibility = View.GONE
-            npArtist.visibility = if ((s.artist ?: s.album).isNullOrBlank()) View.INVISIBLE else View.VISIBLE
-            // Opened again later, the list is built afresh without a glide.
-            npQueueKey = ""
-            npQueueCurrent = null
-            return
-        }
-        val queue = s.queue
-        val current = BluetoothMusicModel.currentIndex(queue, s.activeQueueId, s.title, s.artist)
-        val slots = BluetoothMusicModel.queueWindow(queue.size, current, npQueueRows)
-        // Up next only; at the end of the playlist, a line says nothing follows.
-        val nothingNext = slots.all { it == null }
-        npQueueEmpty.text = getString(if (queue.isEmpty()) R.string.np_queue_empty else R.string.np_queue_end)
-        npQueueEmpty.visibility = if (nothingNext) View.VISIBLE else View.GONE
-        npQueueList.visibility = if (nothingNext) View.GONE else View.VISIBLE
-        val key = slots.joinToString("|") { i -> if (i == null) "-" else "${queue[i].title}\u0000${queue[i].artist}" } + "#$current"
-        if (key == npQueueKey) return
-        // A step to the next or previous track glides the list one row; anything else redraws it.
-        val before = npQueueCurrent
-        val step = if (npQueueKey.isNotEmpty() && before != null && current != null) current - before else 0
-        npQueueKey = key
-        npQueueCurrent = current
-        npQueueGlide?.cancel()
-        npQueueList.removeAllViews()
-        fun slot(i: Int) = i.takeIf { it in queue.indices }
-        val rows = when (step) {
-            // The track now playing was the top row: it comes along and slides out above.
-            1 -> listOf(current?.let { slot(it) }) + slots
-            // Going back, the row leaving at the bottom comes along and slides out below.
-            -1 -> slots + listOf(current?.let { slot(it + 1 + npQueueRows) })
-            else -> slots
-        }
-        for (i in rows) npQueueList.addView(queueRow(queue, i),
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, NP_ROW_H))
-        if (step != 1 && step != -1) return
-        val from = if (step == 1) 0f else -NP_ROW_H.toFloat()
-        val to = if (step == 1) -NP_ROW_H.toFloat() else 0f
-        fun place(y: Float) { for (c in 0 until npQueueList.childCount) npQueueList.getChildAt(c).translationY = y }
-        place(from)
-        npQueueGlide = android.animation.ValueAnimator.ofFloat(from, to).apply {
-            duration = 360L
-            interpolator = android.view.animation.DecelerateInterpolator(1.6f)
-            addUpdateListener { place(it.animatedValue as Float) }
-            addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: android.animation.Animator) {
-                    // Drop the row that slid out; the rest sit in place.
-                    if (npQueueList.childCount > npQueueRows) npQueueList.removeViewAt(if (step == 1) 0 else npQueueList.childCount - 1)
-                    place(0f)
-                    npQueueGlide = null
-                }
-            })
-            start()
-        }
-    }
-
-    /** One playlist row: the title with the artist dimmed; null is an empty row. */
-    private fun queueRow(queue: List<io.github.muserooms.service.QueueEntry>, i: Int?): View {
-        if (i == null) return View(this)
-        val e = queue[i]
-        val text = android.text.SpannableStringBuilder(e.title)
-        e.artist?.takeIf { it.isNotBlank() }?.let { a ->
-            val start = text.length
-            text.append("  ").append(a)
-            text.setSpan(android.text.style.ForegroundColorSpan(0x99FFFFFF.toInt()), start, text.length, 0)
-        }
-        return label("", 18).apply {
-            this.text = text
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            setPadding(12, 0, 12, 0)
-            setOnClickListener {
-                lastInteractionMs = SystemClock.elapsedRealtime()
-                val index = i + 1
-                // A binder call to the Bluetooth app: off the main thread.
-                uiScope.launch(Dispatchers.IO) {
-                    runCatching { BluetoothMusic.execute("media.play_item", org.json.JSONObject().put("index", index)) }
-                }
-            }
-        }
-    }
-
-    private var memoText = ""
-    private var memoCache: Widget? = null
-
-    /**
-     * The note Muse pinned with display.card, as a card in the widget stack: a small page
-     * written to the cache, in the widgets' translucent style, its text shrunk to fit.
-     */
-    private fun memoWidget(): Widget? {
-        val text = MuseRoomsRuntime.state.value.pinnedNotice.trim()
-        if (text.isEmpty()) { memoText = ""; memoCache = null; return null }
-        if (text == memoText && memoCache != null) return memoCache
-        val esc = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")
-        val f = java.io.File(cacheDir, "memo-widget.html")
-        f.writeText(MEMO_PAGE.replace("{{TEXT}}", esc))
-        memoText = text
-        memoCache = Widget(MEMO_NAME, f, html = true, from = null, to = null, stamp = text.hashCode().toLong())
-        return memoCache
-    }
-
-    /** Flips the shown widget to the next (1) or previous (-1) one on its side, with a short slide. */
-    private fun flipStack(dir: Int) {
-        val cur = widgetShown ?: return
-        val list = stackFor(cur.right)
-        if (list.size < 2) return
-        val i = list.indexOfFirst { it.name == cur.name }.coerceAtLeast(0)
-        val next = list[(i + dir + list.size) % list.size]
-        stackPick = next.name
-        lastInteractionMs = SystemClock.elapsedRealtime()
-        val shift = 36f * dir
-        widgetCard.animate().cancel()
-        widgetCard.animate().translationY(-shift).alpha(0f).setDuration(150L)
-            .setInterpolator(android.view.animation.AccelerateInterpolator()).withEndAction {
-                updateWidget()
-                widgetCard.translationY = shift
-                widgetCard.animate().translationY(0f).alpha(1f).setDuration(280L)
-                    .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f)).withEndAction(null).start()
-            }.start()
-    }
-
-    /** Small dots beside the card, one per widget on its side, when there is more than one. */
-    private fun updateStackDots(shown: Widget?) {
-        val list = shown?.let { stackFor(it.right) } ?: emptyList()
-        if (list.size < 2) { stackDots.visibility = View.GONE; return }
-        val lp = widgetCard.layoutParams as FrameLayout.LayoutParams
-        (stackDots.layoutParams as FrameLayout.LayoutParams).apply {
-            leftMargin = lp.leftMargin + lp.width + 4; topMargin = lp.topMargin; height = lp.height
-        }.also { stackDots.layoutParams = it }
-        if (stackDots.childCount != list.size) {
-            stackDots.removeAllViews()
-            repeat(list.size) {
-                stackDots.addView(View(this).apply { background = roundedBg(Color.WHITE, 4f); elevation = 3f },
-                    LinearLayout.LayoutParams(8, 8).apply { setMargins(0, 5, 0, 5) })
-            }
-        }
-        val at = list.indexOfFirst { it.name == shown?.name }
-        for (k in 0 until stackDots.childCount) stackDots.getChildAt(k).alpha = if (k == at) 1f else 0.5f
-        stackDots.visibility = if (widgetCardShown) View.VISIBLE else View.GONE
-    }
-
-    private var widgetCardShown = false
-    /** The side the owner tapped to look at (true: right), or null for the usual view. */
-    private var sideLook: Boolean? = null
-    /** The owner dragged Muse back to the centre: no widget, even one scheduled now, for a while. */
-    private var centreLook = false
     /** The owner slid Muse left to the talk card: the last conversation, and a tap talks. */
     private var talkLook = false
     /** The last conversation's captions, kept in memory only, for the talk card. */
@@ -2284,67 +1624,16 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     private var snapped = false
     private fun dragSettling() = SystemClock.uptimeMillis() < settleUntil
 
-    // iPhone notices: up to two cards where the clock stands, over the widget's column, newest below.
-    private lateinit var noticeLayer: FrameLayout
-    private lateinit var noticeStack: FrameLayout
-    private val noticeCards = LinkedHashMap<Int, FrameLayout>()
-    private var noticesUp = false
-
     /** Shows [PhoneNotices.shown] on the home screen only, out of the way of a drag, the talk card and a call. */
     private fun renderNotices() {
-        if (!::noticeLayer.isInitialized) return
+        if (!::notices.isInitialized) return
         val st = MuseRoomsRuntime.state.value
         // In a conversation with Muse too: a notice comes first, over the call's side of the screen.
         val home = st.effectiveStage == ScreenStage.STANDBY && !talkLook && !ringShown && !homeDragging
         val allowed = (home || st.effectiveStage == ScreenStage.CALL) &&
             settingsOverlay.visibility != View.VISIBLE && !musePanel.isOpen
-        val list = if (allowed) PhoneNotices.shown.value else emptyList()
-        val icons = PhoneNotices.icons.value
-        val x = if (chromeRight) geo.designW - geo.leftPaneX - geo.paneW else geo.leftPaneX
-        (noticeStack.layoutParams as FrameLayout.LayoutParams).let { lp ->
-            if (lp.leftMargin != x) { lp.leftMargin = x; noticeStack.layoutParams = lp }
-        }
-        val step = (NOTICE_H + NOTICE_GAP).toFloat()
-        // The first notice over an empty column waits for the scene to pan aside first.
-        val panFirst = !noticesUp && list.isNotEmpty() && widgetShown == null
-        val delay = if (panFirst) NOTICE_PAN_WAIT_MS else 0L
-        // Every card moves as one list scrolling up a row: the same time and the same curve, all at once.
-        // Gone from the list: up a row and out. A swiped card has already left.
-        noticeCards.keys.filter { uid -> list.none { it.uid == uid } }.forEach { uid ->
-            val card = noticeCards.remove(uid)!!
-            card.setOnTouchListener(null)
-            card.animate().cancel()
-            card.animate().translationY(card.translationY - step).alpha(0f).noticeMotion()
-                .withEndAction { dropNoticeCard(card) }.start()
-        }
-        // Oldest on top, the newest under it, nearest the widget; a third pushes the top one out.
-        list.reversed().forEachIndexed { i, n ->
-            val y = i * step
-            val card = noticeCards[n.uid]
-            if (card == null) {
-                // In from a row below, rising out of the window's lower edge.
-                val fresh = buildNoticeCard(n, icons[n.app])
-                noticeStack.place(fresh, 0, NOTICE_TOP, geo.paneW, NOTICE_H)
-                fresh.translationY = y + step
-                fresh.alpha = 0f
-                fresh.animate().translationY(y).alpha(1f).noticeMotion().setStartDelay(delay)
-                    .withEndAction { refreshGlasses(force = true) }.start()
-                noticeCards[n.uid] = fresh
-                fresh.post { refreshGlasses() }
-            } else {
-                if (card.translationY != y && card.tag != NOTICE_DRAGGING) {
-                    card.animate().translationY(y).alpha(1f).noticeMotion().withEndAction { refreshGlasses(force = true) }.start()
-                }
-                icons[n.app]?.let { bmp -> (card.findViewWithTag<ImageView>(NOTICE_ICON))?.let { if (it.drawable == null) showNoticeIcon(it, bmp) } }
-            }
-        }
-        val up = list.isNotEmpty()
-        if (noticesUp != up) {
-            noticesUp = up
-            applyClockVisibility()
-            // The scene pans for them, and back after.
-            renderState(MuseRoomsRuntime.state.value)
-        }
+        notices.show(if (allowed) PhoneNotices.shown.value else emptyList(), PhoneNotices.icons.value,
+            right = chromeRight, columnFree = widgetCard.shown == null)
     }
 
     // A call, the iPhone's or Muse's: Muse steps aside as for a conversation, and its window shows the call.
@@ -2485,127 +1774,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         renderState(MuseRoomsRuntime.state.value)
     }
 
-    /** The one motion every notice card shares. */
-    private fun android.view.ViewPropertyAnimator.noticeMotion() =
-        setDuration(NOTICE_MOVE_MS).setStartDelay(0L).setInterpolator(NOTICE_EASE)
-
-    private fun dropNoticeCard(card: FrameLayout) {
-        noticeStack.removeView(card)
-        glasses.removeAll { it.host === card }
-    }
-
-    private fun showNoticeIcon(view: ImageView, bmp: Bitmap) {
-        view.setImageBitmap(bmp)
-        (view.parent as? View)?.background = null
-        ((view.parent as? android.view.ViewGroup)?.findViewWithTag<View>(NOTICE_LETTER))?.visibility = View.GONE
-    }
-
-    /** A rounded square like the phone's own icons; the initial on the app's colour until its icon loads. */
-    private fun appBadge(app: String, name: String, icon: Bitmap?, letterSize: Int, radius: Float): FrameLayout {
-        val badge = FrameLayout(this).apply {
-            clipToOutline = true
-            outlineProvider = object : ViewOutlineProvider() {
-                override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, radius)
-            }
-            background = roundedBg(noticeColor(app), radius)
-        }
-        badge.addView(label(name.take(1).uppercase(), letterSize, true).apply { tag = NOTICE_LETTER },
-            FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        val image = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; tag = NOTICE_ICON }
-        badge.addView(image, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        icon?.let { showNoticeIcon(image, it) }
-        return badge
-    }
-
-    /** One notice: the app's icon (or its initial), the title, the first line of the message, and "now". */
-    private fun buildNoticeCard(n: PhoneNotice, icon: Bitmap?): FrameLayout {
-        val card = FrameLayout(this).frosted(CARD_RADIUS, NOTICE_GLASS_TINT)
-        val row = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding((NOTICE_H - 44) / 2, 0, 20, 0)
-        }
-        val name = n.appName.ifEmpty { n.app.substringAfterLast('.') }
-        row.addView(appBadge(n.app, name, icon, 22, 10f), LinearLayout.LayoutParams(44, 44))
-        val text = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
-        // On one baseline, so the small "now" sits level with the title's letters.
-        val top = LinearLayout(this)
-        val title = n.title.ifEmpty { name }
-        top.addView(label(title, 18, true).apply {
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        top.addView(label(getString(R.string.notice_now), 14).apply {
-            setTextColor(0x8CFFFFFF.toInt())
-        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = 10 })
-        text.addView(top, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        if (n.message.isNotEmpty()) {
-            text.addView(label(n.message, 16).apply {
-                gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                setTextColor(0xD9FFFFFF.toInt())
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = 3 })
-        }
-        // The icon has the same space on all four sides: above and below it, before it, and up to the text.
-        row.addView(text, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = (NOTICE_H - 44) / 2 })
-        card.addView(row, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        card.setOnTouchListener(noticeSwipe(n.uid))
-        return card
-    }
-
-    /** A swipe up puts a notice away, as on a phone; a short or downward drag springs back. A tap does nothing. */
-    private fun noticeSwipe(uid: Int): View.OnTouchListener {
-        var startY = 0f
-        var baseY = 0f
-        var tracker: android.view.VelocityTracker? = null
-        return View.OnTouchListener { v, ev ->
-            lastInteractionMs = SystemClock.elapsedRealtime()
-            when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    v.animate().cancel()
-                    v.tag = NOTICE_DRAGGING
-                    startY = ev.rawY
-                    baseY = v.translationY
-                    tracker = android.view.VelocityTracker.obtain().apply { addMovement(ev) }
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    tracker?.addMovement(ev)
-                    // Upward only; a pull down barely moves, so it reads as held in place.
-                    val dy = (ev.rawY - startY) / geo.scale
-                    v.translationY = baseY + if (dy < 0) dy else dy * 0.15f
-                    if (dy < 0) v.alpha = (1f + dy / (NOTICE_H * 1.5f)).coerceIn(0.2f, 1f)
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    tracker?.addMovement(ev)
-                    tracker?.computeCurrentVelocity(1000)
-                    val vy = tracker?.yVelocity ?: 0f
-                    tracker?.recycle(); tracker = null
-                    v.tag = null
-                    val dy = (ev.rawY - startY) / geo.scale
-                    if (ev.actionMasked == MotionEvent.ACTION_UP && (dy < -NOTICE_H * 0.35f || (dy < -12f && vy < -600f))) {
-                        noticeCards.remove(uid)
-                        v.setOnTouchListener(null)
-                        // On up and out from where the finger let go; a quick flick leaves sooner.
-                        v.animate().translationY(-(NOTICE_TOP + NOTICE_H).toFloat()).alpha(0f)
-                            .setDuration(if (vy < -1500f) 180L else 260L).setStartDelay(0L)
-                            .setInterpolator(android.view.animation.DecelerateInterpolator(1.2f))
-                            .withEndAction { dropNoticeCard(v as FrameLayout) }.start()
-                        PhoneNotices.remove(uid)
-                    } else {
-                        v.animate().translationY(baseY).alpha(1f).noticeMotion().start()
-                        // A notice that came while it was held moved the others: this one goes to its place now.
-                        renderNotices()
-                    }
-                }
-            }
-            true
-        }
-    }
-
-    /** A steady colour per app for the initial, before or without its icon. */
-    private fun noticeColor(app: String): Int = NOTICE_COLORS[(app.hashCode() and 0x7fffffff) % NOTICE_COLORS.size]
-
     /** While the owner drags the scene, the clock and the widget step aside; they come back once it rests. */
     private fun hideHomeForDrag(on: Boolean) {
         homeDragging = on
@@ -2615,8 +1783,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             chrome.forEach { it.animate().cancel(); it.animate().alpha(0f).setDuration(160L).setStartDelay(0L).start() }
             // The widget goes away outright once a drag starts; where the scene comes to rest
             // decides what shows next, and it comes in fresh.
-            showWidgetCard(false)
-            stackDots.visibility = View.GONE
+            widgetCard.slide(false)
+            widgetCard.dots.visibility = View.GONE
             return
         }
         // A swipe that came to a stop shows its widget now, in step with the talk card on the other side.
@@ -2726,30 +1894,20 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         val right = x > r
         // The right is the talk card unless a right widget is up; a tap on the other side leaves it.
         if (talkLook || (right && WidgetControls.forSide(true, System.currentTimeMillis(), java.time.LocalTime.now()) == null)) {
-            sideLook = null
-            centreLook = talkLook
+            look.side = null
+            look.centre = talkLook
             setTalkLook(!talkLook && right)
             updateWidget()
             return
         }
-        sideLook = when {
-            sideLook == right -> null // a second tap on the same side brings the view back
+        look.side = when {
+            look.side == right -> null // a second tap on the same side brings the view back
             (if (right) WidgetControls.forSide(true, System.currentTimeMillis(), java.time.LocalTime.now())
-            else leftWidget(System.currentTimeMillis(), java.time.LocalTime.now())) != null -> right
-            else -> sideLook
+            else widgetStack.left(System.currentTimeMillis(), java.time.LocalTime.now())) != null -> right
+            else -> look.side
         }
-        if (sideLook != null) centreLook = false
+        if (look.side != null) look.centre = false
         updateWidget()
-    }
-
-    /** Which way the shown widget card came in from, so that it leaves the same way. */
-    private var widgetOut = 1f
-    /** Which way is out for the widget card: +1 for a right widget, -1 for a left one. */
-    private fun widgetOutward(): Float {
-        widgetShown?.let { return if (it.right) 1f else -1f }
-        val lp = widgetCard.layoutParams as FrameLayout.LayoutParams
-        val parentW = (widgetCard.parent as? View)?.width?.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-        return if (lp.leftMargin + lp.width / 2 > parentW / 2) 1f else -1f
     }
 
     /** The notice at the bottom centre; beside a widget in the middle of the free side, not under the card. */
@@ -2758,15 +1916,15 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         // Centred, so a margin moves it by its whole width: from the screen's middle to the pane's.
         val aside = geo.rightPaneX + geo.paneW / 2 - geo.designW / 2
         val (left, right) = when {
-            !widgetCardShown -> 0 to 0
-            widgetOutward() > 0f -> 0 to aside
+            !widgetCard.up -> 0 to 0
+            widgetCard.outward() > 0f -> 0 to aside
             else -> aside to 0
         }
         if (lp.leftMargin == left && lp.rightMargin == right) return
         lp.leftMargin = left
         lp.rightMargin = right
         talk.layoutParams = lp
-        talk.maxWidth = if (widgetCardShown) geo.paneW else NOTICE_MAX_W
+        talk.maxWidth = if (widgetCard.up) geo.paneW else NOTICE_MAX_W
         // On the screen already: it fades in at its new place.
         if (fadeTargets[talk] == true && talk.visibility == View.VISIBLE) {
             talk.alpha = 0f
@@ -2774,233 +1932,20 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         }
     }
 
-    /**
-     * Like the talk card, the widget card slides in from its own screen edge as it fades in, and
-     * slides back out to that edge as it fades out, with the same timing. The stack dots move with it.
-     */
-    private fun showWidgetCard(show: Boolean) {
-        if (show == widgetCardShown) return
-        widgetCardShown = show
-        placeDate()
-        placeNotice()
-        if (show) widgetOut = widgetOutward()
-        val shift = SIDE_CARD_SHIFT_PX * widgetOut
-        val moving = listOf<View>(widgetCard, stackDots)
-        moving.forEach { it.animate().cancel() }
-        if (show) {
-            moving.forEach { it.translationX = shift }
-            // A flip through the stack cut off by the card's going leaves it moved up or down.
-            widgetCard.translationY = 0f
-            widgetCard.alpha = 0f
-            widgetCard.scaleX = 1f
-            widgetCard.scaleY = 1f
-            widgetCard.visibility = View.VISIBLE
-            val delay = SIDE_CARD_IN_DELAY_MS
-            val ease = android.view.animation.DecelerateInterpolator(1.6f)
-            stackDots.animate().translationX(0f).setDuration(SIDE_CARD_IN_MS).setStartDelay(delay).setInterpolator(ease)
-                .withEndAction(null).start()
-            widgetCard.animate().alpha(1f).translationX(0f).setDuration(SIDE_CARD_IN_MS)
-                .setStartDelay(delay).setInterpolator(ease).withEndAction(null).start()
-        } else {
-            val away = android.view.animation.AccelerateDecelerateInterpolator()
-            stackDots.animate().translationX(shift).setDuration(SIDE_CARD_OUT_MS).setStartDelay(0L).setInterpolator(away)
-                .withEndAction { stackDots.translationX = 0f }.start()
-            widgetCard.animate().alpha(0f).translationX(shift).setDuration(SIDE_CARD_OUT_MS).setStartDelay(0L)
-                .setInterpolator(away)
-                .withEndAction {
-                    widgetCard.visibility = View.GONE
-                    widgetCard.translationX = 0f
-                    // A hidden page would keep its timers and renderer (tens of MB) alive; drop it.
-                    widgetWeb?.let {
-                        widgetCard.removeView(it)
-                        it.destroy()
-                        // The same widget coming back (after a drag) must load its page again.
-                        widgetShown = null
-                    }
-                    widgetWeb = null
-                }.start()
-        }
-    }
-
-    private fun loadWidget(w: Widget) {
-        val music = w.name == NOW_PLAYING_NAME
-        nowPlayingCard.visibility = if (music) View.VISIBLE else View.GONE
-        if (!music) {
-            widgetWeb = bindWidget(widgetCard, widgetImage, widgetWeb, w)
-            return
-        }
-        // Drawn natively: put away the page or picture the card showed before.
-        widgetWeb?.let { it.loadUrl("about:blank"); it.visibility = View.GONE }
-        widgetImage.tag = null
-        widgetImage.setImageDrawable(null)
-        bindNowPlaying()
-    }
-
-    /** Shows [w] in [card]: HTML in a WebView made on first use (returned), a picture in [image]. */
-    @android.annotation.SuppressLint("SetJavaScriptEnabled")
-    private fun bindWidget(card: FrameLayout, image: ImageView, existing: android.webkit.WebView?, w: Widget): android.webkit.WebView? {
-        if (!w.html) {
-            existing?.let { it.loadUrl("about:blank"); it.visibility = View.GONE }
-            // Decode off the UI thread; drop the result if another widget took the card meanwhile.
-            image.tag = w.file to w.stamp
-            uiScope.launch {
-                val bitmap = withContext(Dispatchers.IO) { Pictures.load(w.file) }
-                if (image.tag == (w.file to w.stamp)) image.setImageBitmap(bitmap)
-            }
-            return existing
-        }
-        val web = existing ?: android.webkit.WebView(this).also { v ->
-            v.setBackgroundColor(Color.TRANSPARENT)
-            v.isVerticalScrollBarEnabled = false
-            v.isHorizontalScrollBarEnabled = false
-            v.settings.javaScriptEnabled = true
-            v.settings.domStorageEnabled = true
-            v.settings.allowFileAccess = false
-            v.settings.allowContentAccess = false
-            // Pages are laid out at the card's size in CSS px (see withViewport), then scaled to fit:
-            // at this screen's density 1 CSS px would otherwise be 1.22 px and a 448 px page would spill.
-            v.settings.useWideViewPort = true
-            v.settings.loadWithOverviewMode = true
-            v.settings.setSupportZoom(false)
-            // WebRTC reaches any address, LAN included, and neither the request hook nor the CSP sees
-            // it: remove it in every frame before the page's own code runs.
-            if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
-                androidx.webkit.WebViewCompat.addDocumentStartJavaScript(v, NO_WEBRTC_JS, setOf("*"))
-            }
-            v.webViewClient = object : android.webkit.WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: android.webkit.WebView, req: android.webkit.WebResourceRequest) = true
-                // Each widget has its own origin (https://<hash of its name>.widget.local/), so pages
-                // cannot share storage. A zip widget's files are served from its folder there. Other
-                // requests go out only to hosts the owner allowed for this widget; the rest are refused.
-                override fun shouldInterceptRequest(view: android.webkit.WebView, req: android.webkit.WebResourceRequest): android.webkit.WebResourceResponse? {
-                    val page = view.tag as? WidgetPage ?: return blockedResponse()
-                    // A single-file page is handed over as data (its main frame comes as data:); leave that alone.
-                    if (req.isForMainFrame && req.url.scheme == "data") return null
-                    val host = req.url.host.orEmpty()
-                    if (host == WIDGET_DOMAIN || host.endsWith(".$WIDGET_DOMAIN")) {
-                        if (host != page.host) return blockedResponse()
-                        return page.root?.let { widgetFile(it, req.url, page.host, page.allowed) } ?: blockedResponse()
-                    }
-                    return if (WidgetHosts.allows(page.allowed, req.url.scheme, req.url.host)) null else blockedResponse()
-                }
-                // Unhandled, Android would stop the whole app with it.
-                override fun onRenderProcessGone(view: android.webkit.WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
-                    android.util.Log.w("MuseRoomsWidget", "the widgets' renderer is gone (crashed: ${detail.didCrash()})")
-                    replaceWidgetPage(view)
-                    return true
-                }
-                // A page that cannot load (its files gone) shows nothing rather than the browser's error page.
-                override fun onReceivedHttpError(view: android.webkit.WebView, req: android.webkit.WebResourceRequest, res: android.webkit.WebResourceResponse) {
-                    android.util.Log.w("MuseRoomsWidget", "Widget request ${req.url.scheme}://${req.url.host}${req.url.path} got HTTP ${res.statusCode}")
-                    if (req.isForMainFrame) dropBrokenWidget(view)
-                }
-                override fun onReceivedError(view: android.webkit.WebView, req: android.webkit.WebResourceRequest, err: android.webkit.WebResourceError) {
-                    android.util.Log.w("MuseRoomsWidget", "Widget request ${req.url.scheme}://${req.url.host}${req.url.path} failed: ${err.description}")
-                    if (req.isForMainFrame) dropBrokenWidget(view)
-                }
-            }
-            card.addView(v, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        }
-        image.tag = null
-        val host = widgetHost(w.name)
-        if (w.bundle) {
-            web.tag = WidgetPage(w.file.parentFile, host, w.hosts.reachable)
-            web.loadUrl("https://$host/index.html")
-        } else {
-            web.tag = WidgetPage(null, host, w.hosts.reachable)
-            val html = runCatching { w.file.readText() }.getOrDefault("")
-            web.loadDataWithBaseURL("https://$host/", withViewport(html, w.hosts.reachable), "text/html", "utf-8", null)
-        }
-        web.visibility = View.VISIBLE
-        image.setImageDrawable(null)
-        return web
-    }
-
     private val pageCrashes = PageCrashes()
 
     /** The widget's page is of no use any more: it goes, and loads again in a new one after a moment. */
     private fun replaceWidgetPage(gone: android.webkit.WebView) {
-        val standby = gone === widgetWeb
+        val standby = widgetCard.letGo(gone)
         val call = gone === callWidgetWeb
-        if (standby) widgetWeb = null
         if (call) callWidgetWeb = null
         (gone.parent as? ViewGroup)?.removeView(gone)
         gone.destroy()
         rootFrame.postDelayed({
             if (isDestroyed) return@postDelayed
-            if (standby && widgetWeb == null) widgetShown?.takeIf { it.html }?.let(::loadWidget)
-            if (call && callWidgetWeb == null) callWidgetShown?.takeIf { it.html }?.let { callWidgetWeb = bindWidget(callWidget, callWidgetImage, null, it) }
+            if (standby) widgetCard.reload()
+            if (call && callWidgetWeb == null) callWidgetShown?.takeIf { it.html }?.let { callWidgetWeb = widgetPages.bind(callWidget, callWidgetImage, null, it) }
         }, pageCrashes.wait(SystemClock.elapsedRealtime()))
-    }
-
-    private fun dropBrokenWidget(view: android.webkit.WebView) {
-        view.tag = null
-        view.visibility = View.INVISIBLE
-        view.post { view.loadUrl("about:blank") }
-        WidgetControls.refresh()
-    }
-
-    /**
-     * One file of a zip widget for its page, or null to leave the request alone (other hosts).
-     * Paths that climb out of the folder, and missing files, get a 404.
-     */
-    /** What a widget's WebView may load: its unpacked folder (a zip widget) and the hosts the owner allowed. */
-    private data class WidgetPage(val root: java.io.File?, val host: String, val allowed: Set<String>)
-
-    /** A widget's own host under [WIDGET_DOMAIN]: names may hold "_", which a host may not. */
-    private fun widgetHost(name: String): String {
-        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(name.toByteArray())
-        return "w" + digest.take(8).joinToString("") { "%02x".format(it) } + ".$WIDGET_DOMAIN"
-    }
-
-    private fun blockedResponse() =
-        android.webkit.WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", null, java.io.ByteArrayInputStream(ByteArray(0)))
-
-    private fun widgetFile(root: java.io.File, url: android.net.Uri, host: String, allowed: Set<String>): android.webkit.WebResourceResponse? {
-        if (url.host != host) return null
-        val base = root.canonicalFile
-        val rel = (url.path ?: "/").trimStart('/').ifEmpty { "index.html" }
-        val f = java.io.File(base, rel).canonicalFile
-        if (!f.path.startsWith(base.path + java.io.File.separator) || !f.isFile) {
-            return android.webkit.WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, java.io.ByteArrayInputStream(ByteArray(0)))
-        }
-        val ext = f.extension.lowercase()
-        val mime = when (ext) {
-            "js", "mjs" -> "text/javascript"
-            "json" -> "application/json"
-            "css" -> "text/css"
-            "html", "htm" -> "text/html"
-            "svg" -> "image/svg+xml"
-            else -> android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
-        }
-        val text = mime.startsWith("text/") || mime == "application/json" || mime == "image/svg+xml"
-        val body: java.io.InputStream = if (mime == "text/html") {
-            java.io.ByteArrayInputStream(withViewport(f.readText(), allowed).toByteArray())
-        } else f.inputStream()
-        // No caching: data.json changes under the same name.
-        return android.webkit.WebResourceResponse(mime, if (text) "utf-8" else null, 200, "OK",
-            mapOf("Cache-Control" to "no-store", "Content-Security-Policy" to WidgetHosts.csp(allowed)), body)
-    }
-
-    /**
-     * Sets a viewport of the widget's width in CSS px, after the doctype (before it would put
-     * the page in quirks mode), in place of any the page has. The height follows from the
-     * card's shape: 448x280 or 448x360 on a 960x480 screen, as the guide tells Muse.
-     */
-    private fun withViewport(raw: String, allowed: Set<String> = emptySet()): String {
-        // The page's own viewport (often width=device-width) would undo the card size.
-        val html = raw.replace(Regex("<meta[^>]*name\\s*=\\s*[\"']?viewport[^>]*>", RegexOption.IGNORE_CASE), "")
-        // The policy limits the page to its own files and the allowed hosts, WebSocket included. A
-        // policy the page adds itself can only narrow this one.
-        // DNS prefetch would look up hosts the policy does not cover. The script removes WebRTC where
-        // the WebView cannot add it before the page (an older WebView).
-        val meta = "<meta name=\"viewport\" content=\"width=${geo.paneW}, user-scalable=no\">" +
-            "<meta http-equiv=\"Content-Security-Policy\" content=\"${WidgetHosts.csp(allowed)}\">" +
-            "<meta http-equiv=\"x-dns-prefetch-control\" content=\"off\">" +
-            "<script>$NO_WEBRTC_JS</script>"
-        val doctype = Regex("^\\s*<!doctype[^>]*>", RegexOption.IGNORE_CASE).find(html)
-        return if (doctype != null) html.substring(0, doctype.range.last + 1) + meta + html.substring(doctype.range.last + 1)
-        else meta + html
     }
 
     // In a call, a widget Muse shows takes the left pane, the twin of the conversation card.
@@ -3092,10 +2037,10 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
 
     /** Puts the now-playing card in [parent]: the standby widget card, or the call's widget slot. */
     private fun moveNowPlayingCard(parent: FrameLayout) {
-        if (nowPlayingCard.parent === parent) return
-        (nowPlayingCard.parent as? android.view.ViewGroup)?.removeView(nowPlayingCard)
-        parent.addView(nowPlayingCard, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        nowPlayingCard.visibility = if (parent === callWidget || widgetShown?.name == NOW_PLAYING_NAME) View.VISIBLE else View.GONE
+        if (nowPlaying.view.parent === parent) return
+        (nowPlaying.view.parent as? android.view.ViewGroup)?.removeView(nowPlaying.view)
+        parent.addView(nowPlaying.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        nowPlaying.view.visibility = if (parent === callWidget || widgetCard.shown?.name == NOW_PLAYING_NAME) View.VISIBLE else View.GONE
     }
 
     private fun setCallWidgetLayout(on: Boolean) {
@@ -3111,7 +2056,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         // once Muse plays or changes the music in the call, or shows the player. Its time to be at the
         // front of the home screen does not count here.
         val shown = WidgetControls.shown.value?.takeIf { System.currentTimeMillis() < it.until }
-        val music = if (inCall && musicAskedInCall && !musicHidden()) nowPlayingWidget(front = false) else null
+        val music = if (inCall && musicAskedInCall && !this.music.hidden) this.music.entry(front = false) else null
         val due = (music ?: if (!inCall || shown == null) null else WidgetControls.widgets.value.firstOrNull { it.name == shown.name })
             ?.takeIf { it.name != callWidgetDismissed }
         val same = due?.name == callWidgetShown?.name && due?.stamp == callWidgetShown?.stamp
@@ -3131,10 +2076,10 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 callWidgetWeb?.let { it.loadUrl("about:blank"); it.visibility = View.GONE }
                 callWidgetImage.setImageDrawable(null)
                 moveNowPlayingCard(callWidget)
-                bindNowPlaying()
+                nowPlaying.bind()
             } else {
-                moveNowPlayingCard(widgetCard)
-                callWidgetWeb = bindWidget(callWidget, callWidgetImage, callWidgetWeb, due)
+                moveNowPlayingCard(widgetCard.view)
+                callWidgetWeb = widgetPages.bind(callWidget, callWidgetImage, callWidgetWeb, due)
             }
             slideCallWidget(true, box.x + box.w)
             if (due.name == NOW_PLAYING_NAME) scheduleMusicCardAway()
@@ -3142,7 +2087,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             slideCallWidget(false, callWidget.left + callWidget.width)
             callWidget.postDelayed({
                 if (callWidgetShown == null) {
-                    moveNowPlayingCard(widgetCard)
+                    moveNowPlayingCard(widgetCard.view)
                     callWidgetWeb?.let { callWidget.removeView(it); it.destroy() }
                     callWidgetWeb = null
                     callWidgetImage.setImageDrawable(null)
@@ -3194,7 +2139,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         // Slowly, never a jump: a sideways step of a few pixels reads as the screen jerking.
         standbyContainer.animate().translationX(x).setDuration(2000).setStartDelay(0L).start()
         // The notices sit outside the standby layout, over the widget column: they move with it.
-        if (::noticeLayer.isInitialized) noticeLayer.animate().translationX(x).setDuration(2000).setStartDelay(0L).start()
+        if (::notices.isInitialized) notices.layer.animate().translationX(x).setDuration(2000).setStartDelay(0L).start()
         dateTextView.animate().translationY(y).setDuration(2000).start()
         clockTextView.animate().translationY(y).setDuration(2000).start()
     }
@@ -3267,7 +2212,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             var missedButton = false
             override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
                 if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
-                    missedButton = playerInCall && ev.y >= npButtonsTop
+                    missedButton = playerInCall && ev.y >= nowPlaying.buttonsTop
                     if (playerInCall) scheduleMusicCardAway(CALL_MUSIC_TOUCHED_MS)
                 }
                 return super.dispatchTouchEvent(ev)
@@ -3278,7 +2223,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             setOnClickListener {
                 val w = callWidgetShown ?: return@setOnClickListener
                 callWidgetDismissed = w.name
-                if (w.name == NOW_PLAYING_NAME && npFromCall) npFrontUntil = 0L
+                if (w.name == NOW_PLAYING_NAME) music.endCallTime()
                 if (WidgetControls.shown.value?.name == w.name) WidgetControls.hideShown()
                 updateCallWidget(true)
             }
@@ -3560,21 +2505,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         place(setupAvatar, geo.designW - 48 - SETUP_DONE_COLUMN / 2 - 92, 124, 184, 184)
     }
 
-    /**
-     * Service workers' requests skip the WebViews' request hooks. A widget or room page could
-     * register one to reach any host, so their scripts are refused for the made-up local hosts.
-     * muse.ai's own workers are left alone.
-     */
-    private fun blockLocalServiceWorkers() = runCatching {
-        android.webkit.ServiceWorkerController.getInstance().setServiceWorkerClient(object : android.webkit.ServiceWorkerClient() {
-            override fun shouldInterceptRequest(request: android.webkit.WebResourceRequest): android.webkit.WebResourceResponse? {
-                val host = request.url.host.orEmpty()
-                val local = host == WIDGET_DOMAIN || host.endsWith(".$WIDGET_DOMAIN") || host == "room.local"
-                return if (local) blockedResponse() else null
-            }
-        })
-    }
-
     private val ownerPin by lazy { io.github.muserooms.service.OwnerPin.of(this) }
     private val restTime by lazy { RestTime(getSharedPreferences("display", MODE_PRIVATE)) }
 
@@ -3742,8 +2672,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     private var autoDimmed = false
     /** The notices on screen, so only a new one wakes the screen. */
     private var noticeUidsSeen = emptySet<Int>()
-    /** When the phone's music last stopped, for Muse's music loop to ride out a short stop. */
-    private var musicStoppedAt = -MUSIC_LOOP_GRACE_MS
     /** A notice, a ringing iPhone or a question woke the screen from rest: whether that rest listened for "Hey Muse", and when. */
     private var phoneWokeRest: Boolean? = null
     private var phoneWokeAt = 0L
@@ -3989,9 +2917,9 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             resting -> 0f
             callShown && !st.videoCallEnabled -> -callShiftPx
             (talkLook || ringShown) && !callShown -> -callShiftPx
-            widgetShown != null -> if (widgetShown?.right == true) -widgetShiftPx else widgetShiftPx
+            widgetCard.shown != null -> if (widgetCard.shown?.right == true) -widgetShiftPx else widgetShiftPx
             // Notices over an empty column: Muse makes room as for a widget.
-            noticesUp -> if (chromeRight) -widgetShiftPx else widgetShiftPx
+            notices.up -> if (chromeRight) -widgetShiftPx else widgetShiftPx
             else -> 0f
         })
         // Muse's voice from sound.speak, outside a call: Muse talks in its room, even from sleep.
@@ -4011,15 +2939,12 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         // Muse first thinks or speaks.
         if (!callShown) callTurned = false
         else if (phase == "think" || phase == "speak") callTurned = true
-        // Stopped from here, it is not a notification's sound: the loop ends as the music fades.
-        val musicPlaying = !BluetoothMusic.stopping.value && (BluetoothMusic.state.value.let { it.active && it.playback == "playing" } ||
-            SystemClock.elapsedRealtime() - musicStoppedAt < MUSIC_LOOP_GRACE_MS) && !musicHidden()
         val loopPhase = (if (!callTurned && (phase == "connect" || phase == "listen")) "idle" else phase).let {
             when {
                 // While the owner's iPhone rings, Muse's own incoming-call loop if it made one.
                 it == "idle" && ringShown && st.callFace is CallFace.Ringing && RoomControls.actionFile("incoming") != null -> "incoming"
                 // While the phone's music plays on standby, Muse's own music loop if it made one.
-                it == "idle" && musicPlaying && musicLoop() != null -> "music"
+                it == "idle" && music.playsInRoom && musicLoop() != null -> "music"
                 else -> it
             }
         }
@@ -4036,7 +2961,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         // No room yet: on the home screen with nothing beside it, Muse stands in the middle, and
         // so does the ring while Muse's avatar is still on its way.
         room.setCentred(!room.hasScene && (stage == ScreenStage.STANDBY || stage == ScreenStage.CALL) &&
-            !showSuspended && widgetShown == null &&
+            !showSuspended && widgetCard.shown == null &&
             st.errorSeverity == ErrorSeverity.NONE && (assets.hasAnyMedia || st.avatarLoading))
         room.setAvatar(loadedStillBitmap, when (st.callPhase) {
             CallPhase.CONNECTING, CallPhase.WAKING_VM -> assets.wakingClip ?: assets.idleClip
@@ -4051,7 +2976,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         }
         if (settingsOverlay.visibility == View.VISIBLE) settings.render(st) else owner.unlocked = false
         renderNotices()
-        if (musicHold.follow(st.phoneCalls.busy)) rootFrame.postDelayed({ updateWidget(); renderState(MuseRoomsRuntime.state.value) }, MusicHold.SETTLED_MS + 50)
+        if (music.followPhone(st.phoneCalls.busy)) rootFrame.postDelayed({ updateWidget(); renderState(MuseRoomsRuntime.state.value) }, MusicHold.SETTLED_MS + 50)
         renderCallCard(st)
         if (resumed) offerNewSetup(st)
     }
@@ -4104,9 +3029,9 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             // These two would lie over the talk card's hint; they come back when it goes.
             talkLook -> ""
             // The track playing comes first; a newer version waits behind it.
-            else -> nowPlayingNotice().ifEmpty { updateNotice() }
+            else -> music.notice().ifEmpty { updateNotice() }
         }
-        val musicNotice = notice.isNotEmpty() && notice == nowPlayingNotice()
+        val musicNotice = notice.isNotEmpty() && notice == music.notice()
         val updateShown = notice.isNotEmpty() && notice == updateNotice()
         val wakeShown = notice == getString(R.string.standby_wake_unreadable)
         musicNoticeShown = musicNotice
@@ -4134,7 +3059,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         talk.setOnClickListener {
             when {
                 // The track on the notice line: its card comes up, to play from the screen.
-                musicNotice -> { bringNowPlaying(); updateWidget() }
+                musicNotice -> { music.bring(); updateWidget() }
                 // A newer version: the settings, at the update row (behind the passcode, as always).
                 updateShown -> openSettings { settings.showUpdate() }
                 // The settings, where the wake word is chosen.
@@ -4341,9 +3266,4 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         view.setTransform(m)
     }
 
-    private fun roundedOutline(radiusPx: Float): ViewOutlineProvider = object : ViewOutlineProvider() {
-        override fun getOutline(view: View, outline: Outline) {
-            outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
-        }
-    }
 }
