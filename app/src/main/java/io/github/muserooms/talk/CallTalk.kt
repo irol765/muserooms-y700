@@ -2,6 +2,9 @@ package io.github.muserooms.talk
 
 import android.os.SystemClock
 import android.util.Log
+import io.github.muserooms.link.LinkCoordinator
+import io.github.muserooms.link.OwnedControlSession
+import io.github.muserooms.link.vmIdFor
 import io.github.muserooms.muse.protocol.CallSilenceTimer
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.RealtimeCall
@@ -14,10 +17,7 @@ import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.service.CallDiagnostics
 import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.LinkCoordinator
 import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.OwnedControlSession
-import io.github.muserooms.service.vmIdFor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

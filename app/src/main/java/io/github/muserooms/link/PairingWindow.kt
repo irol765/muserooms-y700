@@ -1,9 +1,11 @@
-package io.github.muserooms.service
+package io.github.muserooms.link
 
 import android.content.Context
 import io.github.muserooms.R
 import io.github.muserooms.muse.ble.AndroidBlePairingServer
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.service.AppTexts
+import io.github.muserooms.service.MuseRoomsUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

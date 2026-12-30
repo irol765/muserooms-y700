@@ -1,5 +1,6 @@
-package io.github.muserooms.service
+package io.github.muserooms.link
 
+import io.github.muserooms.service.MuseRoomsUiState
 import org.junit.Assert.*
 import org.junit.Test
 

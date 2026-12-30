@@ -1,6 +1,9 @@
 package io.github.muserooms.talk
 
 import io.github.muserooms.R
+import io.github.muserooms.link.LinkCoordinator
+import io.github.muserooms.link.OwnedControlSession
+import io.github.muserooms.link.vmIdFor
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.LinkOutcome
 import io.github.muserooms.muse.protocol.LinkSession
@@ -11,11 +14,8 @@ import io.github.muserooms.muse.protocol.ServerHosts
 import io.github.muserooms.service.AppTexts
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.ErrorSeverity
-import io.github.muserooms.service.LinkCoordinator
 import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.OwnedControlSession
 import io.github.muserooms.service.matchesPairing
-import io.github.muserooms.service.vmIdFor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

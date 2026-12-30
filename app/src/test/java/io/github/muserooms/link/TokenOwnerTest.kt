@@ -1,6 +1,7 @@
-package io.github.muserooms.service
+package io.github.muserooms.link
 
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.service.MuseRoomsRuntime
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -1,10 +1,10 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.link.LinkCoordinator
 import io.github.muserooms.muse.protocol.CallSilenceTimer
 import io.github.muserooms.muse.protocol.VoiceCallEvent
 import io.github.muserooms.muse.rtc.VideoCallEvent
 import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.LinkCoordinator
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.service.USER_LINE
 import kotlinx.coroutines.flow.MutableStateFlow
