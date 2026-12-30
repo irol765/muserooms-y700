@@ -125,6 +125,8 @@ All notable changes to this fork are recorded here. The format follows
 - "Go back to main" or "switch to the … chat", said on its own in a conversation, is taken by the device itself (`ChatWords`): Muse sometimes only
   answered, without running `chat.switch`.
 - The conversation shows the name of the side chat it is in, and changes to it with a short move (`ConversationWindow.setName`).
+- The frosted glass of the cards is drawn with GL from the same frame as the room (`ui/glass/`), so it moves with the video and with the card. Before, it was a
+  small copy renewed once a second (`RoomGlass`, now gone). Where GL fails, the cards are plain grey and the room plays on.
 
 ## [0.5.0] - 2026-12-30
 

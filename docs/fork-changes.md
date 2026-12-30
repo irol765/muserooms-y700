@@ -74,7 +74,7 @@ For details, see [top-button.md](top-button.md).
 | A short press of the top button puts the screen to rest. A long press turns the microphone off | `ui/input/TopButton.kt`, `ui/rest/RestKeeper.kt`, `service/AudioCaptureLoop.kt` |
 | The app reads the microphone switch state from sysfs. Right after the microphone is turned off, the screen edge glows red | `service/AudioCaptureLoop.kt` |
 | On an error, the red screen edge is shown only for 8 seconds after the error. The message stays | `ui/EdgeLight.kt` |
-| Widgets, the now-playing card and the last-conversation card now have the same frosted glass (a blurred room video) behind them as the conversation card. Muse is told to make widget page backgrounds transparent or lightly tinted | `ui/RoomGlass.kt`, `service/WidgetControls.kt` |
+| Widgets, the now-playing card and the last-conversation card now have the same frosted glass (a blurred room video) behind them as the conversation card. Muse is told to make widget page backgrounds transparent or lightly tinted | `ui/glass/`, `service/WidgetControls.kt` |
 | The last-conversation card and the conversation card share one window (frosted glass and frame). Tapping the last-conversation card keeps the window and changes only its content to the conversation | `ui/call/CardWindow.kt` |
 | The time until a call ends in silence is counted from when Muse's reply has finished playing. When the conversation reaches its limit while Muse is still speaking, the app waits until Muse finishes (up to 2 minutes). SDK v0.6.5 | `gradle/libs.versions.toml` |
 | The conversation limit changed from 5 minutes to 30 minutes. A silent conversation still ends after the silence time, as before | `service/CallTalk.kt` |

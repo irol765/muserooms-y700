@@ -60,6 +60,7 @@ import io.github.muserooms.ui.call.CallWidget
 import io.github.muserooms.ui.call.CardWindow
 import io.github.muserooms.ui.call.RingCard
 import io.github.muserooms.ui.call.RingHost
+import io.github.muserooms.ui.glass.LiveGlass
 import io.github.muserooms.ui.input.BackStep
 import io.github.muserooms.ui.input.HomeDrag
 import io.github.muserooms.ui.input.RoomTap
@@ -345,7 +346,6 @@ class MainActivity : Activity() {
                 if (widgetCard.shown?.name == NOW_PLAYING_NAME || callWidget.playerShown) nowPlaying.bind()
                 callWidget.refresh()
                 if (System.currentTimeMillis() / 1000 % 30 == 0L) RoomControls.refreshTime()
-                glass.refresh(force = true)
                 // Wake on the next whole second, so the clock never runs late and the % checks hit.
                 delay(1000L - System.currentTimeMillis() % 1000L)
             }
@@ -542,7 +542,7 @@ class MainActivity : Activity() {
         room.onDrag = { on -> if (!on || MuseRoomsRuntime.state.value.effectiveStage == ScreenStage.STANDBY) hideHomeForDrag(on) }
         rootFrame.addView(room, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
 
-        glass = RoomGlass(room, geo)
+        glass = LiveGlass(room, room.scene)
         standbyContainer = buildStandbyLayout()
         callWidget = CallWidget(this, geo, glass, fades, widgetPages, widgetCard, nowPlaying, music,
             conversing = { opening.open && MuseRoomsRuntime.state.value.let { it.effectiveStage == ScreenStage.CALL && !it.videoCallEnabled } },
@@ -820,7 +820,6 @@ class MainActivity : Activity() {
             if (drag.on) return@postDelayed
             if (!talkCard.open) clock.comeBack()
             updateWidget()
-            glass.refresh(force = true)
         }, 520L)
     }
 
@@ -958,8 +957,6 @@ class MainActivity : Activity() {
         // A delayed re-render may still arrive after onDestroy.
         if (isDestroyed) return
         if (st.previewTime != lastPreviewTime) { lastPreviewTime = st.previewTime; updateClockText() }
-        // A card that has just appeared gets its glass at once, not on the next second.
-        perimeterView.post { glass.refresh() }
         outage.follow(st)
         val callAsked = CallOut.card.value != null
         if (opening.follow(st, asking = callAsked, now = SystemClock.uptimeMillis())) {

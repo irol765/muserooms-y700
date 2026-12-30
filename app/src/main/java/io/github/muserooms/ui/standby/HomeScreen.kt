@@ -44,7 +44,6 @@ internal interface CardGlass {
     /** Puts the glass under the children of [card], with [tint] over it and corners of [radius]. */
     fun frost(card: FrameLayout, radius: Float, tint: Int): FrameLayout
     fun forget(card: FrameLayout)
-    fun refresh(force: Boolean = false)
 }
 
 /** What was chosen to look at on the home screen, over what would show by itself. */
