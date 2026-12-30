@@ -1,5 +1,8 @@
 # MuseRooms
 
+[![CI](https://img.shields.io/github/actions/workflow/status/muserooms/android/ci.yml?branch=main&label=CI)](https://github.com/muserooms/android/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/codecov/c/github/muserooms/android?branch=main&label=coverage&logo=codecov&logoColor=white)](https://codecov.io/gh/muserooms/android)
+
 [English](../../README.md) · [日本語](../ja/README.md) · [简体中文](../zh-CN/README.md)
 
 MuseRooms 把帶螢幕的智慧喇叭變成 Muse 專用的智慧顯示器。說「Hey Muse」或點一下螢幕，不用動手就能和 [Muse](https://muse.ai/) 交談。待機時，Muse 待在自己的房間裡；交談時，內容會以字幕顯示。
