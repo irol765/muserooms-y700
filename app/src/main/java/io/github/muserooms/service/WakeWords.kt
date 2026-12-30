@@ -39,7 +39,18 @@ internal object WakeWords {
     val state: StateFlow<State> = _state
     @Volatile private var model: WakeModel? = null
     private var app: Context? = null
-    private val sealer: SecretSealer by lazy { AndroidKeystoreSealer("muserooms-voice") }
+    private val keystore: SecretSealer by lazy { AndroidKeystoreSealer("muserooms-voice") }
+    private var testSealer: SecretSealer? = null
+    private var testSpeech: SpeechModelFile? = null
+    private val sealer get() = testSealer ?: keystore
+
+    /** Tests start anew with a made-up app, keystore and speech model; null: as before the start. */
+    @Synchronized
+    internal fun attachForTest(context: Context?, sealer: SecretSealer? = null, speech: SpeechModelFile? = null) {
+        app = null; model = null; testSealer = sealer; testSpeech = speech
+        _state.value = State()
+        context?.let(::initialize)
+    }
 
     @Synchronized
     fun initialize(context: Context) {
@@ -138,6 +149,6 @@ internal object WakeWords {
     }
 
     private fun file() = app?.let { File(it.filesDir, FILE) }
-    private fun speech() = app?.let { SpeechModelFile(File(it.filesDir, SpeechModelFile.NAME), fetch = AppUpdater::get) }
+    private fun speech() = testSpeech ?: app?.let { SpeechModelFile(File(it.filesDir, SpeechModelFile.NAME), fetch = AppUpdater::get) }
     private fun prefs() = app?.getSharedPreferences("wake_word", Context.MODE_PRIVATE)
 }

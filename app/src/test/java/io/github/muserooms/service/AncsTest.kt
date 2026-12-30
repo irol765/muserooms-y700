@@ -112,4 +112,30 @@ class AncsTest {
         val body = byteArrayOf(1) + "x".toByteArray() + byteArrayOf(0) + byteArrayOf(0, 1, 0, 'A'.code.toByte())
         assertEquals(Ancs.AppName("x", "A"), Ancs.Answer().add(body))
     }
+
+    @Test fun aCutOffAnswerIsNeverTakenForWhole() {
+        val whole = answer(7, "jp.example.chat", "Alice", "See you at the station")
+        for (n in 1 until whole.size) assertNull("$n bytes", Ancs.Answer().add(whole.copyOf(n)))
+        // Broken off by the link: the one after it reads as itself.
+        val a = Ancs.Answer()
+        a.add(whole.copyOf(30))
+        a.reset()
+        assertEquals("Bob", attrs(a.add(answer(8, "jp.example.chat", "Bob"))).title)
+    }
+
+    @Test fun aLengthBeyondThePacketWaitsForTheRest() {
+        // The first attribute claims 65535 bytes.
+        val lies = byteArrayOf(0, 1, 0, 0, 0, 0, -1, -1) + "x".toByteArray()
+        val a = Ancs.Answer()
+        assertNull(a.add(lies, now = 0L))
+        assertEquals("Alice", attrs(a.add(answer(2, "x", "Alice"), now = 5_000L)).title)
+    }
+
+    @Test fun aHighNumberStaysTheSameNotification() {
+        for (uid in listOf(-1, Int.MIN_VALUE, 0x80FF017F.toInt())) {
+            val asked = Ancs.askAttributes(uid)
+            assertEquals(uid, Ancs.event(byteArrayOf(0, 0, 4, 1) + asked.copyOfRange(1, 5))!!.uid)
+            assertEquals(uid, attrs(Ancs.Answer().add(answer(uid, "x", "Alice"))).uid)
+        }
+    }
 }
