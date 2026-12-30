@@ -101,6 +101,7 @@ All notable changes to this fork are recorded here. The format follows
 - On a phone or a tablet the microphone is always on (`MicSilence`, `MicGate.present`). 0.6 seconds of pure silence was taken for the switch of an Echo Show, and neither the wake word nor a tap
   worked while it lasted.
 - The microphone is opened anew when another app stops recording and when the device's own mute ends (`MicSharing.cameBack`).
+- An answer said at the end of the 15 seconds of Muse's call is waited for, up to 6 seconds more (`AnswerWait`), and an answer that comes together with the end of the time counts once.
 
 ## [0.5.0] - 2026-12-30
 
