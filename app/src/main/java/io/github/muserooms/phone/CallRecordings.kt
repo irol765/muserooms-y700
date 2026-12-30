@@ -6,7 +6,7 @@ import java.io.File
 /**
  * The recorded calls, on this device only, for a day and never more than the last few. A call is a file for each part,
  * named after when it began, the part and its seconds: 1735440000000-0-93.sealed. The files are encrypted: the
- * device's storage is not.
+ * device's storage is not. What a call has so far is a draft, 1735440000000-0-30.draft, until its part is whole.
  */
 internal class CallRecordings(
     private val dir: File,
@@ -38,11 +38,38 @@ internal class CallRecordings(
 
     @Synchronized
     fun save(startedAt: Long, part: Int, seconds: Int, ogg: ByteArray) {
-        if (part > 0 || seconds >= SHORTEST_S) {
-            dir.mkdirs()
-            File(dir, "$startedAt-$part-$seconds.sealed").writeBytes(sealer.seal(ogg))
-        }
+        if (part > 0 || seconds >= SHORTEST_S) write("$startedAt-$part-$seconds.sealed", ogg)
+        drafts().filter { it.startedAt == startedAt && it.number == part }.forEach { it.file.delete() }
         prune()
+    }
+
+    /** The part so far, in place of what was kept of it: if the app is killed in the call, this much is there. */
+    @Synchronized
+    fun draft(startedAt: Long, part: Int, seconds: Int, ogg: ByteArray) {
+        val before = drafts().filter { it.startedAt == startedAt && it.number == part }
+        val now = write("$startedAt-$part-$seconds.draft", ogg)
+        before.filter { it.file != now }.forEach { it.file.delete() }
+    }
+
+    /** Whole or not at all: the app can be killed while it writes. */
+    private fun write(name: String, ogg: ByteArray): File {
+        dir.mkdirs()
+        val file = File(dir, name)
+        val half = File(dir, "$name.tmp")
+        half.writeBytes(sealer.seal(ogg))
+        if (!half.renameTo(file)) { half.delete(); throw java.io.IOException("could not keep the recording") }
+        return file
+    }
+
+    /** Drafts of a call that is over: the app was killed in it. They are its last part. */
+    private fun takeUpDrafts() {
+        dir.listFiles { f -> f.name.endsWith(".tmp") }?.forEach { it.delete() }
+        val whole = parts().map { it.startedAt to it.number }.toSet()
+        drafts().filter { it.startedAt != recording }.groupBy { it.startedAt to it.number }.forEach { (part, drafts) ->
+            val longest = drafts.maxBy { it.seconds }
+            if (part !in whole) longest.file.renameTo(File(dir, longest.file.name.replace(".draft", ".sealed")))
+            drafts.forEach { it.file.delete() }
+        }
     }
 
     /** One of [Recording.parts] as it was recorded. */
@@ -61,13 +88,19 @@ internal class CallRecordings(
     /** Deletes what is too old or too many. */
     @Synchronized
     fun prune() {
+        takeUpDrafts()
         val all = parts()
         val keep = all.map { it.startedAt }.distinct().filter { clock() - it < KEEP_MS }.sortedDescending().take(MOST).toSet()
         all.filter { it.startedAt !in keep }.forEach { it.file.delete() }
     }
 
-    private fun parts() = dir.listFiles().orEmpty().mapNotNull { f ->
-        NAME.matchEntire(f.name)?.destructured?.let { (at, part, seconds) -> Part(f, at.toLong(), part.toInt(), seconds.toInt()) }
+    private fun parts() = named("sealed")
+    private fun drafts() = named("draft")
+
+    private fun named(kind: String) = dir.listFiles().orEmpty().mapNotNull { f ->
+        NAME.matchEntire(f.name)?.destructured?.let { (at, part, seconds, end) ->
+            Part(f, at.toLong(), part.toInt(), seconds.toInt()).takeIf { end == kind }
+        }
     }
 
     companion object {
@@ -75,6 +108,6 @@ internal class CallRecordings(
         const val KEEP_MS = 24 * 60 * 60_000L
         /** Nobody said anything worth keeping. */
         const val SHORTEST_S = 3
-        private val NAME = Regex("""(\d+)-(\d+)-(\d+)\.sealed""")
+        private val NAME = Regex("""(\d+)-(\d+)-(\d+)\.(sealed|draft)""")
     }
 }

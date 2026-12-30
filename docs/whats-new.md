@@ -54,6 +54,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - When Muse calls, an answer said at the last moment is no longer cut off.
 - The widget card no longer stays shifted when it goes away in the middle of a flip.
 - The music card is tidier when there is no track: only a note and the buttons.
+- If the app stops in the middle of a call, the recording is kept up to the last 30 seconds or so.
 
 ## 0.5.0 - 2026-12-30
 
