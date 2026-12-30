@@ -3,8 +3,8 @@ package io.github.muserooms.music
 import android.content.Context
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.MuseSpeech
 import io.github.muserooms.service.oneRound
+import io.github.muserooms.talk.MuseSpeech
 import kotlinx.coroutines.flow.StateFlow
 
 /** The phone's music plays on, quieter, while Muse talks. */

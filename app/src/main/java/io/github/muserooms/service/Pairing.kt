@@ -4,6 +4,9 @@ import io.github.muserooms.R
 import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.muse.protocol.AvatarSync
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.talk.ActiveCall
+import io.github.muserooms.talk.ChatTargets
+import io.github.muserooms.talk.EndCallSender
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay

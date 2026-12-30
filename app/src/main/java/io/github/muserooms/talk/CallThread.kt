@@ -1,0 +1,54 @@
+package io.github.muserooms.talk
+
+import android.util.Log
+import io.github.muserooms.muse.protocol.LinkSession
+import io.github.muserooms.muse.protocol.subscribeChat
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * What Muse writes in the chat of a conversation while it goes on, for its captions. Over the control link and not
+ * the call's own, so that nothing here can disturb the call. Never logs a text.
+ */
+internal class CallThread(
+    private val session: () -> LinkSession?,
+    private val speaking: () -> Boolean,
+    /** Shows the message; false when it was spoken already. */
+    private val show: (ThreadMessages.Message) -> Boolean,
+) {
+    /** Runs until cancelled. [thread]: null for the main chat. */
+    suspend fun follow(thread: String?) = coroutineScope {
+        val messages = ThreadMessages(thread, System.currentTimeMillis())
+        repeat(TRIES) {
+            val link = session()
+            if (link != null) try {
+                link.subscribeChat(thread) { event ->
+                    messages.feed(event)?.let { m -> launch { settle(); Log.i(TAG, if (show(m)) "message shown" else "message was spoken") } }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.i(TAG, "chat not followed: ${e.javaClass.simpleName}")
+            }
+            delay(AGAIN_MS)
+        }
+    }
+
+    /** What Muse says comes as a message too, often before it is spoken to the end. */
+    private suspend fun settle() {
+        delay(SETTLE_MS)
+        var left = SPEAKS_MS
+        while (speaking() && left > 0) { delay(LOOK_MS); left -= LOOK_MS }
+    }
+
+    private companion object {
+        const val TAG = "MuseRoomsChat"
+        const val TRIES = 5
+        const val AGAIN_MS = 3_000L
+        const val SETTLE_MS = 3_000L
+        const val SPEAKS_MS = 20_000L
+        const val LOOK_MS = 500L
+    }
+}

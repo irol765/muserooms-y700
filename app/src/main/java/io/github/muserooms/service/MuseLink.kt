@@ -11,6 +11,8 @@ import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.ServiceEvent
 import io.github.muserooms.muse.protocol.WaitReason
+import io.github.muserooms.talk.ChatTargets
+import io.github.muserooms.talk.EndCallSender
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference

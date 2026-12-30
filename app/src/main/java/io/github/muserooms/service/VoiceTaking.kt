@@ -1,5 +1,6 @@
 package io.github.muserooms.service
 
+import io.github.muserooms.talk.MuseVoice
 import io.github.muserooms.voice.VoiceEnrollment
 import kotlinx.coroutines.flow.StateFlow
 

@@ -556,7 +556,7 @@ class MainActivity : Activity() {
 
         perimeterView = PerimeterFrameView(this).apply {
             voiceLevel = { m ->
-                if (m == PerimeterFrameView.SignalMode.SPEAKING) io.github.muserooms.service.VoiceLevel.current()
+                if (m == PerimeterFrameView.SignalMode.SPEAKING) io.github.muserooms.talk.VoiceLevel.current()
                 else (MuseRoomsRuntime.state.value.micRms / 1800f).coerceIn(0f, 1f)
             }
         }

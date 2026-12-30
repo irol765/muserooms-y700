@@ -12,6 +12,8 @@ import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.music.MediaControls
+import io.github.muserooms.talk.ChatCommands
+import io.github.muserooms.talk.sanitizeDisplayText
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

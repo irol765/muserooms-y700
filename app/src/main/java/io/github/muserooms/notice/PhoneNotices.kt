@@ -11,12 +11,12 @@ import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.phone.CallRecord
 import io.github.muserooms.phone.PastCall
 import io.github.muserooms.service.AppStores
-import io.github.muserooms.service.CallThread
 import io.github.muserooms.service.MuseReadGate
 import io.github.muserooms.service.MuseReads
 import io.github.muserooms.service.MuseRoomsRuntime
-import io.github.muserooms.service.SameWords
 import io.github.muserooms.service.SealedFile
+import io.github.muserooms.talk.CallThread
+import io.github.muserooms.talk.SameWords
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL

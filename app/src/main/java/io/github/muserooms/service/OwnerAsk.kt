@@ -1,5 +1,8 @@
 package io.github.muserooms.service
 
+import io.github.muserooms.talk.AnswerTiming
+import io.github.muserooms.talk.ChineseAnswers
+
 /**
  * The owner's answer to a question on the screen (Muse reading the iPhone's notices, a widget
  * reaching a host): no, yes this time, or yes from now on. While a question shows, words said in
