@@ -90,6 +90,20 @@ class CallCoordinatorTest {
         val shown get() = state.value.transcriptText
     }
 
+    @Test fun wordsForAnotherChatAreTakenAtAnyPointButNotAsTheAnswerToMusesCall() {
+        val asked = mutableListOf<String>()
+        val state = MutableStateFlow(MuseRoomsUiState(callPhase = CallPhase.LISTENING))
+        val call = CallCoordinator(state, { true }, CallSilenceTimer {}, onChatWords = { asked += it; it == "メインに戻して" }) {}
+        call.onVoice(VoiceCallEvent.UserTranscript("1", "今日の天気は"))
+        val before = state.value.transcriptText
+        call.onVoice(VoiceCallEvent.UserTranscript("2", "メインに戻して"))
+        assertEquals(listOf("今日の天気は", "メインに戻して"), asked)
+        assertEquals(before, state.value.transcriptText)
+        state.value = state.value.copy(museCalling = true)
+        call.onVoice(VoiceCallEvent.UserTranscript("3", "メインに戻して"))
+        assertEquals(2, asked.size)
+    }
+
     @Test fun aSoftEndWordEndsTheCallOnlyAsTheFirstThingSaid() {
         Talk().run { says("なんでもない"); assertEquals(listOf("quick", "end"), did); assertEquals("", shown) }
         Talk().run {

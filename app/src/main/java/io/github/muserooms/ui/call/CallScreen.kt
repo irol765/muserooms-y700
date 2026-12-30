@@ -96,6 +96,7 @@ internal class CallScreen(
             if (countdown) view.context.getString(R.string.call_phase_countdown, st.hangupSeconds) else "",
             if (countdown) 0xFFFFB648.toInt() else mint,
         )
+        window.setName(st.sideChatName)
         figure.render(st, still, hasScene)
         if (st.transcriptText.isNotBlank()) lastTalk = st.transcriptText
         if (st.transcriptText != transcript) {

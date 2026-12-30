@@ -3,6 +3,7 @@ package io.github.muserooms.ui.call
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -20,6 +21,12 @@ import io.github.muserooms.ui.roundedBg
 import kotlinx.coroutines.CoroutineScope
 
 private const val HEADER_ALPHA = 0.62f
+/** The row of the [ConversationWindow.setName] line at the top. */
+private const val NAME_ROW = 40
+/** Another conversation takes the place of this one: how far past its own width the window goes, and the time out and in. */
+private const val SWAP_BEYOND_PX = 40
+private const val SWAP_OUT_MS = 260L
+private const val SWAP_IN_MS = 420L
 /** The window slides this far in from the right as a conversation starts. */
 private const val CARD_SLIDE_PX = 140
 internal const val CARD_SLIDE_MS = 600L
@@ -44,12 +51,25 @@ internal class ConversationWindow(
     var shown = false
         private set
 
+    /** What shows once the old words have left. */
+    private class Coming(val name: String, var words: CharSequence)
+    private var coming: Coming? = null
+    private var words: CharSequence = ""
+
     // A quiet status line; the captions above are what matters.
     private val status = context.label("", 17, true).apply {
         gravity = Gravity.START or Gravity.CENTER_VERTICAL
         setTextColor(mint)
         alpha = HEADER_ALPHA
         letterSpacing = 0.02f
+    }
+    /** What the conversation is in; the words start under it. */
+    private val name = context.label("", 17, true).apply {
+        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        alpha = HEADER_ALPHA
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+        visibility = View.GONE
     }
     private val captions = CaptionsView(context, scope, ::showJump).apply { setOnClickListener { onTap() } }
     private val jump = TextView(context).apply {
@@ -68,6 +88,9 @@ internal class ConversationWindow(
         setOnClickListener { captions.toLatest() }
     }
 
+    /** All that moves with the window. */
+    private val parts = listOf(card, name, captions, status, jump)
+
     /** Puts the [card] in [layer], under what the caller adds before [placeContents]. */
     fun placeCard(layer: FrameLayout) = layer.place(card, box.x, box.y, box.w, box.h)
 
@@ -76,6 +99,7 @@ internal class ConversationWindow(
         // From the card's top edge, so old lines fade out inside it; 24 units in from both sides, and
         // it ends above the button in the corner.
         layer.place(captions, box.x + 24, box.y, box.w - 48, 40 - box.y + box.h - 70)
+        layer.place(name, box.x + 24, box.y + 12, box.w - 48, NAME_ROW - 12)
         // Centered in the card, on the corner button's row.
         layer.place(jump, box.x + (box.w - 140) / 2, box.y + box.h - 46 - 22, 140, 44)
     }
@@ -85,16 +109,71 @@ internal class ConversationWindow(
         status.text = text
     }
 
-    fun setWords(text: CharSequence) = captions.show(text)
+    /**
+     * A line at the top of the window; empty for none, and then the words use its place. In view, the change is a
+     * change of conversations: the window leaves to the right, and then the new one comes in from there.
+     */
+    fun setName(text: String) {
+        if ((coming?.name ?: name.text.toString()) == text) return
+        val before = coming
+        coming = Coming(text, before?.words ?: words)
+        if (before != null) return // On its way out already.
+        if (!shown || !card.isShown) return settle()
+        captions.toLatest()
+        hideJump()
+        val away = (box.w + SWAP_BEYOND_PX).toFloat()
+        for (v in parts) {
+            v.animate().cancel()
+            v.animate().translationX(away).setDuration(SWAP_OUT_MS).setInterpolator(AccelerateInterpolator(1.5f))
+                .withEndAction(if (v === card) Runnable { settle(); comeIn(away) } else null).start()
+        }
+    }
 
-    /** A new conversation starts without the button, with no fade left over from the last one. */
-    fun reset() {
-        captions.reset()
+    private fun comeIn(from: Float) {
+        for (v in parts) {
+            v.translationX = from
+            v.animate().translationX(0f).setDuration(SWAP_IN_MS).setInterpolator(PathInterpolator(0.2f, 0f, 0f, 1f)).start()
+        }
+    }
+
+    /** Puts the name and the words that come at their place, without their way in. */
+    private fun settle() {
+        val next = coming ?: return
+        coming = null
+        for (v in parts) {
+            v.animate().cancel()
+            v.translationX = 0f
+        }
+        name.text = next.name
+        val row = if (next.name.isEmpty()) 0 else NAME_ROW
+        name.visibility = if (row == 0) View.GONE else View.VISIBLE
+        captions.layoutParams = (captions.layoutParams as FrameLayout.LayoutParams).apply {
+            topMargin = box.y + row
+            height = 40 - box.y + box.h - 70 - row
+        }
+        captions.show(next.words)
+    }
+
+    fun setWords(text: CharSequence) {
+        words = text
+        val next = coming
+        if (next == null) captions.show(text) else next.words = text
+    }
+
+    /** At once, with no fade left half way. */
+    private fun hideJump() {
         jump.animate().cancel()
         jump.visibility = View.GONE
         fades.mark(jump, false)
         status.animate().cancel()
         status.alpha = HEADER_ALPHA
+    }
+
+    /** A new conversation starts without the button, with no fade left over from the last one. */
+    fun reset() {
+        settle()
+        captions.reset()
+        hideJump()
     }
 
     /**
@@ -104,8 +183,9 @@ internal class ConversationWindow(
     fun slide(show: Boolean) {
         if (shown == show) return
         shown = show
+        settle()
         val shift = CARD_SLIDE_PX.toFloat()
-        for (v in listOf<View>(card, captions, status, jump)) {
+        for (v in parts) {
             v.animate().cancel()
             if (show) {
                 v.translationX = shift

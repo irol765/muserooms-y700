@@ -125,7 +125,7 @@ class DeviceControlsTest {
         assertTrue(guide.contains(ChatTargets.FIRST_MESSAGE))
         assertTrue(guide.contains("confirmed=true"))
         assertTrue(guide.contains("select=false"))
-        assertTrue(guide.contains("end the call"))
+        assertTrue(guide.contains("reopens=true"))
     }
 
     @Test fun rejectsUnpairedMediaAccess() {

@@ -130,6 +130,25 @@ class ConversationTest {
         assertEquals(listOf("end sound", "close", "let sleep", "next in 700"), steps)
     }
 
+    @Test fun movingToAnotherChatStaysOnTheScreenAndStartsAtOnce() {
+        val connected = CompletableDeferred<Unit>()
+        talk = { connected.await() }
+        assertTrue(conversation.start())
+        state.update { it.copy(callPhase = CallPhase.LISTENING, transcriptText = "words") }
+        steps.clear()
+
+        conversation.hangUp("chat_switch", chime = false, movingTo = "Cooking")
+
+        assertEquals(CallPhase.CONNECTING, state.value.callPhase)
+        assertEquals("Cooking", state.value.activeChatName)
+        assertEquals("", state.value.transcriptText)
+        assertEquals(listOf("close", "let sleep"), steps)
+        assertFalse(calls.active)
+        assertTrue(conversation.start())
+        conversation.hangUp()
+        assertEquals(CallPhase.IDLE, state.value.callPhase)
+    }
+
     @Test fun hangingUpBeforeItIsShownStopsTheStart() {
         room.whileSilencing = { conversation.hangUp("owner_switched") }
         assertFalse(conversation.start())

@@ -119,6 +119,12 @@ All notable changes to this fork are recorded here. The format follows
   reports late are heard, a call ends on silence again, and a video call survives a passing network error.
 - Settings: the size of room videos ("½", scaled up) is gone (`SceneSize`). Muse's video generation always makes 720p, so asking for a smaller scene
   did not make a smaller video. Rooms made at half size still show.
+- `chat.switch`, and `chat.create` with `select=true`, move the conversation that is on: it closes at once and a new one opens in the
+  chosen chat, over a connection made ahead and with the card still on the screen (`ChatMove`; `reopens` in the result). Before, the choice was used from the next conversation. A talk in a held phone call stays.
+  The guide says that only these commands move the calls: Muse had made a side chat of its own instead, and told the owner it had switched.
+- "Go back to main" or "switch to the … chat", said on its own in a conversation, is taken by the device itself (`ChatWords`): Muse sometimes only
+  answered, without running `chat.switch`.
+- The conversation shows the name of the side chat it is in, and changes to it with a short move (`ConversationWindow.setName`).
 
 ## [0.5.0] - 2026-12-30
 

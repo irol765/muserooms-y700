@@ -7,6 +7,7 @@ import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.run
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONObject
@@ -23,6 +24,15 @@ class MuseCommandsTest {
     private val store by lazy { GadgetStateStore(temp.root) }
     private val app by lazy { FakeContext(temp.root) }
     private val state = MutableStateFlow(MuseRoomsUiState(isPaired = true, pairedOwnerKey = "hanako", linkConnected = true))
+    /** No conversation is on. */
+    private val noMove = ChatMove(CoroutineScope(Dispatchers.Unconfined), state, object : ChatMove.Room {
+        override val current = 0L
+        override val free = true
+        override fun prepare() = Unit
+        override fun leave(call: Long, chat: String) = Unit
+        override fun start() = false
+        override fun giveUp() = Unit
+    })
     private val texts = AppTexts { null }
     private val permissions = CommandPermissions()
     private val steps = mutableListOf<String>()
@@ -42,7 +52,7 @@ class MuseCommandsTest {
     }
     private val chat = ChatController(state, { store.matchesPairing(it) }, { null }, { temp.root }, { emptySet() }, texts::get)
     private val made by lazy {
-        MuseCommands({ store }, { app }, permissions, ChatCommands(state, chat, texts),
+        MuseCommands({ store }, { app }, permissions, ChatCommands(state, chat, texts, noMove),
             DeviceCommandHandler(state, { store }, { app }, {}, { owner, text -> saved[owner] = text }), room, { 0L }) { beforeMain(); Dispatchers.Unconfined }
     }
 
@@ -118,7 +128,7 @@ class MuseCommandsTest {
     }
 
     @Test fun aNewChatNeedsTheOwnersYes() {
-        val chats = ChatCommands(state, ChatController(state, { true }, { null }, { temp.root }, { emptySet() }, texts::get), texts)
+        val chats = ChatCommands(state, ChatController(state, { true }, { null }, { temp.root }, { emptySet() }, texts::get), texts, noMove)
             .commands(closedSession(), "hanako")
         assertRefused("confirmation_required") { chats.run("chat.create", "name" to "Cooking", "select" to true, "confirmed" to false) }
         assertTrue(temp.root.list().orEmpty().none { it.startsWith("call-chats") })

@@ -15,6 +15,8 @@ internal class CallCoordinator(
     private val onEndWord: () -> Unit = {},
     /** The user's first words were only a quick action ("next song"); true when the device took it. */
     private val onQuickAction: (String) -> Boolean = { false },
+    /** The user asked for another chat ("back to main"), at any point; true when the device took it. */
+    private val onChatWords: (String) -> Boolean = { false },
     /** Muse started working on what was said, the first time in this call. */
     private val onThinking: () -> Unit = {},
     /** Muse started speaking, or the user said more: the conversation shows. */
@@ -104,6 +106,7 @@ internal class CallCoordinator(
                         return
                     }
                 }
+                if (!museAnswer && cleaned.isNotBlank() && onChatWords(cleaned)) return
                 // A question on screen (Muse reading the notices, a widget's hosts): "いいよ", "今後も許可" or "だめ" answers it.
                 if (cleaned.isNotBlank() && !museAnswer) OwnerAsk.answerByVoice(cleaned)
                 // "Hey Muse ... never mind": the first words being only an end word close
