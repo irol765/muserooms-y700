@@ -11,7 +11,6 @@ import android.os.UserManager
 import android.provider.Settings
 import android.util.Log
 import io.github.muserooms.ui.MainActivity
-import io.github.muserooms.kiosk.KioskAdminReceiver
 
 /**
  * Kiosk mode: while this app is device owner and the kiosk is enabled, the screen is locked to
@@ -40,12 +39,6 @@ object Kiosk {
         UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES,
     )
 
-    private fun admin(ctx: Context) = ComponentName(ctx, KioskAdminReceiver::class.java)
-    private fun dpm(ctx: Context) = ctx.getSystemService(DevicePolicyManager::class.java)
-
-    fun isDeviceOwner(ctx: Context): Boolean =
-        dpm(ctx)?.isDeviceOwnerApp(ctx.packageName) == true
-
     fun isEnabled(ctx: Context): Boolean =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, true)
 
@@ -55,9 +48,9 @@ object Kiosk {
 
     /** Applies the device-owner policies for the current enabled state. No-op unless device owner. */
     fun applyPolicies(ctx: Context) {
-        if (!isDeviceOwner(ctx)) return
-        val d = dpm(ctx) ?: return
-        val a = admin(ctx)
+        if (!DeviceOwner.isThisApp(ctx)) return
+        val d = DeviceOwner.policies(ctx) ?: return
+        val a = DeviceOwner.admin(ctx)
         try {
             if (isEnabled(ctx)) {
                 d.setLockTaskPackages(a, arrayOf(ctx.packageName, SETTINGS_PACKAGE))
@@ -88,7 +81,7 @@ object Kiosk {
 
     /** Called from MainActivity.onResume: enters lock task when the kiosk is on. */
     fun enter(activity: Activity) {
-        if (!isDeviceOwner(activity) || !isEnabled(activity)) return
+        if (!DeviceOwner.isThisApp(activity) || !isEnabled(activity)) return
         if (!appliedOnResume) {
             applyPolicies(activity)
             appliedOnResume = true
@@ -112,7 +105,7 @@ object Kiosk {
     }
 
     fun turnOn(ctx: Context): String {
-        if (!isDeviceOwner(ctx)) return "ERROR: not device owner"
+        if (!DeviceOwner.isThisApp(ctx)) return "ERROR: not device owner"
         setEnabled(ctx, true)
         applyPolicies(ctx)
         ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -120,18 +113,18 @@ object Kiosk {
     }
 
     fun turnOff(ctx: Context): String {
-        if (!isDeviceOwner(ctx)) return "ERROR: not device owner"
+        if (!DeviceOwner.isThisApp(ctx)) return "ERROR: not device owner"
         setEnabled(ctx, false)
         applyPolicies(ctx)
         return "OK: kiosk off (device owner kept)"
     }
 
     fun removeOwner(ctx: Context): String {
-        if (!isDeviceOwner(ctx)) return "OK: not device owner"
+        if (!DeviceOwner.isThisApp(ctx)) return "OK: not device owner"
         setEnabled(ctx, false)
         applyPolicies(ctx)
         return try {
-            dpm(ctx)?.clearDeviceOwnerApp(ctx.packageName)
+            DeviceOwner.policies(ctx)?.clearDeviceOwnerApp(ctx.packageName)
             "OK: device owner removed"
         } catch (e: Exception) {
             "ERROR: ${e.message}"
