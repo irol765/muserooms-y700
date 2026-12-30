@@ -107,6 +107,7 @@ All notable changes to this fork are recorded here. The format follows
 - The music card with no track shows only the note and the buttons, with no "Not playing", device name or lone 0:00, says "Playing" when only the title is unknown, and leaves no empty line for the artist.
 - A recorded call survives the app being killed: what there is of it is kept every 30 seconds, encrypted, and becomes a recording the next time.
 - A question for the owner that nobody answers leaves the screen in the rest it woke it from, so a rest from the top button does not listen for the wake word afterwards.
+- A scheduled notice whose message surely never reached Muse (refused, or no link) is sent again, up to 3 times.
 
 ## [0.5.0] - 2026-12-30
 

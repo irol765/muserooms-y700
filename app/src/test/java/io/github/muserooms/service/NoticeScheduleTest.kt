@@ -44,4 +44,18 @@ class NoticeScheduleTest {
         assertTrue(NoticeControls.isDue(n, at("23:55", 27)))
         assertFalse(NoticeControls.isDue(n.copy(lastRun = LocalDate.of(2026, 12, 28)), at("23:56", 27)))
     }
+
+    @Test fun sentAgainOnlyWhenItSurelyNeverArrived() {
+        for (said in listOf("WebSocket not connected", "WebSocket send failed", "Chat request rejected", "Chat request refused: HTTP 404"))
+            assertTrue(said, NoticeControls.neverArrived(java.io.IOException(said)))
+        for (said in listOf("Noise session ended", "Noise send failed", "Chat request refused: HTTP 504", "Invalid chat response", null))
+            assertFalse("$said", NoticeControls.neverArrived(java.io.IOException(said)))
+        assertFalse(NoticeControls.refused(java.io.IOException("WebSocket not connected")))
+    }
+
+    @Test fun triesThreeTimesForOneShowing() {
+        val monday = notice("07:00", last = LocalDate.of(2026, 12, 27)).copy(name = "tries")
+        assertEquals(listOf(true, true, false), List(3) { NoticeControls.sendAgain(monday) })
+        assertTrue(NoticeControls.sendAgain(monday.copy(lastRun = LocalDate.of(2026, 12, 28))))
+    }
 }
