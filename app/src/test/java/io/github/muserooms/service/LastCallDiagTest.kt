@@ -26,4 +26,12 @@ class LastCallDiagTest {
         val line = LastCallDiag.lineFor("session_begin", "not sent", error, "", 0L)
         assertTrue(line.endsWith(error))
     }
+
+    @Test fun `a refusal body is read, and cut at 500 characters`() {
+        val refused = io.github.muserooms.muse.protocol.HttpStatusException(403, "denied: ".toByteArray())
+        assertEquals("denied: ", LastCallDiag.httpBodyHead(refused))
+        val long = io.github.muserooms.muse.protocol.HttpStatusException(403, "y".repeat(900).toByteArray())
+        assertEquals(500, LastCallDiag.httpBodyHead(long)?.length)
+        assertEquals(null, LastCallDiag.httpBodyHead(IllegalStateException("no body")))
+    }
 }

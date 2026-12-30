@@ -1761,7 +1761,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                             throw e
                         } catch (e: Exception) {
                             // TEMP-WK424-CALLDIAG: why the transport never came up, in its own words.
-                            LastCallDiag.server(appContext, "transport_error=" + e.javaClass.simpleName + ": " + (e.message ?: ""))
+                            LastCallDiag.server(appContext, "transport_error=" + e.javaClass.simpleName + ": " + (e.message ?: "") +
+                                (LastCallDiag.httpBodyHead(e)?.let { " http_body=" + it } ?: ""))
                             stopDef.complete(Unit)
                             sessJob.join()
                             if (!isCallGenActive(callGen)) return null
@@ -1928,7 +1929,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                         if (admissionSent || !isCallGenActive(callGen)) throw e
                         Log.w(TAG, "Prewarmed transport failed before admission, reopening")
                         // TEMP-WK424-CALLDIAG: why the prewarmed transport failed, in its own words.
-                        LastCallDiag.server(appContext, "prewarmed_error=" + e.javaClass.simpleName + ": " + (e.message ?: ""))
+                        LastCallDiag.server(appContext, "prewarmed_error=" + e.javaClass.simpleName + ": " + (e.message ?: "") +
+                            (LastCallDiag.httpBodyHead(e)?.let { " http_body=" + it } ?: ""))
                         synchronized(callLock) {
                             if (isCallGenActive(callGen)) {
                                 currentCall = null
@@ -1976,6 +1978,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 Log.w(TAG, "Call failed: ${e.javaClass.simpleName}: ${e.message}")
                 // TEMP-WK424-CALLDIAG: the end is the exception itself, class and message whole.
                 LastCallDiag.end(appContext, e.javaClass.simpleName + ": " + (e.message ?: ""))
+                // TEMP-WK424-CALLDIAG: a refusal's body, when the exception carries one.
+                LastCallDiag.httpBodyHead(e)?.let { LastCallDiag.server(appContext, "http_body=" + it) }
                 if (isCallGenActive(callGen)) {
                     _state.update {
                         if (it.showsEndWarning()) it else it.copy(
