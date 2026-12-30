@@ -221,7 +221,7 @@ object MuseRoomsRuntime {
         if (st.museCalling) busy("it is already calling")
         // The owner chose not to be heard: no ring that opens the microphone.
         if (st.resting && !st.restListens) busy("the owner has set the Echo Show to rest")
-        museAnswer = null
+        museAnswer.set(null)
         museUnclearGen = 0L
         _state.update { it.copy(museCalling = true, museUnclear = false, museCallTopic = topic) }
         var answeringGen = 0L
@@ -229,10 +229,10 @@ object MuseRoomsRuntime {
         /** Until when the microphone may still open again after an unclear answer; 0 for the first time. */
         var reopenUntil = 0L
         try {
-            speak(session, path) { _state.value.museCalling && museAnswer == null && !ownerOnPhone() }
-            var until = 0L
-            while (museAnswer == null && _state.value.museCalling) {
-                if (ownerOnPhone()) { museAnswer = "phone"; break }
+            speak(session, path) { _state.value.museCalling && museAnswer.get() == null && !ownerOnPhone() }
+            var wait = AnswerWait(MUSE_ANSWER_WAIT_MS)
+            while (museAnswer.get() == null && _state.value.museCalling) {
+                if (ownerOnPhone()) { settleMuseCall("phone"); break }
                 if (MuseVoice.playing || _state.value.museSpeaking) { delay(150L); continue }
                 if (answeringGen == 0L) {
                     // The message is over: the microphone opens for the answer, the ring card still up.
@@ -240,34 +240,33 @@ object MuseRoomsRuntime {
                     if (!isCallActive && !startVoiceCall(answering = true)) {
                         // The call with the unclear answer may still be closing.
                         if (SystemClock.elapsedRealtime() < reopenUntil) { delay(150L); continue }
-                        museAnswer = "no_answer"
+                        settleMuseCall("no_answer")
                         break
                     }
                     answeringGen = activeCallGen
                 }
                 if (museUnclearGen == answeringGen) {
-                    if (askedAgain == MUSE_ASK_AGAIN) { museAnswer = "unclear"; break }
+                    if (askedAgain == MUSE_ASK_AGAIN) { settleMuseCall("unclear"); break }
                     askedAgain++
                     answeringGen = 0L
-                    until = 0L
+                    wait = AnswerWait(MUSE_ANSWER_WAIT_MS)
                     reopenUntil = SystemClock.elapsedRealtime() + CLOSED_BY_MS
                     continue
                 }
-                if (!isCallGenActive(answeringGen)) { museAnswer = "no_answer"; break }
+                if (!isCallGenActive(answeringGen)) { settleMuseCall("no_answer"); break }
                 // The answer time below rules while it waits, not the call's silence timer.
                 activeSilenceTimer?.speech()
-                val now = SystemClock.elapsedRealtime()
                 // The time to answer runs from when the microphone listens, not while it connects.
-                if (until == 0L && _state.value.callPhase == CallPhase.LISTENING) until = now + MUSE_ANSWER_WAIT_MS
-                if (until != 0L && now > until) {
-                    museAnswer = "no_answer"
-                    hangupCall("no_answer", expectedCall = answeringGen)
+                val heard = _state.value
+                if (wait.over(SystemClock.elapsedRealtime(), heard.callPhase == CallPhase.LISTENING, heard.micRms, heard.callPhase == CallPhase.THINKING)) {
+                    // Unless the owner answered in this very moment.
+                    if (settleMuseCall("no_answer")) hangupCall("no_answer", expectedCall = answeringGen)
                     break
                 }
                 delay(150L)
             }
         } finally {
-            if (museAnswer == null) {
+            if (settleMuseCall("cancelled")) {
                 // Cancelled or failed: nothing may keep ringing or listening.
                 if (answeringGen != 0L && isCallGenActive(answeringGen)) hangupCall("muse_call_cancelled", expectedCall = answeringGen)
                 stopVoice()
@@ -275,7 +274,7 @@ object MuseRoomsRuntime {
             _state.update { it.copy(museCalling = false, museUnclear = false) }
         }
         fun ended(answer: String, note: String) = JSONObject().put("answer", answer).put("note", note)
-        return when (museAnswer) {
+        return when (museAnswer.get()) {
             "accepted" -> ended("accepted", "They said yes and the conversation is on: go on to your point. " +
                 "They have heard your call, so do not ask again.")
             "declined" -> ended("declined", "The owner cannot talk now.")
@@ -289,14 +288,18 @@ object MuseRoomsRuntime {
     /** The silence timer of the call on now, so Muse's call can hold it while it waits for the answer. */
     @Volatile private var activeSilenceTimer: CallSilenceTimer? = null
 
-    /** How Muse's call was answered: accepted, declined, unclear, phone (the owner's phone needs them) or no_answer; null while it rings. */
-    @Volatile private var museAnswer: String? = null
+    /** How Muse's call was answered: accepted, declined, unclear, phone (the owner's phone needs them), no_answer or cancelled; null while it rings. */
+    private val museAnswer = java.util.concurrent.atomic.AtomicReference<String?>()
+
+    /** Takes [answer] when there is none yet: a press on the button and the end of the time can come together, and only the first counts. */
+    private fun settleMuseCall(answer: String): Boolean = museAnswer.compareAndSet(null, answer)
+
     /** The call whose answer said neither yes nor no; 0 when none did. */
     @Volatile private var museUnclearGen = 0L
 
     /** The owner's first words to Muse's call: a yes goes on as the conversation in this call, a no ends it, and null (neither) has [callOwner] ask again. */
     private fun museCallAnswered(yes: Boolean?, callGen: Long) {
-        if (!_state.value.museCalling || museAnswer != null || museUnclearGen == callGen) return
+        if (!_state.value.museCalling || museAnswer.get() != null || museUnclearGen == callGen) return
         if (yes == null) {
             Log.i(TAG, "Muse's call: the answer was not clear")
             _state.update { it.copy(museUnclear = true) }
@@ -305,8 +308,8 @@ object MuseRoomsRuntime {
             hangupCall("muse_call_unclear", expectedCall = callGen, chime = false)
             return
         }
+        if (!settleMuseCall(if (yes) "accepted" else "declined")) return
         Log.i(TAG, "Muse's call: ${if (yes) "accepted" else "declined"} by voice")
-        museAnswer = if (yes) "accepted" else "declined"
         // The conversation opens on the right at once, as one answered by the button.
         _state.update { it.copy(museCalling = false, museCallTalk = yes) }
         if (!yes) hangupCall("muse_call_declined")
@@ -340,8 +343,7 @@ object MuseRoomsRuntime {
 
     /** The answer button on Muse's call: a conversation where Muse speaks first. */
     fun answerMuseCall() {
-        if (!_state.value.museCalling || museAnswer != null) return
-        museAnswer = "accepted"
+        if (!_state.value.museCalling || !settleMuseCall("accepted")) return
         _state.update { it.copy(museCalling = false) }
         openMuseConversation()
     }
@@ -354,8 +356,7 @@ object MuseRoomsRuntime {
 
     /** The decline button on Muse's call. */
     fun declineMuseCall() {
-        if (!_state.value.museCalling || museAnswer != null) return
-        museAnswer = "declined"
+        if (!_state.value.museCalling || !settleMuseCall("declined")) return
         _state.update { it.copy(museCalling = false) }
         if (isCallActive) hangupCall("muse_call_declined") else stopVoice()
     }

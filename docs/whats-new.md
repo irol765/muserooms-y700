@@ -51,6 +51,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - On Android 14 and later, the app no longer stops when it is opened for the first time, before the microphone is allowed.
 - On a phone or tablet, silence from the microphone is no longer taken for the Echo Show's microphone switch, which stopped both "Hey Muse" and taps.
 - After another app has used the microphone, "Hey Muse" works again by itself.
+- When Muse calls, an answer said at the last moment is no longer cut off.
 
 ## 0.5.0 - 2026-12-30
 
