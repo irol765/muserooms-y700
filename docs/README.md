@@ -59,7 +59,7 @@ For people who use it:
 | [user-guide.md](user-guide.md) | How to talk to Muse, the room, widgets, music, settings |
 | [rooms.md](rooms.md) | Having Muse make its room: steps, example pictures, videos |
 | [kiosk.md](kiosk.md) | What the app does as a kiosk, and stopping it |
-| [security.md](security.md) | What is sent, what is stored, known weak points |
+| [security.md](security.md) | What is sent, what is stored, known gaps |
 | [top-button.md](top-button.md) | The top button |
 | [phone-gate.md](phone-gate.md) | Talk only while the device you set is connected |
 | [bluetooth-music.md](bluetooth-music.md) | Music over Bluetooth |

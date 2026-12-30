@@ -59,7 +59,7 @@ Android 11以降がもう動いていて、アプリだけを入れたいとき�
 | [user-guide.md](user-guide.md) | 話しかけ方、部屋、ウィジェット、音楽、設定 |
 | [rooms.md](rooms.md) | Museに部屋を作ってもらう流れ、例の画像、動画 |
 | [kiosk.md](kiosk.md) | キオスクのときのアプリの動きと、止め方 |
-| [security.md](security.md) | 送るもの、保存するもの、分かっている弱点 |
+| [security.md](security.md) | 送るもの、保存するもの、守れていないところ |
 | [top-button.md](top-button.md) | 上のボタン |
 | [phone-gate.md](phone-gate.md) | 設定した端末がつながっているときだけ話す |
 | [bluetooth-music.md](bluetooth-music.md) | Bluetoothで流す音楽 |
