@@ -32,6 +32,7 @@ If you find a security vulnerability, please do not write it in an issue. Send i
 | SDK token, pairing data | The app's private storage (`files/musegadget/`) |
 | Room videos, widgets, notices | The app's private storage. They are deleted when you unpair from Muse. |
 | Settings, the name and address of the device you set | The app's private storage. They stay after you unpair. |
+| The names and IDs of the side chats made on the device | The app's private storage (`files/musegadget/`). They stay after you unpair, and are used again only when you pair with the same Muse. |
 | The iPhone's notifications and calls (history) | The app's private storage, encrypted, for 7 days and up to 500. They are deleted when you clear them or unpair from Muse. |
 | The names of the iPhone's apps that sent notifications, and which of them you turned off | The app's private storage. They are deleted when you unpair from Muse. |
 | A wake word of your own, and the recordings of your voice for it | The app's private storage, encrypted. The recordings are deleted when you switch to the word or cancel sending them. Both are deleted when you unpair from Muse. |

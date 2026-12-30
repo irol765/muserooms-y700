@@ -3,6 +3,7 @@ package io.github.muserooms.service
 import io.github.muserooms.muse.protocol.CommandFailure
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
@@ -80,22 +81,41 @@ data class ChatTargets(
             if (dir == null) return null
             val file = File(dir, FILE)
             if (!file.exists()) return ChatTargets()
+            val (savedOwner, chats) = read(file, extraMainNames) ?: return null
+            return if (savedOwner == owner) chats else ChatTargets()
+        }
+
+        /**
+         * Pairing again gives the device a new [owner] key. When it is still the same Muse ([vm]), the chats made under the
+         * last pairing are saved for this one. Null when there is nothing to take over.
+         */
+        internal fun takeOver(dir: File?, owner: String, vm: String, extraMainNames: Set<String> = emptySet()): ChatTargets? {
+            val file = File(dir ?: return null, FILE)
+            if (owner.isEmpty() || vm.isBlank() || !file.exists()) return null
+            val (savedOwner, chats) = read(file, extraMainNames) ?: return null
+            if (savedOwner == owner || chats.vmId != vm || chats.threads.isEmpty()) return null
             return try {
-                val data = JSONObject(file.readText())
-                val savedOwner = data.get("owner") as String
-                require(savedOwner.isNotBlank())
-                if (savedOwner != owner) return ChatTargets()
-                val saved = data.getJSONObject("threads")
-                val threads = saved.keys().asSequence().associateWith { name ->
-                    require(validName(name))
-                    (saved.get(name) as String).also { require(UUID.fromString(it).toString() == it) }
-                }
-                val vm = data.get("vm") as String
-                require(threads.isEmpty() || vm.isNotBlank())
-                ChatTargets(threads = threads, vmId = vm).select(data.get("selected") as String, extraMainNames)
-            } catch (_: Exception) {
-                null
+                chats.also { it.save(dir, owner) }
+            } catch (_: IOException) {
+                null // Not kept, so not shown either; the next connection tries again.
             }
+        }
+
+        /** The owner key and the chats of [file], or null when it is damaged. */
+        private fun read(file: File, extraMainNames: Set<String>): Pair<String, ChatTargets>? = try {
+            val data = JSONObject(file.readText())
+            val owner = data.get("owner") as String
+            require(owner.isNotBlank())
+            val saved = data.getJSONObject("threads")
+            val threads = saved.keys().asSequence().associateWith { name ->
+                require(validName(name))
+                (saved.get(name) as String).also { require(UUID.fromString(it).toString() == it) }
+            }
+            val vm = data.get("vm") as String
+            require(threads.isEmpty() || vm.isNotBlank())
+            owner to ChatTargets(threads = threads, vmId = vm).select(data.get("selected") as String, extraMainNames)
+        } catch (_: Exception) {
+            null
         }
     }
 }

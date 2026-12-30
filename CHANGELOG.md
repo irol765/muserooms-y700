@@ -110,6 +110,8 @@ All notable changes to this fork are recorded here. The format follows
 - A scheduled notice whose message surely never reached Muse (refused, or no link) is sent again, up to 3 times.
 - `sound.play`, `sound.speak` and `muserooms.call` answer "busy" while the owner records their wake word.
 - Unpairing also forgets the iPhone's app names and which of them were turned off (`PhoneNotices.forgetOwner`).
+- Pairing again with the same Muse carries over the list of side chats made on the device, and the one chosen (`ChatTargets.takeOver`, #73). They were tied to
+  the pairing, whose key is new each time. Another Muse never gets them: they are taken over only when the Muse's VM ID matches.
 
 ## [0.5.0] - 2026-12-30
 

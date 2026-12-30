@@ -101,6 +101,35 @@ class ChatTargetsTest {
             assertNull(ChatTargets.load(dir, "owner"))
         }
     }
+
+    @Test fun pairingAgainWithTheSameMuseKeepsTheChatsAndTheChoice() = runBlocking {
+        val dir = temp.newFolder()
+        val chats = ChatTargets().create("Living Room", true, "vm") { _, _ -> }.create("Cooking", false, "vm") { _, _ -> }
+        chats.save(dir, "first pairing")
+        assertEquals(chats, ChatTargets.takeOver(dir, "second pairing", "vm"))
+        assertEquals(chats, ChatTargets.load(dir, "second pairing"))
+        assertEquals("only once", null, ChatTargets.takeOver(dir, "second pairing", "vm"))
+    }
+
+    @Test fun anotherMuseNeverGetsTheChats() = runBlocking {
+        val dir = temp.newFolder()
+        val chats = ChatTargets().create("Cooking", true, "vm") { _, _ -> }
+        chats.save(dir, "first pairing")
+        for (vm in listOf("other", "", " ")) assertNull(ChatTargets.takeOver(dir, "second pairing", vm))
+        assertNull(ChatTargets.takeOver(dir, "", "vm"))
+        assertEquals(ChatTargets(), ChatTargets.load(dir, "second pairing"))
+        assertEquals("the first Muse can still come back", chats, ChatTargets.takeOver(dir, "third pairing", "vm"))
+    }
+
+    @Test fun nothingOrDamagedChatsAreNotTakenOver() {
+        val dir = temp.newFolder()
+        assertNull(ChatTargets.takeOver(null, "owner", "vm"))
+        assertNull(ChatTargets.takeOver(dir, "owner", "vm"))
+        File(dir, "call-chats.json").writeText("{")
+        assertNull(ChatTargets.takeOver(dir, "owner", "vm"))
+        assertEquals("{", File(dir, "call-chats.json").readText())
+    }
+
     @Test fun reservedNamesAndStoredDestinationsAreLocaleIndependent() = runBlocking {
         val english = setOf("Main", "Main Chat")
         val japanese = setOf("メイン", "メインチャット")

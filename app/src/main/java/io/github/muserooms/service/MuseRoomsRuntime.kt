@@ -2504,6 +2504,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             AvatarAssets()
         }
         val name = resolvedMuseName?.takeIf { it.isNotBlank() } ?: "Muse"
+        val keptChats = ChatTargets.takeOver(baseDir, ownerKey, vmId, mainChatNames())
         _state.update { prev ->
             if (activeControlLink.get() !== link || !session.isReadyAndOpen || (st != null && !st.matchesPairing(ownerKey))) {
                 prev
@@ -2512,7 +2513,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 prev.copy(
                     isPaired = true,
                     pairedOwnerKey = ownerKey,
-                    chats = if (sameOwner) prev.chats else ChatTargets.load(baseDir, ownerKey, mainChatNames()),
+                    chats = keptChats ?: if (sameOwner) prev.chats else ChatTargets.load(baseDir, ownerKey, mainChatNames()),
                     pairedUsername = pairingUsername,
                     museName = name,
                     linkConnected = true,
