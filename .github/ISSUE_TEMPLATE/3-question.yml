@@ -38,11 +38,42 @@ body:
       description: |
         試したことや、読んだページを書いてください。
         请写出您尝试过的方法和看过的页面。
+  - type: checkboxes
+    id: device
+    attributes:
+      label: Device
+      description: |
+        使っている端末を選んでください。いくつでも選べます。
+        请选择您使用的设备，可以多选。
+      options:
+        - label: Echo Show 5, 1st generation (checkers)
+        - label: Echo Show 5, 2nd generation (cronos)
+        - label: Echo Spot, 2017 (rook)
+        - label: Echo Show 8, 1st generation (crown)
+        - label: Echo Show 8, 2nd generation (athena)
+        - label: Other
+        - label: None yet
+  - type: input
+    id: other
+    attributes:
+      label: If other, which one?
+      description: |
+        「Other」を選んだときだけ、機種名を書いてください。
+        仅在选择“Other”时填写设备型号。
+      placeholder: Echo Show 10, Pixel Tablet
   - type: input
     id: system
     attributes:
-      label: Device and MuseRooms version
+      label: Android version
       description: |
-        端末と、MuseRoomsのバージョンを書いてください。
-        请填写设备和 MuseRooms 的版本。
-      placeholder: Echo Show 5, 1st generation, v0.5.0
+        AndroidかLineageOSのバージョンを書いてください。
+        请填写 Android 或 LineageOS 的版本。
+      placeholder: LineageOS 18.1 (Android 11)
+  - type: input
+    id: version
+    attributes:
+      label: MuseRooms version
+      description: |
+        MuseRoomsのバージョンを書いてください。
+        请填写 MuseRooms 的版本。
+      placeholder: v0.5.0
