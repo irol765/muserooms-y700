@@ -30,8 +30,8 @@ import io.github.muserooms.R
 /**
  * The card for a call, the iPhone's or Muse's: an icon, who it is, and round buttons with their names,
  * all centred, and at times small ones in the top corners. A tap on
- * the name shows the number for a moment. Clear, like the talk card: the window behind it is the activity's. Taps stop on it.
- * [show] fills it; coming and going is the activity's part.
+ * the name shows the number for a moment. Clear, like the talk card: the window behind it is the CardWindow. Taps stop on it.
+ * [show] fills it; coming and going is the RingCard's part.
  */
 @SuppressLint("ViewConstructor")
 internal class CallCard(
