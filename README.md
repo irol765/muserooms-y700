@@ -55,6 +55,7 @@ For people who use it:
 | [docs/features.md](docs/features.md) | A tour of the features, with screens |
 | [docs/install.md](docs/install.md) | Installing the APK, pairing, updating |
 | [docs/whats-new.md](docs/whats-new.md) | What changed in each version, for people who use it |
+| [docs/roadmap.md](docs/roadmap.md) | What we plan next |
 | [docs/user-guide.md](docs/user-guide.md) | Talking, the room, widgets, music, settings |
 | [docs/rooms.md](docs/rooms.md) | Having Muse make its room: steps, example pictures, videos |
 | [docs/kiosk.md](docs/kiosk.md) | What the app does as a kiosk, and stopping it |
@@ -78,7 +79,7 @@ This repository is a fork of [nuitsjp/echo-muse](https://github.com/nuitsjp/echo
 If you would like a new feature, please [open an issue](https://github.com/muserooms/android/issues/new/choose) as a feature request before you send a pull request. MuseRooms is still changing a lot, so for now an issue helps more than a pull request.
 
 - Before you post, check [the issues, closed ones too](https://github.com/muserooms/android/issues?q=is%3Aissue), for the same request. If there is one, please add your comment there.
-- We also have plans of our own for what comes next. Please wait for a reply on your issue before you start on the code.
+- We also have [plans of our own](docs/roadmap.md) for what comes next. Please wait for a reply on your issue before you start on the code.
 - A pull request needs an issue agreed on first, a test on a real Echo Show, and a person who has read all of its code, also what an AI wrote. A change to the UI or UX also needs our approval of the design before you write the code. The pull request template lists what we check.
 
 We want to meet your hopes, and also to make MuseRooms something that can be used for a long time. Thank you for your understanding.
