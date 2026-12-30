@@ -113,6 +113,8 @@ end event (`user_hangup`, `idle_timeout`, `end_word`, `quick_action`, `remote_st
 - Code, comments and commit messages are in English. On-screen text has English, Japanese and both Chinese
   (`res/values-ja/`, `values-zh-rCN/`, `values-zh-rTW/`), changed together, in the standard wording of an app (アクセス, 送信, 確認, 削除). How to write
   them is under "Languages" in `docs/development.md`; lint fails on a missing or mismatched text.
+- A source file has at most 500 lines (`FileSizeTest`). The few larger ones have a limit of their own, which only goes
+  down: split by feature instead of raising it.
 - Add or update unit tests with each change. Run before committing:
 
   ```sh
