@@ -599,41 +599,11 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
 - phone: the owner's iPhone calls, notifications and contacts (`phone.*`).
 - wakeword: a wake word of the owner's own, that you train (`wakeword.*`)."""
 
-    /** The detailed guides behind the index in [deviceGuide], read with muserooms.guide. */
-    private val FEATURE_GUIDES: Map<String, () -> String> = mapOf(
-        "scene" to { RoomControls.GUIDE },
-        "widgets" to { WidgetControls.guide() },
-        "notices" to { NoticeControls.GUIDE },
-        "browser" to { SpaceControls.GUIDE + BrowserControls.GUIDE },
-        "phone" to { PhoneCommands.GUIDE },
-        "wakeword" to { WakeWordCommands.GUIDE },
-    )
-
-    /** Reloads the owner's things after the store wiped them, and drops the pinned notes. */
+    /** The store has wiped the owner's files: every feature lets go of what was theirs, and the pinned notes go. */
     private fun forgetOwnerData(ctx: Context) {
         pinnedPrefs()?.edit()?.clear()?.apply()
-        RoomControls.load(ctx)
-        WidgetControls.load(ctx)
-        WidgetControls.hideShown()
-        NoticeControls.load(ctx)
-        QuickActions.forget()
-        PhoneNotices.forgetOwner()
-        Sensors.forget()
-        // A call being recorded now: the tape stops here, and what it has is kept, for a day like any other.
-        echoPhone?.recording = false
-        CallSummary.recordings(ctx).clear()
-        setRecordCalls(false)
-        VoiceRecorder.enrollment.end()
-        WakeWordSetup.forget(ctx)
-        deleteOwnWakeWord()
+        Features.all.forEach { it.forgetOwner(ctx) }
         _state.update { it.copy(pinnedNotice = "") }
-        // The muse.ai panel's sign-in belongs to the owner too. CookieManager wants the main thread.
-        android.os.Handler(android.os.Looper.getMainLooper()).post {
-            runCatching {
-                android.webkit.CookieManager.getInstance().removeAllCookies(null)
-                android.webkit.WebStorage.getInstance().deleteAllData()
-            }
-        }
     }
 
     /** The note display.card pinned, kept per owner so a restart or reboot does not drop it. */
@@ -656,11 +626,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 // Before anything tells Muse about the screen: the briefs and guides use its size.
                 readScreenGeometry(ctx)
                 EarconPlayer.loadClips(ctx)
-                RoomControls.load(ctx)
-                WidgetControls.load(ctx)
                 WidgetControls.inCall = { _state.value.callPhase != CallPhase.IDLE }
-                NoticeControls.load(ctx)
-                QuickActions.load(ctx)
+                Features.all.forEach { it.load(ctx) }
                 AppUpdater.load(ctx)
                 AppUpdater.start(scope) { updateBusy() }
                 VoiceOutput.choose(ctx)
@@ -2152,7 +2119,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
     }
 
     /** Muse ran [name] for the call's first words: when it is a quick command, close the call. */
-    private fun museRanQuick(name: String) {
+    internal fun museRanQuick(name: String) {
         val gen = quickCandidateGen
         if (gen == 0L || name !in museQuickCommands) return
         if (gen != activeCallGen || SystemClock.elapsedRealtime() > quickCandidateUntil) { quickCandidateGen = 0L; return }
@@ -2912,7 +2879,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 required = mapOf("topic" to Parameter(JsonType.STRING, "scene, widgets, notices, browser, phone or wakeword.")),
             ) { params ->
                 val topic = params.optString("topic", "").trim().lowercase()
-                val text = FEATURE_GUIDES[topic]?.invoke() ?: throw CommandFailure("invalid_params", "topic is one of ${FEATURE_GUIDES.keys.joinToString()}")
+                val text = Features.guide(topic) ?: throw CommandFailure("invalid_params", "topic is one of ${Features.topics.joinToString()}")
                 JSONObject().put("topic", topic).put("guide", text.trim())
             },
             Command(
@@ -2987,16 +2954,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 description = "Set manual system brightness. Zero means minimum, not screen off. While the screen rests (auto dim) it stays dim until someone is back.",
                 required = percentParam,
             ) { params -> invokeGuarded("display.set_brightness", params) },
-        ) + chatCommands(session, ownerKey) + RoomControls.commands(session, guard = stillPaired) +
-            WidgetControls.commands(session, ran = ::museRanQuick, guard = stillPaired) +
-            NoticeControls.commands(guard = stillPaired) + SpaceControls.commands(stillPaired) +
-            BrowserControls.commands(stillPaired) + QuickActions.commands(stillPaired) +
-            PhoneCommands.commands(stillPaired, { appContext }) { sendRecording(session, it) } +
-            RecordingCommands.commands(stillPaired, { appContext }) + LightCommands.commands(stillPaired) +
-            WakeWordCommands.commands(stillPaired, { appContext }) { path ->
-                val dir = appContext?.cacheDir ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
-                RoomControls.fetch(session, path, WakeWords.MOST_BYTES, dir)
-            } +
+        ) + chatCommands(session, ownerKey) + FeatureScope(session, stillPaired) { appContext }.let { scope -> Features.all.flatMap { it.commands(scope) } } +
             MediaControls.descriptions.map { (name, description) ->
             Command(name = name, description = description, required = MediaControls.required[name].orEmpty()) { params ->
                 invokeGuarded(name, params)

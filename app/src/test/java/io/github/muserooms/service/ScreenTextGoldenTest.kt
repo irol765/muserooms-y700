@@ -48,6 +48,11 @@ class ScreenTextGoldenTest {
             }
         }
         texts["commands"] = sb.toString()
+        texts["command-shapes"] = MuseRoomsRuntime.buildDeviceCommands(session, "owner", player).joinToString("") { c ->
+            val args = params(c, "required").map { (k, p) -> "$k:${p.type}" } + params(c, "optional").map { (k, p) -> "[$k:${p.type}]" }
+            "${c.name} ${c.timeoutMs} ${args.joinToString(" ")}".trimEnd() + "\n"
+        }
+        for (topic in listOf("browser", "phone", "wakeword")) texts["$topic-guide"] = Features.guide(topic)!!
         return texts
     }
 
