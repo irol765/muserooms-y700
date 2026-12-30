@@ -67,6 +67,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - "Room video size" is gone from the settings. Muse's video generation has a fixed resolution, so choosing "½" did not make it generate smaller videos. Rooms made with "½" still show.
 - Ask Muse in a conversation to switch to another side chat, or back to the main one. The conversation opens again in that chat at once, and later ones use it too. <!-- chat.switch, chat.create -->
 - In a side chat, the conversation shows the name of the chat at the top.
+- The frosted glass behind the cards now moves smoothly with the room. It used to change about once a second.
 
 ## 0.5.0 - 2026-12-30
 

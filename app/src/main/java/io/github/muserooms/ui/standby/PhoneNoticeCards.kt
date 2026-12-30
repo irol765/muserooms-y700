@@ -79,13 +79,11 @@ internal class PhoneNoticeCards(
             stack.place(fresh, 0, TOP, geo.paneW, CARD_H)
             fresh.translationY = y + step
             fresh.alpha = 0f
-            fresh.animate().translationY(y).alpha(1f).noticeMotion().setStartDelay(delay)
-                .withEndAction { glass.refresh(force = true) }.start()
+            fresh.animate().translationY(y).alpha(1f).noticeMotion().setStartDelay(delay).start()
             cards[n.uid] = fresh
-            fresh.post { glass.refresh() }
         } else {
             if (card.translationY != y && card.tag != DRAGGING) {
-                card.animate().translationY(y).alpha(1f).noticeMotion().withEndAction { glass.refresh(force = true) }.start()
+                card.animate().translationY(y).alpha(1f).noticeMotion().start()
             }
             icon?.let { bmp -> (card.findViewWithTag<ImageView>(NOTICE_ICON))?.let { if (it.drawable == null) showNoticeIcon(it, bmp) } }
         }

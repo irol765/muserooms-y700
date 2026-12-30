@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.SurfaceTexture
+import android.graphics.drawable.BitmapDrawable
 import android.os.SystemClock
 import android.util.Log
 import android.view.MotionEvent
@@ -15,6 +16,8 @@ import android.widget.ImageView
 import io.github.muserooms.R
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.service.Pictures
+import io.github.muserooms.ui.glass.SceneBox
+import io.github.muserooms.ui.glass.SceneGl
 import io.github.muserooms.ui.room.ClipPlayer
 import io.github.muserooms.ui.room.ClipWatch
 import io.github.muserooms.ui.room.HeldFrame
@@ -64,6 +67,8 @@ class RoomView @JvmOverloads constructor(
         visibility = View.GONE
     }
     private val held = HeldFrame(context)
+    /** Draws the video, and the cards' glass with it. */
+    internal val scene: SceneGl = SceneGl { onSceneGl() }
     private val circle = RoundFrame(context, geo)
 
     private val player = ClipPlayer(PlayerEvents())
@@ -98,7 +103,21 @@ class RoomView @JvmOverloads constructor(
             }
             override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
         }
-        video.surfaceTextureListener = listener
+        video.surfaceTextureListener = object : TextureView.SurfaceTextureListener by listener {
+            override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
+                scene.showOn(st)
+                refresh()
+            }
+            override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {
+                scene.showOn(st)
+                player.repeatSize()
+            }
+            override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                player.stop()
+                scene.leave(st)
+                return true
+            }
+        }
         circle.video.surfaceTextureListener = listener
     }
 
@@ -194,6 +213,7 @@ class RoomView @JvmOverloads constructor(
     fun release() {
         setActive(false)
         decoder.shutdown()
+        scene.release()
     }
 
     fun setCall(call: Boolean) {
@@ -225,12 +245,19 @@ class RoomView @JvmOverloads constructor(
         video.visibility = if (layers.video) View.VISIBLE else View.INVISIBLE
         if (!clips.active) return
         val clip = clips.due()
+        scene.setPicture((picture.drawable as? BitmapDrawable)?.bitmap.takeIf { layers.picture })
         val target = if (clip?.inFrame == true) circle.video else video
         if (clip != null && player.present && clip.file == player.file && target === player.view) return
         player.stop()
         if (clip == null) return
-        val texture = target.surfaceTexture ?: return
+        val texture = (if (target === video && !scene.failed) scene.input else target.surfaceTexture) ?: return
         player.start(clip.file, target, texture, clip.loops)
+    }
+
+    /** GL is up, or has failed: then the clip goes on in the view itself. */
+    private fun onSceneGl() {
+        if (scene.failed) player.stop()
+        refresh()
     }
 
     private inner class PlayerEvents : ClipPlayer.Events {
@@ -370,6 +397,7 @@ class RoomView @JvmOverloads constructor(
         val aspect = videoW.toFloat() / videoH
         val m = Matrix()
         if (view === video) {
+            scene.setVideoSize(videoW, videoH)
             val bare = pan.showVideo(aspect, vw / vh)
             coverScale(aspect, vw / vh).let { m.setScale(it.x, it.y, vw / 2f, vh / 2f) }
             m.postTranslate(pan.now, 0f)
@@ -405,10 +433,19 @@ class RoomView @JvmOverloads constructor(
         return frames.luma(left, top, right, bottom, spaceW, spaceH)
     }
 
-    /** Changes whenever a snapshot of the scene could look different; a still picture holds it. */
-    val lookKey: Any?
-        get() = if (playsVideo) null else Pair(picture.drawable, pan.now)
+    /** One design unit of the cards in screen px. */
+    internal val cardScale: Float get() = geo.scale
 
-    /** The scene as shown, shrunk to [w]x[h] (for a frosted backdrop), or null without a scene frame. */
-    fun snapshot(w: Int, h: Int): Bitmap? = frames.snapshot(w, h)
+    /** Where the scene is drawn, or null while there is none (the empty room is plain white). */
+    internal fun sceneBox(): SceneBox? {
+        if (!hasScene || width == 0) return null
+        val m = FloatArray(9)
+        if (picture.visibility == View.VISIBLE && !playsVideo) {
+            val d = picture.drawable ?: return null
+            picture.imageMatrix.getValues(m)
+            return SceneBox(m[Matrix.MTRANS_X], m[Matrix.MTRANS_Y], d.intrinsicWidth * m[Matrix.MSCALE_X], d.intrinsicHeight * m[Matrix.MSCALE_Y])
+        }
+        video.getTransform(null).getValues(m)
+        return SceneBox(m[Matrix.MTRANS_X], m[Matrix.MTRANS_Y], video.width * m[Matrix.MSCALE_X], video.height * m[Matrix.MSCALE_Y])
+    }
 }
