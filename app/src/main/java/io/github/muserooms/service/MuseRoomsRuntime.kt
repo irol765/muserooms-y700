@@ -57,6 +57,9 @@ import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.audio.soundPlayCommand
 import io.github.muserooms.muse.ble.AndroidBlePairingServer
 import io.github.muserooms.muse.protocol.sendChat
+import io.github.muserooms.muse.protocol.ChatMessage
+import io.github.muserooms.muse.protocol.sendAndWait
+import io.github.muserooms.muse.protocol.streamTts
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.muse.protocol.AvatarSync
@@ -477,13 +480,15 @@ object MuseRoomsRuntime {
         },
         { micSharing?.taken() == true },
         { generation ->
-            if (!startVoiceCall(wakeGeneration = generation)) {
+            // Push-to-talk: the wake word opens the note page and records, no call is started.
+            if (_state.value.pttMode) openPtt(auto = true)
+            else if (!startVoiceCall(wakeGeneration = generation)) {
                 Log.i(TAG, "Wake word heard, no call started")
                 CallDiagnostics.note("wake heard, no call")
             }
         },
         { frameReady.trySend(Unit) },
-        VoiceRecorder.enrollment::hear,
+        { frame -> VoiceRecorder.enrollment.hear(frame); PttCapture.hear(frame) },
         onWakeAlone = {
             preRollBuffer.muteUntil(SystemClock.elapsedRealtime() + startSoundMs())
             EarconPlayer.playWakeChime()
@@ -604,6 +609,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 QuickActions.load(ctx)
                 AppUpdater.load(ctx)
                 AppUpdater.start(scope) { updateBusy() }
+                _state.update { it.copy(pttMode = PttMode.load(ctx)) }
                 VoiceOutput.choose(ctx)
                 CallVolume.recover(ctx)
                 CallVolume.makeRoom(ctx)
@@ -800,6 +806,118 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
 
     fun toggleVideoCallMode() {
         _state.update { it.copy(videoCallEnabled = !it.videoCallEnabled) }
+    }
+
+    /** The settings' conversation-style choice: realtime call, or push-to-talk voice notes. */
+    fun setPttMode(on: Boolean) {
+        _state.update { it.copy(pttMode = on) }
+        appContext?.let { PttMode.save(it, on) }
+    }
+
+    private val pttSending = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Opens the push-to-talk page. With [auto] (the wake word) a recording starts at once and
+     * ends when the speech does; without it the owner holds the page's button.
+     */
+    fun openPtt(auto: Boolean) {
+        val st = _state.value
+        if (!st.isPaired || !st.hasMicPermission || isCallActive || st.callPhase != CallPhase.IDLE) return
+        PttCapture.onAutoStop = { wav -> onPttStopped(wav) }
+        _state.update {
+            it.copy(pttOpen = true, pttReply = "", pttStatus = s(R.string.ptt_hint, "Hold the button, talk, and let go to send."))
+        }
+        if (auto) beginPttRecording(auto = true)
+    }
+
+    fun beginPttRecording(auto: Boolean) {
+        val st = _state.value
+        if (!st.pttOpen || st.pttRecording || isCallActive) return
+        PttCapture.start(auto)
+        EarconPlayer.playWakeChime()
+        _state.update { it.copy(pttRecording = true, pttStatus = s(R.string.ptt_recording, "Recording…")) }
+    }
+
+    /** The owner let go of the button: stop and send what was said. */
+    fun finishPttRecording() {
+        if (!_state.value.pttRecording) return
+        _state.update { it.copy(pttRecording = false) }
+        val wav = PttCapture.stop()
+        if (wav == null) {
+            _state.update { it.copy(pttStatus = s(R.string.ptt_hint, "Hold the button, talk, and let go to send.")) }
+        } else deliverPttNote(wav)
+    }
+
+    /** A recording that stopped by itself (the cap, or speech ending after the wake word). */
+    private fun onPttStopped(wav: ByteArray?) {
+        _state.update { it.copy(pttRecording = false) }
+        if (wav == null) {
+            _state.update { it.copy(pttStatus = s(R.string.ptt_hint, "Hold the button, talk, and let go to send.")) }
+        } else deliverPttNote(wav)
+    }
+
+    fun closePtt() {
+        PttCapture.cancel()
+        _state.update { it.copy(pttOpen = false, pttRecording = false) }
+    }
+
+    /**
+     * Sends one voice note over the chat — the gadget board's way: no call, no admission —
+     * and waits for the reply on the same subscription. The reply is shown on the page and,
+     * when the voice service offers it, spoken in Muse's voice.
+     */
+    private fun deliverPttNote(wav: ByteArray) {
+        if (!pttSending.compareAndSet(false, true)) return
+        scope.launch {
+            try {
+                _state.update { it.copy(pttStatus = s(R.string.ptt_sending, "Sent. Waiting for Muse…")) }
+                val session = activeControlLink.get()?.session
+                if (session == null) {
+                    _state.update { it.copy(pttStatus = s(R.string.ptt_failed, "Not connected to Muse. Try again in a moment.")) }
+                    return@launch
+                }
+                val result = try {
+                    session.sendAndWait(
+                        ChatMessage.Voice(wav, voice = true),
+                        sessionId = _state.value.chats?.threadId,
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+                val reply = result?.reply
+                if (result == null || (result.problem != null && reply == null)) {
+                    _state.update { it.copy(pttStatus = s(R.string.ptt_failed, "Not connected to Muse. Try again in a moment.")) }
+                    return@launch
+                }
+                _state.update {
+                    it.copy(
+                        pttStatus = if (reply.isNullOrEmpty()) s(R.string.ptt_no_reply, "Muse answered without words.") else "",
+                        pttReply = reply.orEmpty(),
+                    )
+                }
+                // Speak the reply: the voice service reads a reply message back as MP3.
+                val messageId = result.replies.lastOrNull { it.done }?.messageId ?: result.replies.lastOrNull()?.messageId
+                if (messageId != null && !reply.isNullOrEmpty()) {
+                    runCatching {
+                        val out = java.io.ByteArrayOutputStream()
+                        session.streamTts(messageId) { chunk -> out.write(chunk) }
+                        val mp3 = out.toByteArray()
+                        if (mp3.isNotEmpty()) {
+                            _state.update { it.copy(museSpeaking = true) }
+                            try {
+                                MuseVoice.play(mp3, SPEAK_MAX_MS) { voiceEnded() }
+                            } catch (_: Exception) {
+                                voiceEnded()
+                            }
+                        }
+                    }
+                }
+            } finally {
+                pttSending.set(false)
+            }
+        }
     }
 
     internal fun attachStoreForTest(
