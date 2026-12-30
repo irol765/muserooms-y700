@@ -218,14 +218,9 @@ object AppUpdater {
         if (!DeviceOwner.isThisApp(ctx)) return note("skipped: not the device owner, so it cannot install by itself")
         val release = check() ?: return "up to date (${BuildConfig.VERSION_NAME})"
         _working.value = true
-        val sums = get(release.sumsUrl, MAX_SUMS).toString(Charsets.UTF_8)
-        val want = checksumFor(sums, release.apkName) ?: return note("${release.version}: no checksum for ${release.apkName}")
-        val dir = File(ctx.cacheDir, "update").apply { deleteRecursively(); mkdirs() }
-        val apk = File(dir, "update.apk")
+        val apk = File(File(ctx.cacheDir, "update"), "update.apk")
         try {
-            val got = download(release.apkUrl, apk, dir)
-            if (!got.equals(want, ignoreCase = true)) return note("${release.version}: checksum does not match")
-            val problem = ApkInstaller.problem(ctx, apk)
+            val problem = fetch(release, apk) ?: ApkInstaller.problem(ctx, apk)
             if (problem != null) return note("${release.version}: $problem")
             // Never in the middle of something: the install restarts the app.
             while (busy()) delay(IDLE_POLL_MS)
@@ -236,6 +231,14 @@ object AppUpdater {
             // The installer has its own copy once the session is committed.
             apk.delete()
         }
+    }
+
+    /** Downloads [release] to [apk], in a folder made anew. Null when it is the file its checksum is for, else what is wrong. */
+    internal fun fetch(release: Release, apk: File): String? {
+        val sums = get(release.sumsUrl, MAX_SUMS).toString(Charsets.UTF_8)
+        val want = checksumFor(sums, release.apkName) ?: return "no checksum for ${release.apkName}"
+        val dir = apk.parentFile!!.apply { deleteRecursively(); mkdirs() }
+        return if (download(release.apkUrl, apk, dir).equals(want, ignoreCase = true)) null else "checksum does not match"
     }
 
     private fun note(text: String): String {
@@ -288,12 +291,15 @@ object AppUpdater {
 
     private fun open(url: String): HttpURLConnection = open(url) { false }!!
 
+    /** How an address is reached; tests answer in place of the network. */
+    internal var connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
+
     /** Opens [url] over https, through its redirects; null when [stop] says so for one of them. */
     private fun open(url: String, stop: (String) -> Boolean): HttpURLConnection? {
         var target = URL(url)
         repeat(5) {
             if (target.protocol != "https") throw IOException("not https: ${target.host}")
-            val c = target.openConnection() as HttpURLConnection
+            val c = connect(target)
             c.instanceFollowRedirects = false
             c.connectTimeout = TIMEOUT_MS
             c.readTimeout = TIMEOUT_MS
