@@ -1611,6 +1611,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
 
         if (!isCallGenActive(callGen)) return false
         CallDiagnostics.record("call", if (wakeGeneration != null) "wake" else "manual")
+        // TEMP-WK424-CALLDIAG: a new call's forensics start here. Removed with it.
+        LastCallDiag.begin(appContext)
         val byWake = wakeGeneration != null
         val callStartedAt = SystemClock.elapsedRealtime()
         wakeDisplayAndBringToFront()
@@ -1675,6 +1677,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                                         errorMessage = s(R.string.error_token_refresh_failed, "Could not refresh token. Please try again shortly."),
                                     ) else s
                                 }
+                                // TEMP-WK424-CALLDIAG: the server refused the token refresh.
+                                LastCallDiag.end(appContext, "token_refresh_failed")
                                 return null
                             }
                             val refreshed = st.loadPairing()?.takeIf { it.pairingId == ownerKey } ?: return null
@@ -1682,6 +1686,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                             vms = retry.first
                             status = retry.second
                         }
+                        // TEMP-WK424-CALLDIAG: the HTTP status the VM list came back with.
+                        LastCallDiag.server(appContext, "fetch_vms_http=" + (status?.toString() ?: "none"))
                         if (!isCallGenActive(callGen)) return null
                         if (vms.isEmpty()) {
                             _state.update { s ->
@@ -1700,6 +1706,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                                     )
                                 } else s
                             }
+                            // TEMP-WK424-CALLDIAG: the server gave no VM to call.
+                            LastCallDiag.end(appContext, "fetch_vms_failed")
                             return null
                         }
                         val targetVm: MuseVmEntry = if (connectedVm != null) MuseApi.requireVm(vms, connectedVm)
@@ -1714,6 +1722,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                                     )
                                 } else s
                             }
+                            // TEMP-WK424-CALLDIAG: the chosen VM has no session ID.
+                            LastCallDiag.end(appContext, "vm_id_unresolved")
                             return null
                         }
                         links.cacheVmTarget(ownerKey, targetVmId, targetVm.vmAuthToken, ServerHosts.noiseHost(pairing.noiseHost))
@@ -1726,6 +1736,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                         val candidate = links.callSession(target, pairing.nodeId, st)
                         val sessJob = launch {
                             val outcome = candidate.run(stopDef)
+                            // TEMP-WK424-CALLDIAG: how the voice session itself ended.
+                            if (isCallGenActive(callGen)) LastCallDiag.server(appContext, "session_outcome=" + outcome)
                             if (outcome == LinkOutcome.UNREACHABLE && attempt == 1 && isCallGenActive(callGen)) {
                                 _state.update { s ->
                                     if (isCallGenActive(callGen) && s.callPhase != CallPhase.IDLE) {
@@ -1747,7 +1759,9 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                             stopDef.complete(Unit)
                             sessJob.cancel()
                             throw e
-                        } catch (_: Exception) {
+                        } catch (e: Exception) {
+                            // TEMP-WK424-CALLDIAG: why the transport never came up, in its own words.
+                            LastCallDiag.server(appContext, "transport_error=" + e.javaClass.simpleName + ": " + (e.message ?: ""))
                             stopDef.complete(Unit)
                             sessJob.join()
                             if (!isCallGenActive(callGen)) return null
@@ -1766,6 +1780,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                             }
                         }
                     }
+                    // TEMP-WK424-CALLDIAG: both transport attempts failed.
+                    LastCallDiag.end(appContext, "transport_failed")
                     _state.update { s ->
                         if (isCallGenActive(callGen)) {
                             s.copy(
@@ -1778,6 +1794,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 }
 
                 if (!isCallGenActive(callGen)) return@launch
+                // TEMP-WK424-CALLDIAG: the call's audio is about to be made. Removed with it.
+                LastCallDiag.stage(appContext, "audio_begin")
                 // Muse's voice on its own stream, so the music can go down while it talks.
                 val createdTrack = AndroidPcm24kTrack(usage = VoiceOutput.usage)
                 synchronized(callLock) {
@@ -1789,7 +1807,15 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 }
                 val louder = if (VoiceOutput.apart) LoudVoice(createdTrack).also { loudVoice = it } else createdTrack
 
-                val pcmSource = CallInput(preRollBuffer, frameReady) { isCallGenActive(callGen) }
+                val pcmSource = CallInput(
+                    preRollBuffer,
+                    frameReady,
+                    { isCallGenActive(callGen) },
+                    // TEMP-WK424-CALLDIAG: the call took its first mic frame. Removed with it.
+                    onFirstFrame = { LastCallDiag.stage(appContext, "frames_out") },
+                )
+                // TEMP-WK424-CALLDIAG: the call's audio stands ready. Removed with it.
+                LastCallDiag.stage(appContext, "audio_ready")
 
                 val (firstMs, talkMs, questionMs) = SILENCE_WAITS[_state.value.silenceLength.coerceIn(0, 2)]
                 val silenceTimer = CallSilenceTimer(firstMs, talkMs, questionMs) { seconds ->
@@ -1826,6 +1852,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
 
                 suspend fun runOnSession(session: LinkSession) {
                     if (!isCallGenActive(callGen)) return
+                    // TEMP-WK424-CALLDIAG: a session is in hand. Removed with it.
+                    LastCallDiag.stage(appContext, "session_ready")
                     val control = activeControlLink.get()
                     check(control == null || control.ownerKey == ownerKey && control.session.vmId == session.vmId) {
                         "Call aborted because connection target changed"
@@ -1870,6 +1898,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                         (isCallGenActive(callGen) && !_state.value.museCalling && events.onMessage(m)).also { if (it) PhoneNotices.dropShownInConversation() }
                     }
                     val following = scope.launch { thread.follow(destination) }
+                    // TEMP-WK424-CALLDIAG: the call itself starts now. Removed with it.
+                    LastCallDiag.stage(appContext, "run_begin")
                     val reason = try {
                         call.run(pcmSource, VoiceLevel.Tap(louder))
                     } finally {
@@ -1877,8 +1907,13 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                         admissionSent = call.admissionSent
                     }
                     CallDiagnostics.record("call", reason)
+                    // TEMP-WK424-CALLDIAG: the call's own end word, and whether it was admitted.
+                    LastCallDiag.server(appContext, "admission=" + admissionSent)
+                    LastCallDiag.end(appContext, reason)
                 }
 
+                // TEMP-WK424-CALLDIAG: the session hunt starts here. Removed with it.
+                LastCallDiag.stage(appContext, "session_begin")
                 val prewarmed = links.takePrewarmedVoiceLink(ownerKey, connectedVmId())
                 if (prewarmed != null) {
                     voiceLinkStop = prewarmed.stopSignal
@@ -1890,6 +1925,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     } catch (e: Exception) {
                         if (admissionSent || !isCallGenActive(callGen)) throw e
                         Log.w(TAG, "Prewarmed transport failed before admission, reopening")
+                        // TEMP-WK424-CALLDIAG: why the prewarmed transport failed, in its own words.
+                        LastCallDiag.server(appContext, "prewarmed_error=" + e.javaClass.simpleName + ": " + (e.message ?: ""))
                         synchronized(callLock) {
                             if (isCallGenActive(callGen)) {
                                 currentCall = null
@@ -1899,6 +1936,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                         voiceLinkStop = null
                         links.cachedVmTarget = null
                         val fresh = openFreshVoiceSession(allowCache = false) ?: run {
+                        // TEMP-WK424-CALLDIAG: no session could be opened (a plainer end may stand).
+                        LastCallDiag.end(appContext, "not_connected")
                         CallDiagnostics.note("call not connected")
                         Log.i(TAG, "Call ended before Muse answered: ${_state.value.errorMessage.ifEmpty { "no reason shown" }}")
                         return@launch
@@ -1908,6 +1947,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     }
                 } else {
                     val fresh = openFreshVoiceSession(allowCache = true) ?: run {
+                        // TEMP-WK424-CALLDIAG: no session could be opened (a plainer end may stand).
+                        LastCallDiag.end(appContext, "not_connected")
                         CallDiagnostics.note("call not connected")
                         Log.i(TAG, "Call ended before Muse answered: ${_state.value.errorMessage.ifEmpty { "no reason shown" }}")
                         return@launch
@@ -1919,6 +1960,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             } catch (_: TimeoutCancellationException) {
                 currentCoroutineContext().ensureActive()
                 CallDiagnostics.record("call", "timeout")
+                // TEMP-WK424-CALLDIAG: the call's own processing timed out.
+                LastCallDiag.end(appContext, "timeout")
                 if (isCallGenActive(callGen)) _state.update {
                     if (it.showsEndWarning()) it else it.copy(
                         errorSeverity = ErrorSeverity.NETWORK_WARNING,
@@ -1929,6 +1972,9 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             } catch (e: Exception) {
                 CallDiagnostics.record("call", "failed")
                 Log.w(TAG, "Call failed: ${e.javaClass.simpleName}: ${e.message}")
+                // TEMP-WK424-CALLDIAG: the failure, in its own words.
+                LastCallDiag.server(appContext, "exception=" + e.javaClass.simpleName + ": " + (e.message ?: ""))
+                LastCallDiag.end(appContext, "failed")
                 if (isCallGenActive(callGen)) {
                     _state.update {
                         if (it.showsEndWarning()) it else it.copy(
@@ -1938,6 +1984,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     }
                 }
             } finally {
+                // TEMP-WK424-CALLDIAG: if no branch named the end, the teardown itself is the end.
+                LastCallDiag.end(appContext, "teardown")
                 var endedAsActiveCall = false
                 synchronized(callLock) {
                     if (activeCallGen == callGen) {
@@ -2133,6 +2181,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             }
         }
 
+        // TEMP-WK424-CALLDIAG: a hang-up asked for here ends the call's record. Removed with it.
+        if (wasActive) LastCallDiag.end(appContext, reason)
         resetCallState(guardUntil)
         if (wasActive) EarconPlayer.playEndChime()
 
