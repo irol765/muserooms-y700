@@ -70,6 +70,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - The frosted glass behind the cards now moves smoothly with the room. It used to change about once a second.
 - Muse now trains your own wake word even when its VM has little free memory. It used to stop before it began.
 - When a conversation cannot start or breaks off, the screen now says why, and you can try again from there. A side chat you deleted in the Muse app also goes from the list on the Echo Show.
+- During a phone call, asking Muse to "hang up the call" could end only your conversation with Muse, while the phone call went on. This is fixed, and more wordings work. If you say only "end", Muse asks whether to hang up the call. <!-- phone.hang_up -->
 
 ## 0.5.0 - 2026-12-30
 

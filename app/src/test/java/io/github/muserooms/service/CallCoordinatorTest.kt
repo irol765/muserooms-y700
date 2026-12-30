@@ -4,6 +4,7 @@ import io.github.muserooms.muse.protocol.CallSilenceTimer
 import io.github.muserooms.muse.protocol.VoiceCallEvent
 import io.github.muserooms.muse.rtc.VideoCallEvent
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -120,6 +121,21 @@ class CallCoordinatorTest {
         // Not taken: the same words are an end word, others are talk.
         Talk().run { says("止めて"); assertEquals(listOf("quick", "end"), did) }
         Talk().run { says("次の曲"); assertEquals(listOf("quick"), did); assertEquals("${USER_LINE}次の曲", shown) }
+    }
+
+    @Test fun inAPhoneCallTheDeviceDoesNotGuessWhatEnds() {
+        Talk().run {
+            state.update { it.copy(phoneHeld = true) }
+            says("終わり")
+            assertEquals(listOf("quick"), did)
+            assertEquals("Muse hears it and asks", "${USER_LINE}終わり", shown)
+            says("切って")
+            assertEquals(listOf("quick"), did)
+            says("通話を切って")
+            assertEquals(listOf("quick", "quick"), did)
+            says("バイバイ")
+            assertEquals(listOf("quick", "quick", "end"), did)
+        }
     }
 
     @Test fun theAnswerToMusesCallIsNothingElse() {
