@@ -148,7 +148,7 @@ object MuseRoomsRuntime {
         override val interruptions get() = soundInterruptions.get()
         override val state: SoundPlayer.State
             get() {
-                if (isCallActive || MuseVoice.playing) return SoundPlayer.State.BUSY
+                if (isCallActive || MuseVoice.playing || VoiceRecorder.enrollment.active) return SoundPlayer.State.BUSY
                 if (isMediaMuted()) return SoundPlayer.State.MUTED
                 return synchronized(soundPlayerLock) {
                     soundPlayer?.state?.takeIf { it != SoundPlayer.State.CLOSED } ?: SoundPlayer.State.IDLE
@@ -158,11 +158,18 @@ object MuseRoomsRuntime {
         override suspend fun play(mp3: ByteArray, limitMs: Int, beforeStart: () -> Unit): Int =
             obtainSoundPlayer().play(mp3, limitMs) {
                 if (isCallActive) throw CommandFailure("interrupted", "Call started")
+                notWhileRecording()
                 if (MuseVoice.playing) throw CommandFailure("busy", "Muse's voice is playing")
                 if (isMediaMuted()) throw CommandFailure("muted", "Sound is muted")
                 beforeStart()
             }
     }
+
+    /** The owner says their wake word for the training: any other sound would be recorded with it. */
+    private fun notWhileRecording() {
+        if (VoiceRecorder.enrollment.active) throw CommandFailure("busy", RECORDING_VOICE)
+    }
+    private const val RECORDING_VOICE = "The owner is recording their wake word just now, which takes about 3 minutes, so nothing may sound. Write in the chat, or try later"
 
     /** `sound.speak`: Muse's voice from an MP3 on its VM, with Muse talking in the room while it plays. */
     private suspend fun speak(session: LinkSession, path: String, onlyIf: (() -> Boolean)? = null): JSONObject {
@@ -173,6 +180,7 @@ object MuseRoomsRuntime {
         if (isCallActive) throw CommandFailure("busy", "A conversation is open, so no voice can play. Write the message in the chat of that conversation: the owner sees it there at once. Or wait until it ends")
         fun phoneFirst() { if (ownerOnPhone()) throw CommandFailure("busy", "The owner's phone is ringing or in a call, so no voice can play. Write in the chat, or wait until the call ends") }
         phoneFirst()
+        notWhileRecording()
         if (MuseVoice.playing || runtimeSoundPlayer.state == SoundPlayer.State.BUSY) {
             throw CommandFailure("busy", "Wait until the current sound or conversation ends")
         }
@@ -184,6 +192,7 @@ object MuseRoomsRuntime {
         if (onlyIf != null && (!onlyIf() || isCallActive)) return JSONObject().put("queued", false)
         if (isCallActive) throw CommandFailure("interrupted", "A conversation started")
         phoneFirst()
+        notWhileRecording()
         // The phone's music goes down under Muse's voice, as in a conversation.
         val music = BluetoothMusic.state.value.let { it.active && it.playback == "playing" }
         if (music) CallVolume.duck(ctx) else CallVolume.syncVoice(ctx)
@@ -215,6 +224,7 @@ object MuseRoomsRuntime {
         fun busy(why: String): Nothing = throw CommandFailure("busy", "The Echo Show cannot call now: $why. Try later, or pin a note with display.card.")
         val st = _state.value
         if (isCallActive) busy("a conversation is on")
+        if (VoiceRecorder.enrollment.active) busy("the owner is recording their wake word, which takes about 3 minutes")
         if (st.phoneCalls.ringing != null) busy("the owner's phone is ringing")
         if (st.phoneCalls.talking) busy("the owner is on the phone")
         if (synchronized(phoneGate) { phoneGate.blocksTalk }) busy("the owner's phone is away")
@@ -1137,7 +1147,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
 
     /** Nothing else wants the microphone or the screen. */
     internal fun readyToRecordVoice(): Boolean = _state.value.let { s ->
-        !isCallActive && _state.value.callPhase == CallPhase.IDLE && !s.museCalling && !s.phoneCalls.busy && s.hasMicPermission && s.effectiveStage == ScreenStage.STANDBY
+        !isCallActive && _state.value.callPhase == CallPhase.IDLE && !s.museCalling && !MuseVoice.playing && !s.phoneCalls.busy && s.hasMicPermission && s.effectiveStage == ScreenStage.STANDBY
     }
 
     /** A message with a file to the chat this Echo Show talks in. */
