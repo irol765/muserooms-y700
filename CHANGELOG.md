@@ -8,6 +8,19 @@ All notable changes to this fork are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0-y700.1] - 2026-12-31
+
+A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not an upstream release.
+
+- Full-screen web pages fit the panel (`ScreenGeometry.webPageScaling`, WK-424 P1). A page reads the display
+  density as its devicePixelRatio, so on the Y700 pages grew by that factor and ran off the screen. The web panel
+  now takes the wide viewport and overview fit the widget pages already used, and starts at the scale that makes
+  a page cover the same part of the screen as at the Echo Show 5's density.
+- The setup screen's buttons stand under the help text (`ScreenGeometry.setupActionsY`, WK-424 P2). They were
+  pinned to the bottom of the design canvas, which is 600 units tall on the Y700, and sank far from the text.
+- Temporary: the setup screen shows the display's real size and density in small type at the bottom
+  (TEMP-WK424-DENSITY), so one photo of this build can report them. It is removed before any final build.
+
 ## [0.5.0] - 2026-12-30
 
 - Muse's voice is as loud as music at the same volume. Songs are made much louder than speech, so the voice sounded small beside them,

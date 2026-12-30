@@ -4,6 +4,12 @@
 
 What changed in MuseRooms, for the people who use it. The same list is under "What's new" in "System" in the settings, and you can ask Muse "What's new?" or "What came with 0.3.0?". Developers find every change in [CHANGELOG.md](../CHANGELOG.md).
 
+## 0.5.0-y700.1 - 2026-12-31
+
+- Web pages fit the Y700's screen. They were shown too big and ran off the edges.
+- The setup screen's buttons sit right under the words they belong to.
+- A small line at the bottom of the setup screen shows the screen's size and density. It is there so a photo can report them, and it goes away in the final version.
+
 ## 0.5.0 - 2026-12-30
 
 - Muse's voice is louder and music a little quieter, so they are closer at the same volume.
