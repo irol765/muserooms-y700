@@ -108,7 +108,11 @@ object QuickActions {
                 a.steps.forEach { put(JSONObject().put("command", it.command).put("params", it.params)) }
             }))
         }
-        file?.let { f -> runCatching { f.writeText(json.toString()) } }
+        // In one step: a power cut in the middle of writing would lose them all.
+        file?.let { f ->
+            val tmp = java.io.File(f.parentFile, ".${f.name}.tmp")
+            runCatching { tmp.writeText(json.toString()); tmp.renameTo(f) }
+        }
     }
 
     internal fun parse(json: JSONArray): List<Action> = (0 until json.length()).mapNotNull { i ->
