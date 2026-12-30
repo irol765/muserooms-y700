@@ -3,8 +3,8 @@ package io.github.muserooms.ui.standby
 import android.graphics.Bitmap
 import io.github.muserooms.music.BluetoothMusic
 import io.github.muserooms.music.BluetoothMusicState
-import io.github.muserooms.service.Widget
-import io.github.muserooms.service.WidgetControls
+import io.github.muserooms.room.Widget
+import io.github.muserooms.room.WidgetControls
 import java.time.LocalTime
 
 /** The phone's music, as the cards see and control it. */

@@ -46,6 +46,10 @@ import io.github.muserooms.phone.EchoPhone
 import io.github.muserooms.phone.MicLoan
 import io.github.muserooms.phone.OwnerPhone
 import io.github.muserooms.phone.PhoneCalls
+import io.github.muserooms.room.PinnedNotes
+import io.github.muserooms.room.ScreenRest
+import io.github.muserooms.room.Sensors
+import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.readScreenGeometry
 import io.github.muserooms.talk.ActiveCall
 import io.github.muserooms.talk.AndroidCallDevice

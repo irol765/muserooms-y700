@@ -14,8 +14,8 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import io.github.muserooms.R
+import io.github.muserooms.room.Pictures
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.service.Pictures
 import io.github.muserooms.ui.glass.SceneBox
 import io.github.muserooms.ui.glass.SceneGl
 import io.github.muserooms.ui.room.ClipPlayer

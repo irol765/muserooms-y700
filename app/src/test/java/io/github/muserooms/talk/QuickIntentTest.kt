@@ -1,6 +1,6 @@
 package io.github.muserooms.talk
 
-import io.github.muserooms.service.WidgetControls
+import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.talk.QuickIntent.Act
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

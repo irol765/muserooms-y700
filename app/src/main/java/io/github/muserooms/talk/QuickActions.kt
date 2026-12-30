@@ -6,7 +6,7 @@ import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.music.QuickMusic
-import io.github.muserooms.service.WidgetControls
+import io.github.muserooms.room.WidgetControls
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow

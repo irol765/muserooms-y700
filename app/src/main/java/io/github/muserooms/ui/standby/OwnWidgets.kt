@@ -1,7 +1,7 @@
 package io.github.muserooms.ui.standby
 
 import io.github.muserooms.R
-import io.github.muserooms.service.Widget
+import io.github.muserooms.room.Widget
 import java.io.File
 
 /** The app's own pages in the widget stack: the note Muse pinned, and how to get a widget. They are written to [dir]. */

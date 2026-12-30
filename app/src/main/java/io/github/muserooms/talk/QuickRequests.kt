@@ -6,9 +6,9 @@ import android.util.Log
 import io.github.muserooms.music.BluetoothMusic
 import io.github.muserooms.music.CallVolume
 import io.github.muserooms.music.QuickMusic
+import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.service.CallDiagnostics
 import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.WidgetControls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay

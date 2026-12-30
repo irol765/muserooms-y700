@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.room
 
 import android.content.SharedPreferences
 

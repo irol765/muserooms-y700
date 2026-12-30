@@ -13,6 +13,7 @@ import io.github.muserooms.phone.PhoneCaller
 import io.github.muserooms.phone.PhoneCalls
 import io.github.muserooms.phone.PhoneCommands
 import io.github.muserooms.phone.PhoneNearby
+import io.github.muserooms.room.LightCommands
 import kotlinx.coroutines.launch
 
 /** The phone from ADB: its calls, and samples of a call, a notice and Muse's questions. */

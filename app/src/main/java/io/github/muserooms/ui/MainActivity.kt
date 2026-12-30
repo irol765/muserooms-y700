@@ -34,6 +34,11 @@ import io.github.muserooms.music.BluetoothMusic
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.RecordAsk
+import io.github.muserooms.room.RoomControls
+import io.github.muserooms.room.RoomCue
+import io.github.muserooms.room.SceneKind
+import io.github.muserooms.room.SpaceControls
+import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.screen.fitScreenGeometry
 import io.github.muserooms.screen.readScreenGeometry
@@ -45,12 +50,7 @@ import io.github.muserooms.service.MuseBusy
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsService
 import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.RoomControls
-import io.github.muserooms.service.RoomCue
-import io.github.muserooms.service.SceneKind
 import io.github.muserooms.service.ScreenStage
-import io.github.muserooms.service.SpaceControls
-import io.github.muserooms.service.WidgetControls
 import io.github.muserooms.ui.call.CallFailureCard
 import io.github.muserooms.ui.call.CallOpening
 import io.github.muserooms.ui.call.CallScreen
@@ -310,11 +310,11 @@ class MainActivity : Activity() {
         uiScope.launch { BluetoothMusic.voicePaused.collect { music.onVoicePaused(it) } }
         uiScope.launch { BluetoothMusic.asked.collect { music.onAsked(it) } }
         uiScope.launch {
-            io.github.muserooms.service.BrowserControls.allowed.collect { musePanel.showControl(it) }
+            io.github.muserooms.room.BrowserControls.allowed.collect { musePanel.showControl(it) }
         }
         uiScope.launch {
-            io.github.muserooms.service.BrowserControls.control.collect {
-                musePanel.setMuseWorking(it == io.github.muserooms.service.BrowserControls.Control.MUSE)
+            io.github.muserooms.room.BrowserControls.control.collect {
+                musePanel.setMuseWorking(it == io.github.muserooms.room.BrowserControls.Control.MUSE)
             }
         }
         uiScope.launch {
@@ -458,7 +458,7 @@ class MainActivity : Activity() {
         widgetCard.destroy()
         callWidget.destroy()
         questions.dismissHosts()
-        io.github.muserooms.service.BrowserControls.bridge = null
+        io.github.muserooms.room.BrowserControls.bridge = null
         musePanel.release()
         room.release()
         callScreen.release()
@@ -584,7 +584,7 @@ class MainActivity : Activity() {
         rootFrame.addView(suspended.view, geo.canvasParams(suspended.view))
         musePanel = MuseWebPanel(this, geo) { SpaceControls.close() }.apply { visibility = View.GONE }
         // Muse reads and uses the page shown; each step counts as use, so the browser stays open.
-        io.github.muserooms.service.BrowserControls.bridge = PageBridge(musePanel, rest::used)
+        io.github.muserooms.room.BrowserControls.bridge = PageBridge(musePanel, rest::used)
         rootFrame.addView(musePanel, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         // Muse's mark, top left on every screen; its colour tells online, offline or suspended.
         mark = MuseMark(this, markArt) { MuseRoomsRuntime.state.value }

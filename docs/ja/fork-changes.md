@@ -20,10 +20,10 @@
 
 | 内容 | 場所 |
 | --- | --- |
-| 待機画面に、Museが作った部屋の動画を表示する。昼と夜の動画、横にゆっくり動く1440×480のパノラマ、通話の状態ごとの短い動画を使う | `ui/RoomView.kt`、`ui/room/`、`service/RoomControls.kt` |
-| 生成した動画はそのまま使い、キャラクターを切り抜いて背景に合成することはしない。この方針はMuseに渡す説明にも書いてある | `service/RoomControls.kt` |
-| 動画を生成する前に、Museが作る内容をユーザーと話して決め、「こんな感じでいい？」と確かめて了承をもらってから作り始めるよう、説明に書いた。作り直しも同じ | `service/RoomControls.kt` |
-| 説明の最初に、何より優先する条件を3つ書いた。キャラクターの大きさ、背景の全景のフレーミングの一致、キャラクターのデザインの一致。1つでも外れた動画は作り直す。ただし体の大きさは、参照画像から身長の6%ほど（この画面で24px）までのずれは同じとみなす。作り直しは1本につき2回までにして、トークンを使いすぎないようにする | `service/RoomControls.kt` |
+| 待機画面に、Museが作った部屋の動画を表示する。昼と夜の動画、横にゆっくり動く1440×480のパノラマ、通話の状態ごとの短い動画を使う | `ui/RoomView.kt`、`ui/room/`、`room/RoomControls.kt` |
+| 生成した動画はそのまま使い、キャラクターを切り抜いて背景に合成することはしない。この方針はMuseに渡す説明にも書いてある | `room/RoomControls.kt` |
+| 動画を生成する前に、Museが作る内容をユーザーと話して決め、「こんな感じでいい？」と確かめて了承をもらってから作り始めるよう、説明に書いた。作り直しも同じ | `room/RoomControls.kt` |
+| 説明の最初に、何より優先する条件を3つ書いた。キャラクターの大きさ、背景の全景のフレーミングの一致、キャラクターのデザインの一致。1つでも外れた動画は作り直す。ただし体の大きさは、参照画像から身長の6%ほど（この画面で24px）までのずれは同じとみなす。作り直しは1本につき2回までにして、トークンを使いすぎないようにする | `room/RoomControls.kt` |
 | フォーク元の待機中の動き（`StandbyMotion.kt`）を削除した | — |
 | 左上のMuseのマークで、接続中、切断、休止中を表す。Museが端末のコマンドを使っている間と、聞き取っている間は、マークの中の色が動く | `ui/mark/MarkState.kt`、`ui/mark/MuseMark.kt`、`service/MuseBusy.kt` |
 | MuseのVMが休止中のときは、Museが寝ている動画と控えめな案内を表示する。再接続のループではVMを起こさない | `ui/rest/SuspendedScreen.kt`、`service/MuseRoomsRuntime.kt` |
@@ -33,10 +33,10 @@
 
 | 内容 | 場所 |
 | --- | --- |
-| Museが作った小さなパネル（ウィジェット）を待機画面の左右に表示する。重ねて表示できる。zipで複数のファイルをまとめて送ることも、データだけを更新することもできる（[widgets.md](widgets.md)） | `service/WidgetControls.kt` |
-| `display.card`のメモを、ウィジェットのスタックの中にカードとして表示する | `service/WidgetControls.kt` |
+| Museが作った小さなパネル（ウィジェット）を待機画面の左右に表示する。重ねて表示できる。zipで複数のファイルをまとめて送ることも、データだけを更新することもできる（[widgets.md](widgets.md)） | `room/WidgetControls.kt` |
+| `display.card`のメモを、ウィジェットのスタックの中にカードとして表示する | `room/WidgetControls.kt` |
 | お知らせ。決まった時刻にMuseがウィジェットを作り直す（[notices.md](notices.md)） | `notice/NoticeControls.kt` |
-| 頼まれると、アプリの中のブラウザ（WebView）を全画面で開く。muse.aiのスペースのほか、どのサイトでも開け、アドレス欄で移動と検索ができる。Museもページを読み、クリック、入力、スクロール、戻るができる。Museに任せるか自分で操作するかを切り替えられる | `service/SpaceControls.kt`、`service/BrowserControls.kt`、`ui/MuseWebPanel.kt` |
+| 頼まれると、アプリの中のブラウザ（WebView）を全画面で開く。muse.aiのスペースのほか、どのサイトでも開け、アドレス欄で移動と検索ができる。Museもページを読み、クリック、入力、スクロール、戻るができる。Museに任せるか自分で操作するかを切り替えられる | `room/SpaceControls.kt`、`room/BrowserControls.kt`、`ui/MuseWebPanel.kt` |
 
 ## 通話
 
@@ -72,7 +72,7 @@
 | 上のボタンを短く押すと、画面が休む。長く押すと、マイクが切れる | `ui/input/TopButton.kt`、`ui/rest/RestKeeper.kt`、`wake/AudioCaptureLoop.kt` |
 | マイクのスイッチの状態をsysfsから読む。マイクが切れた直後に、画面のふちを赤く光らせる | `wake/AudioCaptureLoop.kt` |
 | エラーのときの画面のふちの赤は、エラーが出てから8秒だけ表示する。メッセージは残る | `ui/EdgeLight.kt` |
-| ウィジェット、音楽の再生カード、前回の会話のカードの背景を、会話のカードと同じすりガラス（部屋の動画をぼかしたもの）にした。ウィジェットのページの背景は、透明か薄い色にするようMuseに伝える | `ui/glass/`、`service/WidgetControls.kt` |
+| ウィジェット、音楽の再生カード、前回の会話のカードの背景を、会話のカードと同じすりガラス（部屋の動画をぼかしたもの）にした。ウィジェットのページの背景は、透明か薄い色にするようMuseに伝える | `ui/glass/`、`room/WidgetControls.kt` |
 | 前回の会話のカードと会話のカードで、1つのウィンドウ（すりガラスと枠）を共有する。前回の会話のカードをタップすると、ウィンドウはそのままで、中身だけが会話に変わる | `ui/call/CardWindow.kt` |
 | 無音で終わるまでの時間は、Museの返事を最後まで流し終えてから数える。会話の上限に来ても、Museが話している途中なら話し終わるまで待つ（最大2分）。SDK v0.6.5 | `gradle/libs.versions.toml` |
 | 会話の上限を5分から30分にした。黙っている会話は、これまでどおり無音の時間で終わる | `talk/CallTalk.kt` |

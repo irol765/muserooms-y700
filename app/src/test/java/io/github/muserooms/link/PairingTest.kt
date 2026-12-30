@@ -6,11 +6,11 @@ import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.ServiceEvent
 import io.github.muserooms.muse.protocol.WaitReason
+import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.service.AppTexts
 import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.PinnedNotes
 import io.github.muserooms.talk.ActiveCall
 import io.github.muserooms.talk.ChatTargets
 import io.github.muserooms.talk.EndCallSender

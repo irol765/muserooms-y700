@@ -2,7 +2,7 @@ package io.github.muserooms.ui
 
 import android.graphics.Bitmap
 import io.github.muserooms.muse.protocol.AvatarAssets
-import io.github.muserooms.service.Pictures
+import io.github.muserooms.room.Pictures
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

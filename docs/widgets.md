@@ -123,8 +123,8 @@ The device unpacks a zip into a hidden folder (`.incoming-dir-…`) and renames 
 
 | File | What it does |
 | --- | --- |
-| `app/.../service/WidgetControls.kt` | Saving, unpacking zips, the `widget.*` commands |
-| `app/.../service/WidgetHosts.kt` | Checking hosts, allowing and refusing, CSP |
+| `app/.../room/WidgetControls.kt` | Saving, unpacking zips, the `widget.*` commands |
+| `app/.../room/WidgetHosts.kt` | Checking hosts, allowing and refusing, CSP |
 | `app/.../ui/standby/WidgetPages.kt` | `bind` (showing), `widgetFile` (passes files in the zip to the page) |
 | `app/.../ui/standby/WidgetHtml.kt` | What is added to a page before it is shown: the viewport, the CSP, the removal of WebRTC |
 | `app/.../ui/standby/WidgetStack.kt` | Which widget shows, and the order of the stack |

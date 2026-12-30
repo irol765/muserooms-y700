@@ -5,6 +5,7 @@ import io.github.muserooms.R
 import io.github.muserooms.music.BluetoothMusic
 import io.github.muserooms.phone.CallFace
 import io.github.muserooms.phone.CallSamples
+import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.talk.CallFailure
 import java.time.LocalDateTime
 import java.util.Locale

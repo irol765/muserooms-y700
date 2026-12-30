@@ -3,6 +3,10 @@ package io.github.muserooms.service
 import android.content.BroadcastReceiver
 import android.content.Intent
 import io.github.muserooms.notice.NoticeControls
+import io.github.muserooms.room.BrowserControls
+import io.github.muserooms.room.RoomControls
+import io.github.muserooms.room.SpaceControls
+import io.github.muserooms.room.WidgetControls
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 

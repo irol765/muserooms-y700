@@ -3,7 +3,7 @@ package io.github.muserooms.ui.settings
 import android.app.Activity
 import android.view.View
 import io.github.muserooms.R
-import io.github.muserooms.service.WidgetControls
+import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.talk.QuickActions
 
 /**

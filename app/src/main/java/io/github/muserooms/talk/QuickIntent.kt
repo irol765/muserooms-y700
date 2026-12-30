@@ -1,7 +1,7 @@
 package io.github.muserooms.talk
 
 import io.github.muserooms.music.QuickMusic
-import io.github.muserooms.service.WidgetControls
+import io.github.muserooms.room.WidgetControls
 
 /**
  * Reads a short request as "what" and "do what", in any word order and in Japanese,
