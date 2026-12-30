@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.command
 
 import io.github.muserooms.BuildConfig
 import io.github.muserooms.muse.protocol.DeviceDescription

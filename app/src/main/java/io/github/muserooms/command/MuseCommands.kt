@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.command
 
 import android.content.Context
 import android.os.SystemClock
@@ -12,6 +12,9 @@ import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.music.MediaControls
+import io.github.muserooms.service.AppUpdater
+import io.github.muserooms.service.MuseBusy
+import io.github.muserooms.service.WhatsNew
 import io.github.muserooms.talk.ChatCommands
 import io.github.muserooms.talk.sanitizeDisplayText
 import kotlin.coroutines.CoroutineContext

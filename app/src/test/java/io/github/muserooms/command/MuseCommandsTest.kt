@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.command
 
 import io.github.muserooms.FakeContext
 import io.github.muserooms.assertRefused
@@ -9,6 +9,8 @@ import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.run
+import io.github.muserooms.service.AppTexts
+import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.talk.ChatCommands
 import io.github.muserooms.talk.ChatController
 import io.github.muserooms.talk.ChatMove

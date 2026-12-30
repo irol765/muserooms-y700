@@ -1,6 +1,7 @@
 package io.github.muserooms.talk
 
 import io.github.muserooms.R
+import io.github.muserooms.command.matchesPairing
 import io.github.muserooms.link.LinkCoordinator
 import io.github.muserooms.link.OwnedControlSession
 import io.github.muserooms.link.vmIdFor
@@ -15,7 +16,6 @@ import io.github.muserooms.service.AppTexts
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.matchesPairing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

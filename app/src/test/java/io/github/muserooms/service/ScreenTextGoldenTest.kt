@@ -1,5 +1,6 @@
 package io.github.muserooms.service
 
+import io.github.muserooms.command.Features
 import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.LinkSession
