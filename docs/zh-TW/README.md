@@ -5,7 +5,7 @@
 
 [English](../../README.md) · [日本語](../ja/README.md) · [简体中文](../zh-CN/README.md)
 
-MuseRooms 把帶螢幕的智慧喇叭變成 Muse 專用的智慧顯示器。說「Hey Muse」或點一下螢幕，不用動手就能和 [Muse](https://muse.ai/) 交談。待機時，Muse 待在自己的房間裡；交談時，內容會以字幕顯示。
+MuseRooms 把帶螢幕的智慧喇叭變成 Muse 專用的智慧顯示器。說「Hey Muse」或點一下螢幕，不用動手就能和 [Muse](https://muse.ai/) 交談。待機時，Muse 待在自己的房間裡；交談時，內容會以字幕顯示。支援 Android 11 以上版本。
 
 | | |
 | --- | --- |
