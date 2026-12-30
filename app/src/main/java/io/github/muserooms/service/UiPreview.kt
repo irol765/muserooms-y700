@@ -90,8 +90,10 @@ internal class UiPreview(
             // gate itself is untouched, and "reset" shows the real connection again.
             "now_playing" -> _state.update { it.copy(phoneConnected = true) }
             "unsuspended" -> _state.update { if (it.suspendedVmId == "preview") it.copy(suspendedVmId = null) else it }
-            "conversation" -> _state.update {
+            // "side_chat": the same in a side chat, with its name.
+            "conversation", "side_chat" -> _state.update {
                 it.copy(
+                    activeChatName = if (mode == "side_chat") previewSamples().chat else "",
                     callPhase = CallPhase.LISTENING,
                     transcriptText = previewSamples().run { "$USER_LINE$question\n\n$answer\n\n$USER_LINE$remark" },
                 )
@@ -151,6 +153,7 @@ internal class UiPreview(
                         museCalling = false,
                         museUnclear = false,
                         museCallTopic = "",
+                        activeChatName = "",
                         previewTime = null,
                         callPhase = CallPhase.IDLE,
                         hangupSeconds = 0,

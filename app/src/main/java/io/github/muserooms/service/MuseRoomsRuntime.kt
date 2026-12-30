@@ -158,6 +158,7 @@ object MuseRoomsRuntime {
 
     private fun callWords(): CallTalk.Words = object : CallTalk.Words {
         override fun endPhoneCall(said: String, callGen: Long) = phone.calls.endsCall(said, callGen)
+        override fun changeChat(said: String) = chatByWords.take(said)
         override fun answerMuse(yes: Boolean?, callGen: Long) = ring.answered(yes, callGen)
         override fun hangUp(reason: String) = hangupCall(reason)
     }
@@ -465,9 +466,12 @@ object MuseRoomsRuntime {
         session: LinkSession? = link.control?.session,
     ): ChatTargets = chat.changeChat(owner, name, action, session)
 
+    private val chatMove = ChatMove(scope, _state, ChatMoveRoom(calls, links, conversation))
+    private val chatByWords = ChatByWords(scope, _state, chat, chatMove, ::mainChatNames)
+
     private val deviceCommands = DeviceCommandHandler(_state, { store }, { appContext }, sound::close, notes::save)
 
-    private val commands: MuseCommands = MuseCommands({ store }, { appContext }, commandPermissions, ChatCommands(_state, chat, texts), deviceCommands, commandsRoom())
+    private val commands: MuseCommands = MuseCommands({ store }, { appContext }, commandPermissions, ChatCommands(_state, chat, texts, chatMove), deviceCommands, commandsRoom())
 
     private fun commandsRoom(): MuseCommands.Room = object : MuseCommands.Room {
         override val takesCalls get() = echoPhone != null

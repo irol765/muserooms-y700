@@ -65,6 +65,8 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed: something Muse looked up could go unheard when the answer came late.
 - Fixed: a conversation could stay open, with the microphone on, after you stopped talking.
 - "Room video size" is gone from the settings. Muse's video generation has a fixed resolution, so choosing "½" did not make it generate smaller videos. Rooms made with "½" still show.
+- Ask Muse in a conversation to switch to another side chat, or back to the main one. The conversation opens again in that chat at once, and later ones use it too. <!-- chat.switch, chat.create -->
+- In a side chat, the conversation shows the name of the chat at the top.
 
 ## 0.5.0 - 2026-12-30
 

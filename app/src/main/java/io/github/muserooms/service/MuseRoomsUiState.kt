@@ -140,6 +140,9 @@ data class MuseRoomsUiState(
         get() = isPaired && !linkConnected && suspendedVmId == null && !linkResting &&
             errorSeverity != ErrorSeverity.AUTH_REQUIRED
 
+    /** The side chat the conversation is in; empty in the main one, and while Muse only calls. */
+    val sideChatName: String get() = if (museCalling || activeChatName == ChatTargets.MAIN) "" else activeChatName
+
     /** Grey and still trying: the network is up, so the link is on its way (moving grey mark). */
     val linkConnecting: Boolean get() = linkBlocksTalk && networkUp
 

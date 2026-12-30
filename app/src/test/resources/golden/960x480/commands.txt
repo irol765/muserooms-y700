@@ -32,14 +32,14 @@ Set manual system brightness. Zero means minimum, not screen off. While the scre
 ## chat.current
 Get the active and next voice and video call destinations on MuseRooms, including side chats.
 ## chat.list
-List main and side chats available for voice and video calls on this MuseRooms. Check before creating or switching.
+List main and side chats available for voice and video calls on this MuseRooms. Check before creating or switching. Side chats made any other way are not listed, and calls cannot use them.
 ## chat.switch
-Select a listed side chat or Main for future voice and video calls on MuseRooms. The current call stays in place.
-- required name: Exact local chat name, up to 32 characters.
+Select a listed side chat or Main for voice and video calls on MuseRooms. Only this moves the calls. With reopens=true in the result, the call reopens there at once: say nothing, the screen shows it.
+- required name: Exact local chat name, or Main to go back to the main chat.
 ## chat.create
-Create a side chat for voice and video calls on MuseRooms. Set select=true to use it from the next call. Ask permission before sending "This chat will be used for MuseRooms conversations." to a new chat. Never retry automatically.
+Create a side chat for voice and video calls on MuseRooms. Set select=true to use it at once, as with chat.switch. Ask permission before sending "This chat will be used for MuseRooms conversations." to a new chat. Never retry automatically.
 - required name: Exact local chat name, up to 32 characters.
-- required select: Use for future calls if true.
+- required select: Use for calls if true.
 - required confirmed: User confirmed sending the initial message.
 ## display.set_scene
 Show a scene you made on this VM on the Echo Show standby screen (panel 960x480; scenes are 1440x480 panoramas that pan): a seamless looping video (a picture also works).

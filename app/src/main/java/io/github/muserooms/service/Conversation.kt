@@ -248,26 +248,29 @@ internal class Conversation(
         }
     }
 
-    fun hangUp(reason: String = "user_hangup", expectedCall: Long? = null, chime: Boolean = true) {
+    /** [movingTo]: the chat a next conversation opens in right away; the screen shows it connecting. */
+    fun hangUp(reason: String = "user_hangup", expectedCall: Long? = null, chime: Boolean = true, movingTo: String? = null) {
         val guardUntil = elapsedMs() + ActiveCall.POST_HANGUP_GUARD_MS
         val stopped = calls.stop(expectedCall) { _state.value.callPhase != CallPhase.IDLE } ?: return
 
-        resetCallState(guardUntil)
+        resetCallState(if (movingTo == null) guardUntil else 0L, movingTo)
         if (stopped.wasActive && chime) device.playEnd()
 
         // Leave the transport and playback owner alive until end-call completes.
         stopped.session?.requestHangup(reason) ?: stopped.job?.cancel()
-        if (stopped.wasActive) room.prepareNext(700L)
+        if (stopped.wasActive && movingTo == null) room.prepareNext(700L)
     }
 
-    private fun resetCallState(guardUntil: Long) {
+    private fun resetCallState(guardUntil: Long, movingTo: String? = null) {
         quick.callOver()
         preRollBuffer.reset()
         wakeCalls.reset()
         resetVideo()
         _state.update {
             it.copy(
-                callPhase = CallPhase.IDLE,
+                callPhase = if (movingTo == null) CallPhase.IDLE else CallPhase.CONNECTING,
+                activeChatName = movingTo ?: it.activeChatName,
+                transcriptText = if (movingTo == null) it.transcriptText else "",
                 quickPending = false,
                 hangupSeconds = 0,
                 micRms = 0,

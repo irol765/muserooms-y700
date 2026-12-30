@@ -58,6 +58,7 @@ class CallTalkTest {
         device, PreRollFrameBuffer(), Channel(),
         object : CallTalk.Words {
             override fun endPhoneCall(said: String, callGen: Long) = false
+            override fun changeChat(said: String) = false
             override fun answerMuse(yes: Boolean?, callGen: Long) = Unit
             override fun hangUp(reason: String) = Unit
         },

@@ -118,11 +118,12 @@ internal class LinkCoordinator(
         }
     }
 
-    fun ensurePrewarmedVoiceLink(delayMs: Long = 0L) {
+    /** [duringCall]: also while a conversation is on, for the one that takes its place. */
+    fun ensurePrewarmedVoiceLink(delayMs: Long = 0L, duringCall: Boolean = false) {
         val st = store() ?: return
         val pairing = st.loadPairing() ?: return
         val target = cachedTarget(pairing.pairingId) ?: return
-        if (isCallActive() || !isNetworkOnline()) return
+        if (isCallActive() && !duringCall || !isNetworkOnline()) return
 
         synchronized(prewarmLock) {
             val existing = prewarmedVoiceLink
@@ -136,7 +137,7 @@ internal class LinkCoordinator(
             prewarmLauncherJob?.cancel()
             prewarmLauncherJob = scope.launch {
                 if (delayMs > 0L) delay(delayMs)
-                if (isCallActive() || !isNetworkOnline()) return@launch
+                if (isCallActive() && !duringCall || !isNetworkOnline()) return@launch
                 val curPairing = st.loadPairing() ?: return@launch
                 val ownerKey = curPairing.pairingId
                 val curTarget = cachedTarget(ownerKey) ?: return@launch
