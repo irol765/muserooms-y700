@@ -15,6 +15,7 @@ Roughly what we are working on. There are no dates, and it may change.
 - **The avatar on a layer of its own**: once we find a way that works, the avatar and its room become separate layers, so that each can change without the other.
 - **Smart home**: ask Muse to work the devices in your home.
 - **Spotify and other music**: ask Muse for music from the service you use.
+- **Timers**: ask Muse to set a timer. The screen shows the time left, and a sound tells you when it is up.
 - **Easy to extend**: a way to add features later.
 - **Easy to update**: moving to a new version with less work.
 - **Closer to Muse**: more that Muse can know and do on the device.
