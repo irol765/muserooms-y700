@@ -8,14 +8,30 @@ All notable changes to this fork are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0-y700.3] - 2026-12-31
+
+A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not an upstream release.
+
+- The standby widget card hangs under the clock (`ScreenGeometry.widgetBox`, WK-424 P3). It stood on the
+  panes' bottom line, so on the Y700's 600-unit canvas it sank 120 units below its Echo Show 5 place; it
+  now hangs 48 units under the clock's bottom, at 178 on both panels. The full column still fills down
+  to the bottom line.
+- The call stage visualizer keeps the Echo Show 5's proportions (`ScreenGeometry.stageDp`, WK-424 P4).
+  Its dp multiplied by the panel's own density inside the already-scaled canvas; on the Y700 (density
+  2.5, 400 dpi, measured on the device) the bars and dots came out about twice too fat. The factor is
+  pinned to the Echo reference density (1.21875), so the pixel sizes are the Echo ones.
+- The temporary readouts are removed. The display metrics line and the last call's forensics line, which
+  the y700.1 and y700.2 builds carried so the Y700's real density and the call setup's failure point
+  could be reported from photos, are gone from this build, as those sections recorded they would be.
+
 ## [0.5.0-y700.2] - 2026-12-31
 
 A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not an upstream release.
 
-- Temporary: the display metrics readout (TEMP-WK424-DENSITY) moved from the setup screen to the foot of
+- Temporary: the display metrics readout moved from the setup screen to the foot of
   the settings device page, so the owner can report the Y700's real size and density from the settings
   without walking the setup again. It is still removed before any final build.
-- Temporary: the settings device page also keeps the last call's forensics (TEMP-WK424-CALLDIAG): the
+- Temporary: the settings device page also keeps the last call's forensics: the
   furthest stage the call setup reached, the branch that ended the call, and what the server or the
   session returned, in its own words, kept on disk so a call that drops the moment it connects can
   still be read from a photo of the settings. Removed before any final build, with the readout above.
@@ -30,8 +46,8 @@ A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not a
   a page cover the same part of the screen as at the Echo Show 5's density.
 - The setup screen's buttons stand under the help text (`ScreenGeometry.setupActionsY`, WK-424 P2). They were
   pinned to the bottom of the design canvas, which is 600 units tall on the Y700, and sank far from the text.
-- Temporary: the setup screen shows the display's real size and density in small type at the bottom
-  (TEMP-WK424-DENSITY), so one photo of this build can report them. It is removed before any final build.
+- Temporary: the setup screen shows the display's real size and density in small type at the bottom,
+  so one photo of this build can report them. It is removed before any final build.
 
 ## [0.5.0] - 2026-12-30
 
