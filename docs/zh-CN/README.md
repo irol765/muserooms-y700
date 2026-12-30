@@ -58,6 +58,7 @@ MuseRooms 把带屏幕的智能音箱变成 Muse 专用的智能显示屏。说�
 | [roadmap.md](roadmap.md) | 今后的计划 |
 | [user-guide.md](user-guide.md) | 交谈、房间、小组件、音乐、设置 |
 | [kiosk.md](kiosk.md) | 设为专用设备后的行为，以及如何停止 |
+| [security.md](security.md) | 会发送什么、保存什么，以及未能保护的部分 |
 
 其他文档有[英文版](../../README.md#documents)和[日文版](../ja/README.md)。
 

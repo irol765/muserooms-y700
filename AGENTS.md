@@ -61,8 +61,8 @@ end event (`user_hangup`, `idle_timeout`, `end_word`, `quick_action`, `remote_st
   `docs/` (`docs/README.md` and the rest) are English; the Japanese ones live in `docs/ja/` under the
   same file names, with `docs/ja/README.md` as the Japanese README. Each English document links to
   its Japanese version under the title. Change both languages in the same commit.
-  The pages for people who use the app (`README`, `features`, `install`, `user-guide`, `kiosk`, `whats-new`, `roadmap`) are
-  also in Simplified (`docs/zh-CN/`) and Traditional Chinese (`docs/zh-TW/`, Taiwan's wording): change them in
+  The pages for people who use the app (`README`, `features`, `install`, `user-guide`, `kiosk`, `whats-new`, `roadmap`,
+  `security`) are also in Simplified (`docs/zh-CN/`) and Traditional Chinese (`docs/zh-TW/`, Taiwan's wording): change them in
   the same commit too, and the four `strings.xml`. `WhatsNewTest` checks that all four tell the same.
   (`docs/muse-protocol-scope.md` is an English document from the original repository.)
 - The two READMEs stay short: what it is, screenshots, devices, installing the release APK, and links.

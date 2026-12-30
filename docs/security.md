@@ -1,6 +1,6 @@
 # Security and privacy
 
-[日本語](ja/security.md)
+[日本語](ja/security.md) · [简体中文](zh-CN/security.md) · [繁體中文](zh-TW/security.md)
 
 This page explains what MuseRooms sends, what it stores, and what it protects. It also lists what it does not protect, so that people who use it can decide for themselves.
 
