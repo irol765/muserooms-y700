@@ -25,9 +25,9 @@
 | 動画を生成する前に、Museが作る内容をユーザーと話して決め、「こんな感じでいい？」と確かめて了承をもらってから作り始めるよう、説明に書いた。作り直しも同じ | `service/RoomControls.kt` |
 | 説明の最初に、何より優先する条件を3つ書いた。キャラクターの大きさ、背景の全景のフレーミングの一致、キャラクターのデザインの一致。1つでも外れた動画は作り直す。ただし体の大きさは、参照画像から身長の6%ほど（この画面で24px）までのずれは同じとみなす。作り直しは1本につき2回までにして、トークンを使いすぎないようにする | `service/RoomControls.kt` |
 | フォーク元の待機中の動き（`StandbyMotion.kt`）を削除した | — |
-| 左上のMuseのマークで、接続中、切断、休止中を表す。Museが端末のコマンドを使っている間と、聞き取っている間は、マークの中の色が動く | `ui/MainActivity.kt`、`service/MuseBusy.kt` |
-| MuseのVMが休止中のときは、Museが寝ている動画と控えめな案内を表示する。再接続のループではVMを起こさない | `ui/MainActivity.kt`、`service/MuseRoomsRuntime.kt` |
-| 休んでいる間は、画面の明るさを10%に下げる | `ui/MainActivity.kt` |
+| 左上のMuseのマークで、接続中、切断、休止中を表す。Museが端末のコマンドを使っている間と、聞き取っている間は、マークの中の色が動く | `ui/mark/MarkState.kt`、`ui/mark/MuseMark.kt`、`service/MuseBusy.kt` |
+| MuseのVMが休止中のときは、Museが寝ている動画と控えめな案内を表示する。再接続のループではVMを起こさない | `ui/rest/SuspendedScreen.kt`、`service/MuseRoomsRuntime.kt` |
+| 休んでいる間は、画面の明るさを10%に下げる | `ui/rest/RestDim.kt` |
 
 ## ウィジェット、お知らせ、スペース
 
@@ -42,14 +42,14 @@
 
 | 内容 | 場所 |
 | --- | --- |
-| Museをタップすると会話を始められる。通話中にタップすると割り込める。左右をタップすると、その側のウィジェットを開く | `ui/MainActivity.kt` |
+| Museをタップすると会話を始められる。通話中にタップすると割り込める。左右をタップすると、その側のウィジェットを開く | `ui/input/RoomTap.kt` |
 | 会話は、すりガラス風のカードに字幕で表示する。Museの最新の返事を明るく表示し、新しい行は下からせり上がる | `ui/call/ConversationWindow.kt` |
-| 画面のふちの光が、話している声と聞いている声の大きさに合わせて広がる | `ui/MainActivity.kt`、`service/VoiceLevel.kt` |
+| 画面のふちの光が、話している声と聞いている声の大きさに合わせて広がる | `ui/EdgeLight.kt`、`ui/PerimeterFrameView.kt`、`service/VoiceLevel.kt` |
 | 通話中は画面を左右に分け、Museが表示したウィジェットを片側に出す | `ui/call/CallWidget.kt` |
 | 終話ボタンを右下に表示する。通話が終わる数秒前から、色で知らせる | `ui/call/CallScreen.kt` |
 | 「さようなら」などの終わりの言葉だけを言うと、通話を終える | `service/EndWords.kt` |
-| `sound.speak`で、通話の外でもMuseの読み上げの声のMP3を流し、その間は部屋を話している動画（`speak`）にする。声は会話のときと同じ通話の音量で鳴らし、その間はスマホの音楽を小さくする。作っていたものができたときなど、伝えるだけのときに使う（会話は`muserooms.call`）。どちらも、Museは先に持ち主が近くにいるかを確認できる（`phone.nearby`）。SDKではなくアプリのコマンド | `service/MuseRoomsRuntime.kt`、`ui/MainActivity.kt` |
-| `muserooms.call`で、Museから持ち主に電話をかけられる（続けて話したいとき用）。着信カードにアバターの名前と用件を出し、Museが作った録音（用件を簡潔に入れ、はいかいいえで答えられる声がけのMP3）を流す。Museは同じ言葉を先にチャットにも書き、チャットのログが声がけから始まるようにする。録音が終わると、着信カードを出したままマイクを15秒開いて返事を聞く。最初の言葉が「いいよ」（うん、はい、どうぞ）で、待って・忙しい・あとでのような先延ばしの言葉がなければ（「いいよ、どうした？」も可）、その通話のまま会話にする（セッションは1つ）。断る言葉、ほかの言葉、無言なら切る。応答のボタンでは、返事なしですぐ会話にする。録音の間は部屋の音はMuseに届かない | `service/MuseRing.kt`、`service/CallCoordinator.kt`、`service/OwnerAsk.kt`、`ui/MainActivity.kt` |
+| `sound.speak`で、通話の外でもMuseの読み上げの声のMP3を流し、その間は部屋を話している動画（`speak`）にする。声は会話のときと同じ通話の音量で鳴らし、その間はスマホの音楽を小さくする。作っていたものができたときなど、伝えるだけのときに使う（会話は`muserooms.call`）。どちらも、Museは先に持ち主が近くにいるかを確認できる（`phone.nearby`）。SDKではなくアプリのコマンド | `service/MuseRoomsRuntime.kt`、`ui/SceneLoop.kt` |
+| `muserooms.call`で、Museから持ち主に電話をかけられる（続けて話したいとき用）。着信カードにアバターの名前と用件を出し、Museが作った録音（用件を簡潔に入れ、はいかいいえで答えられる声がけのMP3）を流す。Museは同じ言葉を先にチャットにも書き、チャットのログが声がけから始まるようにする。録音が終わると、着信カードを出したままマイクを15秒開いて返事を聞く。最初の言葉が「いいよ」（うん、はい、どうぞ）で、待って・忙しい・あとでのような先延ばしの言葉がなければ（「いいよ、どうした？」も可）、その通話のまま会話にする（セッションは1つ）。断る言葉、ほかの言葉、無言なら切る。応答のボタンでは、返事なしですぐ会話にする。録音の間は部屋の音はMuseに届かない | `service/MuseRing.kt`、`service/CallCoordinator.kt`、`service/OwnerAsk.kt`、`ui/call/RingCard.kt` |
 | 「Hey Muse、次の曲」「天気予報を表示して」のように決まった言葉だけを言うと、会話の画面を開かずに操作して通話を終える。言葉はMuseに頼んで登録もできる（[quick-actions.md](quick-actions.md)） | `service/QuickActions.kt`、`service/QuickMusic.kt` |
 | 送信できなかった通話終了の通知を、あとで再送する（フォーク元のPR #39から） | `service/PendingEndCalls.kt` |
 | 接続の前にペアリング情報を読み込んでおき、通話を早く始める | `service/Conversation.kt` |
@@ -69,21 +69,21 @@
 
 | 内容 | 場所 |
 | --- | --- |
-| 上のボタンを短く押すと、画面が休む。長く押すと、マイクが切れる | `ui/MainActivity.kt`、`service/AudioCaptureLoop.kt` |
+| 上のボタンを短く押すと、画面が休む。長く押すと、マイクが切れる | `ui/input/TopButton.kt`、`ui/rest/RestKeeper.kt`、`service/AudioCaptureLoop.kt` |
 | マイクのスイッチの状態をsysfsから読む。マイクが切れた直後に、画面のふちを赤く光らせる | `service/AudioCaptureLoop.kt` |
-| エラーのときの画面のふちの赤は、エラーが出てから8秒だけ表示する。メッセージは残る | `ui/MainActivity.kt` |
+| エラーのときの画面のふちの赤は、エラーが出てから8秒だけ表示する。メッセージは残る | `ui/EdgeLight.kt` |
 | ウィジェット、音楽の再生カード、前回の会話のカードの背景を、会話のカードと同じすりガラス（部屋の動画をぼかしたもの）にした。ウィジェットのページの背景は、透明か薄い色にするようMuseに伝える | `ui/RoomGlass.kt`、`service/WidgetControls.kt` |
 | 前回の会話のカードと会話のカードで、1つのウィンドウ（すりガラスと枠）を共有する。前回の会話のカードをタップすると、ウィンドウはそのままで、中身だけが会話に変わる | `ui/call/CardWindow.kt` |
 | 無音で終わるまでの時間は、Museの返事を最後まで流し終えてから数える。会話の上限に来ても、Museが話している途中なら話し終わるまで待つ（最大2分）。SDK v0.6.5 | `gradle/libs.versions.toml` |
 | 会話の上限を5分から30分にした。黙っている会話は、これまでどおり無音の時間で終わる | `service/CallTalk.kt` |
-| 操作しない時間が続くと、ボタンを押したときと同じように休む。この場合は、休んでいる間も「Hey Muse」を聞き取る | `ui/MainActivity.kt` |
+| 操作しない時間が続くと、ボタンを押したときと同じように休む。この場合は、休んでいる間も「Hey Muse」を聞き取る | `ui/rest/RestKeeper.kt`、`ui/IdleScreen.kt` |
 
 ## 接続
 
 | 内容 | 場所 |
 | --- | --- |
 | 制御用の接続は、SDKの`GadgetService`が担当する。フォーク元はアプリの中のループで接続していた | `service/MuseLink.kt`、`service/LinkCoordinator.kt` |
-| Wi-Fiが戻ったら、すぐに再接続する。再接続のボタンはない。2分たっても切断したままのときだけ、文字で知らせる | `service/NetworkReturn.kt`、`ui/MainActivity.kt` |
+| Wi-Fiが戻ったら、すぐに再接続する。再接続のボタンはない。2分たっても切断したままのときだけ、文字で知らせる | `service/NetworkReturn.kt`、`ui/standby/LinkOutage.kt`、`ui/standby/StandbyNotice.kt` |
 | ペアリングがなくなったら、前の持ち主のデータを消す | `service/MuseRoomsRuntime.kt` |
 | クラッシュレポートは、初期設定では送らない | `service/MuseRoomsRuntime.kt` |
 
@@ -92,7 +92,7 @@
 | 内容 | 場所 |
 | --- | --- |
 | 設定はMuseのマークから開く。ホーム画面のボタンは削除した | `ui/MainActivity.kt` |
-| 項目をまとめて並べた。自動で休むまでの時間（オフも選べる）、無音で終了するまでの時間、「Hey Muse」で会話を始めるかどうか、設定した端末がつながっているときだけ話すスイッチと端末 | `ui/MainActivity.kt`、`res/values*/strings.xml` |
+| 項目をまとめて並べた。自動で休むまでの時間（オフも選べる）、無音で終了するまでの時間、「Hey Muse」で会話を始めるかどうか、設定した端末がつながっているときだけ話すスイッチと端末 | `ui/settings/SettingsScreen.kt`、`res/values*/strings.xml` |
 
 ## SDKと依存関係
 

@@ -10,7 +10,7 @@ import org.junit.Test
  */
 class FileSizeTest {
     private val limits = mapOf(
-        "ui/MainActivity.kt" to 2210,
+        "ui/MainActivity.kt" to 1090,
         "service/MuseRoomsRuntime.kt" to 1560,
         "service/RoomControls.kt" to 580,
         "service/WidgetControls.kt" to 550,
