@@ -90,4 +90,37 @@ class CallTapeTest {
         kept.clear()
         assertEquals(0, kept.list().size)
     }
+
+    @Test
+    fun `an app killed in a call leaves what was recorded so far`() {
+        val dir = folder.newFolder("killed")
+        val at = System.currentTimeMillis() - 600_000
+        CallRecordings(dir, sealer).run {
+            began(at)
+            save(at, 0, 480, byteArrayOf(1))
+            draft(at, 1, 30, byteArrayOf(2))
+            draft(at, 1, 60, byteArrayOf(3))
+            // Not a recording yet while the call goes on.
+            assertEquals(listOf(480), list().map { it.seconds })
+            assertEquals(2, dir.listFiles()!!.size)
+        }
+        File(dir, "$at-1-90.draft.tmp").writeBytes(byteArrayOf(9))
+        val after = CallRecordings(dir, sealer)
+        assertEquals(listOf(540), after.list().map { it.seconds })
+        assertArrayEquals(byteArrayOf(3), after.read(after.list().single().parts.last()))
+        assertEquals(2, dir.listFiles()!!.size)
+    }
+
+    @Test
+    fun `a part that is whole leaves no draft`() {
+        val dir = folder.newFolder("whole")
+        val kept = CallRecordings(dir, sealer)
+        val at = System.currentTimeMillis()
+        kept.began(at)
+        kept.draft(at, 0, 30, byteArrayOf(1))
+        kept.save(at, 0, 45, byteArrayOf(2))
+        kept.ended(at)
+        assertEquals(listOf(45), kept.list().map { it.seconds })
+        assertEquals(1, dir.listFiles()!!.size)
+    }
 }

@@ -15,7 +15,8 @@ import kotlin.concurrent.thread
 
 /**
  * Writes a call into [recordings] as Ogg Opus, in parts small enough to send. A part is made in memory, so nothing
- * unencrypted reaches the storage. Works on a thread of its own.
+ * unencrypted reaches the storage. What there is of it is kept every [DRAFT_SAMPLES], encrypted too, in case the app
+ * is killed. Works on a thread of its own.
  */
 internal class CallRecorder(
     private val recordings: CallRecordings,
@@ -52,7 +53,7 @@ internal class CallRecorder(
         while (part < MOST_PARTS && !(closed && blocks.isEmpty())) {
             val memory = Os.memfd_create("call", 0)
             try {
-                val samples = OggOpus(memory).use(::fill)
+                val samples = OggOpus(memory).use { out -> fill(out) { soFar -> keepDraft(started, part, soFar, memory) } }
                 Os.lseek(memory, 0, OsConstants.SEEK_SET)
                 recordings.save(started, part, (samples / CallSound.RATE).toInt(), FileInputStream(memory).readBytes())
             } finally {
@@ -63,13 +64,36 @@ internal class CallRecorder(
         log("the call is recorded, $part parts")
     }
 
+    /** A recording goes on without its draft. */
+    private fun keepDraft(started: Long, part: Int, samples: Long, memory: FileDescriptor) {
+        try { recordings.draft(started, part, (samples / CallSound.RATE).toInt(), soFar(memory)) }
+        catch (e: Exception) { log("no draft of the recording: ${e.message}") }
+    }
+
+    /** What is in [memory] now, without moving the place where the file is written on. */
+    private fun soFar(memory: FileDescriptor): ByteArray {
+        val bytes = ByteArray(Os.fstat(memory).st_size.toInt())
+        var at = 0
+        while (at < bytes.size) {
+            val got = Os.pread(memory, bytes, at, bytes.size - at, at.toLong())
+            if (got <= 0) break
+            at += got
+        }
+        return bytes.copyOf(at)
+    }
+
     /** Fills one part; returns how many samples it has. */
-    private fun fill(out: OggOpus): Long {
+    private fun fill(out: OggOpus, onDraft: (Long) -> Unit): Long {
         var samples = 0L
+        var nextDraft = DRAFT_SAMPLES
         while (samples < PART_SAMPLES) {
             val block = blocks.poll(200, TimeUnit.MILLISECONDS) ?: if (closed) break else continue
             out.write(block)
             samples += block.size
+            if (samples >= nextDraft && samples < PART_SAMPLES) {
+                nextDraft += DRAFT_SAMPLES
+                onDraft(samples)
+            }
         }
         return samples
     }
@@ -79,6 +103,8 @@ internal class CallRecorder(
         const val MAX_WAITING = 300
         /** Eight minutes: with room to spare under the 2 MiB a message may carry. */
         const val PART_SAMPLES = CallSound.RATE * 60L * 8
+        /** Half a minute: what a killed app may lose. */
+        const val DRAFT_SAMPLES = CallSound.RATE * 30L
         /** 64 minutes. */
         const val MOST_PARTS = 8
     }

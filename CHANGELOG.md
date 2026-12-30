@@ -105,6 +105,7 @@ All notable changes to this fork are recorded here. The format follows
 - `ACTION_CHECK_UPDATE` answers within 8 seconds; a check or an install that takes longer goes on without it.
 - The widget card is back in its place after a flip through the stack was cut off, and a widget whose time is over no longer takes the next one with it.
 - The music card with no track shows only the note and the buttons, with no "Not playing", device name or lone 0:00, says "Playing" when only the title is unknown, and leaves no empty line for the artist.
+- A recorded call survives the app being killed: what there is of it is kept every 30 seconds, encrypted, and becomes a recording the next time.
 
 ## [0.5.0] - 2026-12-30
 
