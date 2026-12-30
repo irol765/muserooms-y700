@@ -68,6 +68,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Ask Muse in a conversation to switch to another side chat, or back to the main one. The conversation opens again in that chat at once, and later ones use it too. <!-- chat.switch, chat.create -->
 - In a side chat, the conversation shows the name of the chat at the top.
 - The frosted glass behind the cards now moves smoothly with the room. It used to change about once a second.
+- Muse now trains your own wake word even when its VM has little free memory. It used to stop before it began.
 
 ## 0.5.0 - 2026-12-30
 
