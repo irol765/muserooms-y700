@@ -329,7 +329,13 @@ class MuseWebPanel(
 
     private fun newWebView(): WebView = WebView(context).apply {
         setBackgroundColor(Color.WHITE)
+        // The scaling the geometry works out (the widget pages get the same): without it a
+        // page grows with this screen's density and runs off a denser panel.
+        val scaling = geo.webPageScaling()
+        setInitialScale(scaling.initialScalePercent)
         settings.apply {
+            useWideViewPort = scaling.useWideViewPort
+            loadWithOverviewMode = scaling.loadWithOverviewMode
             javaScriptEnabled = true
             domStorageEnabled = true
             @Suppress("DEPRECATION") databaseEnabled = true

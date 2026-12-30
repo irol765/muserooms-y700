@@ -47,6 +47,18 @@ class ScreenGeometryTest {
         assertFalse(tab.sceneShapeOk(1440, 480))
     }
 
+    @Test fun webPagesScaleBackToTheEchoDensity() {
+        // On the Echo Show 5 the page starts at 100%, as it always did.
+        assertEquals(WebPageScaling(true, true, 100), ScreenGeometry.ECHO_SHOW_5.webPageScaling())
+        // At twice the Echo's density the same page starts at half size, so it covers the
+        // same part of the screen instead of running off it.
+        val dense = ScreenGeometry(2560, 1600, ScreenGeometry.ECHO_SHOW_5_DENSITY * 2)
+        val scaling = dense.webPageScaling()
+        assertTrue(scaling.useWideViewPort)
+        assertTrue(scaling.loadWithOverviewMode)
+        assertEquals(50, scaling.initialScalePercent)
+    }
+
     @Test fun landscapeTurnsAPortraitReading() {
         val g = ScreenGeometry.landscape(800, 1280, 2f)
         assertEquals(1280, g.widthPx)

@@ -27,6 +27,14 @@ data class Box(val x: Int, val y: Int, val w: Int, val h: Int) {
  * Muse's scene is different: it fills the screen by height, so its numbers (in scene px) scale
  * with [sceneScale], the screen height over 480.
  */
+/** The WebView settings a full-screen web page is given; see [ScreenGeometry.webPageScaling]. */
+data class WebPageScaling(
+    val useWideViewPort: Boolean,
+    val loadWithOverviewMode: Boolean,
+    /** The zoom the page starts at, as a WebView percent (100 at the Echo Show 5's density). */
+    val initialScalePercent: Int,
+)
+
 class ScreenGeometry(
     /** Screen width in px. */
     val widthPx: Int,
@@ -104,6 +112,19 @@ class ScreenGeometry(
         }
     /** Whether a [w]x[h] picture or clip has the scene's shape, allowing a little rounding. */
     fun sceneShapeOk(w: Int, h: Int): Boolean = h > 0 && abs(w.toFloat() / h - sceneRatio) <= 0.03f
+
+    /**
+     * How a full-screen web page is scaled. A page reads [density] as its devicePixelRatio,
+     * so on a screen denser than the Echo Show 5's the same page is drawn that much bigger
+     * and runs off the panel. The page therefore gets the wide viewport and the overview
+     * fit the widget pages already use, and starts at the scale that makes it cover the
+     * same part of the screen as on the Echo Show 5 (100% at that density).
+     */
+    fun webPageScaling(): WebPageScaling = WebPageScaling(
+        useWideViewPort = true,
+        loadWithOverviewMode = true,
+        initialScalePercent = (ECHO_SHOW_5_DENSITY / density * 100).roundToInt().coerceAtLeast(1),
+    )
     /** Half the width Muse stays within on the scene (x 550-890 of 1440x480). */
     val characterHalf: Float get() = 170f * sceneScale
     /** Where the scene's left edge is off the screen's, in scene px, when the scene has slid by [shiftPx]. */
