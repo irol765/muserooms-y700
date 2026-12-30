@@ -169,18 +169,28 @@ internal class PhoneWatcher(private val context: Context, private val onEvent: (
         emptySet()
     }
 
+    /** The profiles asked for. */
+    private val asked = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
+
+    /**
+     * Asks for [profile] once. Android connects it again by itself when Bluetooth restarts. One that is off, as HFP
+     * is on LineageOS 18.1, never comes, and each request for it would stay registered until the app ends.
+     */
+    private fun ask(profile: Int, listener: android.bluetooth.BluetoothProfile.ServiceListener) {
+        val adapter = BluetoothAdapter.getDefaultAdapter() ?: return
+        if (asked.add(profile) && !adapter.getProfileProxy(context, listener, profile)) asked.remove(profile)
+    }
+
     @Volatile private var avrcp: android.bluetooth.BluetoothProfile? = null
 
     private fun ensureAvrcp() {
-        if (avrcp != null) return
-        val adapter = BluetoothAdapter.getDefaultAdapter() ?: return
-        adapter.getProfileProxy(context, object : android.bluetooth.BluetoothProfile.ServiceListener {
+        ask(AVRCP_CONTROLLER, object : android.bluetooth.BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: android.bluetooth.BluetoothProfile) {
                 avrcp = proxy
                 reportConnected(proxy, AVRCP_CONTROLLER)
             }
             override fun onServiceDisconnected(profile: Int) { avrcp = null }
-        }, AVRCP_CONTROLLER)
+        })
     }
 
     /** A profile just became ready: report the devices it already has. */
@@ -196,30 +206,26 @@ internal class PhoneWatcher(private val context: Context, private val onEvent: (
 
     /** Ask for the A2DP sink profile once; [connect] uses it when it is ready. */
     private fun ensureSink() {
-        if (sink != null) return
-        val adapter = BluetoothAdapter.getDefaultAdapter() ?: return
-        adapter.getProfileProxy(context, object : android.bluetooth.BluetoothProfile.ServiceListener {
+        ask(A2DP_SINK, object : android.bluetooth.BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: android.bluetooth.BluetoothProfile) {
                 sink = proxy
                 reportConnected(proxy, A2DP_SINK)
             }
             override fun onServiceDisconnected(profile: Int) { sink = null; bluetoothGone() }
-        }, A2DP_SINK)
+        })
     }
 
     @Volatile private var handsFree: android.bluetooth.BluetoothProfile? = null
 
     /** Ask for the HFP client profile once. It never comes where HFP is off, as on LineageOS 18.1. */
     private fun ensureHandsFree() {
-        if (handsFree != null) return
-        val adapter = BluetoothAdapter.getDefaultAdapter() ?: return
-        adapter.getProfileProxy(context, object : android.bluetooth.BluetoothProfile.ServiceListener {
+        ask(HEADSET_CLIENT, object : android.bluetooth.BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: android.bluetooth.BluetoothProfile) {
                 handsFree = proxy
                 reportConnected(proxy, HEADSET_CLIENT)
             }
             override fun onServiceDisconnected(profile: Int) { handsFree = null }
-        }, HEADSET_CLIENT)
+        })
     }
 
     /**
