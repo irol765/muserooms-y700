@@ -1,5 +1,5 @@
 <!--
-Please keep this template. A pull request without an agreed issue, or with boxes left open and no reason given, may be closed.
+Please write in English, and keep this template. A pull request without an agreed issue, or with boxes left open and no reason given, may be closed.
 Not finished testing? Open it as a draft.
 -->
 
