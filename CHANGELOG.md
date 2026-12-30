@@ -132,6 +132,8 @@ All notable changes to this fork are recorded here. The format follows
 - A conversation that does not open or breaks off is explained on a card, with a button to start again (`CallFailures`, `CallFailureCard`), while the
   edge of the screen glows yellow (`SignalMode.FAILED`). Only the edge flashed red before. A side chat deleted in Muse made every conversation fail with HTTP 500: Muse is now asked whether the chat exists
   (`openSideChat`), and a deleted one goes off the list and the main chat is chosen (`ChatController.dropGone`). Also looked up when the settings open and for `chat.list`.
+- Muse Gadget SDK v0.10.1: a conversation ends on silence in a noisy room too. Any sound at the microphone stopped the countdown; now only what
+  Muse takes for speech does.
 
 ## [0.5.0] - 2026-12-30
 
