@@ -3804,15 +3804,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             setSettingsShown(false)
             io.github.muserooms.kiosk.Kiosk.openSystemSettings(this@MainActivity)
         }
-        // TEMP-WK424-DENSITY: a readout of this screen's real size and density at the foot of the
-        // device page, so the owner can photograph it on the Y700 from the settings (the setup
-        // screen's copy is gone; the wizard is not walked again for it). Deliberately its own
-        // commit; must be reverted before any final build.
-        val dm = resources.displayMetrics
-        body.addView(label("TEMP " + dm.widthPixels + "x" + dm.heightPixels +
-            " density " + dm.density + " " + dm.densityDpi + "dpi", 12).apply {
-            setTextColor(0xFF8FA3CC.toInt())
-        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = 16 })
         select(0)
     }
 
