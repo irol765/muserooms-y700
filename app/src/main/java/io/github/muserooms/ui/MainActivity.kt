@@ -2863,6 +2863,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         moving.forEach { it.animate().cancel() }
         if (show) {
             moving.forEach { it.translationX = shift }
+            // A flip through the stack cut off by the card's going leaves it moved up or down.
+            widgetCard.translationY = 0f
             widgetCard.alpha = 0f
             widgetCard.scaleX = 1f
             widgetCard.scaleY = 1f
