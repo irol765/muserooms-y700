@@ -59,6 +59,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - A scheduled notice that could not be sent, for example because the connection just dropped, is sent again.
 - Muse no longer speaks, plays sounds or calls while you record your wake word.
 - Unpairing from Muse now also deletes the list of the iPhone's apps in the notification settings.
+- When you pair again with the same Muse, you can still choose the side chats made on the device, and the chat you had chosen is used again.
 
 ## 0.5.0 - 2026-12-30
 

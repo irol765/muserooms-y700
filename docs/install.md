@@ -46,6 +46,8 @@ When the app starts, the screen guides you through the setup.
 
 When you finish, the standby screen appears. Say "Hey Muse" or tap the screen to talk. For how to use it, see [user-guide.md](user-guide.md).
 
+When you pair again with the same Muse, you can still choose the side chats made on the device, and the chat you had chosen is used again. You can change it under "Chat" in the settings. With another Muse, those side chats are not listed.
+
 ## Update
 
 The app checks GitHub Releases for a new version 3 minutes after it starts and then every 6 hours. When there is one, the standby screen shows "New version: vX.Y.Z" at the bottom. Tap it to open the settings.
