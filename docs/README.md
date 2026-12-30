@@ -1,5 +1,8 @@
 # MuseRooms
 
+[![CI](https://img.shields.io/github/actions/workflow/status/muserooms/android/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/muserooms/android/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/codecov/c/github/muserooms/android?branch=main&label=coverage&logo=codecov&logoColor=white)](https://codecov.io/gh/muserooms/android)
+
 [日本語](ja/README.md) · [简体中文](zh-CN/README.md) · [繁體中文](zh-TW/README.md)
 
 MuseRooms is an app that turns a smart speaker with a screen into a Muse smart display. Say "Hey Muse" or tap the screen, and you can talk to [Muse](https://muse.ai/) hands-free. On the standby screen, Muse is in a room. The conversation shows as captions.
