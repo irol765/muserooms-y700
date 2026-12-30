@@ -4,6 +4,9 @@ import android.content.Context
 import android.provider.Settings
 import android.util.Log
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
+import io.github.muserooms.phone.PhoneCommands
+import io.github.muserooms.phone.PhoneNearby
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -15,7 +18,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
-import java.io.File
 
 /**
  * The light, the screen's brightness and whether the owner is near: now, and every [EVERY_MS] into a log of the last day.

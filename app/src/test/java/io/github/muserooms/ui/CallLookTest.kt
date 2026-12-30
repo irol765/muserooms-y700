@@ -2,7 +2,7 @@ package io.github.muserooms.ui
 
 import io.github.muserooms.R
 import io.github.muserooms.phone.CallFace
-import io.github.muserooms.service.PhoneCaller
+import io.github.muserooms.phone.PhoneCaller
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

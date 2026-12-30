@@ -1,6 +1,6 @@
 package io.github.muserooms.notice
 
-import io.github.muserooms.service.PhoneCalls
+import io.github.muserooms.phone.PhoneCalls
 import java.time.LocalDateTime
 
 /**

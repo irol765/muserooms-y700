@@ -1,7 +1,5 @@
 package io.github.muserooms.phone
 
-import io.github.muserooms.service.PhoneCaller
-import io.github.muserooms.service.PhoneCalls
 
 /** What the screen shows of the phone's call. */
 sealed interface CallFace {

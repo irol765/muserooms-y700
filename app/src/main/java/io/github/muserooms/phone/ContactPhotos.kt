@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.ContactsContract.PhoneLookup
-import io.github.muserooms.service.PhoneCaller
 
 /** The photos the owner gave the phone's contacts, copied here with them over Bluetooth. */
 internal class ContactPhotos(private val context: Context) {

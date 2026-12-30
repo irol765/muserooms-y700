@@ -1,8 +1,8 @@
 package io.github.muserooms.notice
 
-import io.github.muserooms.service.PhoneCallList
-import io.github.muserooms.service.PhoneCaller
-import io.github.muserooms.service.PhoneCalls
+import io.github.muserooms.phone.PhoneCallList
+import io.github.muserooms.phone.PhoneCaller
+import io.github.muserooms.phone.PhoneCalls
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter

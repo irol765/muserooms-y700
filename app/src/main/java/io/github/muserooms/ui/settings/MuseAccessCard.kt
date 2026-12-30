@@ -6,8 +6,8 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.TextView
 import io.github.muserooms.R
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.phone.CallSummary
 import io.github.muserooms.phone.ContactList
-import io.github.muserooms.service.CallSummary
 import io.github.muserooms.service.MuseReadGate
 import io.github.muserooms.service.MuseReads
 import io.github.muserooms.service.MuseRoomsRuntime
