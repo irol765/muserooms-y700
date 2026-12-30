@@ -27,11 +27,11 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import io.github.muserooms.R
+import io.github.muserooms.music.BluetoothMusic
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.screen.fitScreenGeometry
 import io.github.muserooms.screen.readScreenGeometry
 import io.github.muserooms.service.AppUpdater
-import io.github.muserooms.service.BluetoothMusic
 import io.github.muserooms.service.CallOut
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.CommandPermissions

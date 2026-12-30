@@ -9,9 +9,9 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import io.github.muserooms.R
+import io.github.muserooms.music.BluetoothMusicModel
+import io.github.muserooms.music.BluetoothMusicState
 import io.github.muserooms.screen.Box
-import io.github.muserooms.service.BluetoothMusicModel
-import io.github.muserooms.service.BluetoothMusicState
 import io.github.muserooms.ui.TextScroller
 import io.github.muserooms.ui.label
 import io.github.muserooms.ui.roundedBg

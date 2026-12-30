@@ -5,12 +5,13 @@ import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
+import io.github.muserooms.music.QuickMusic
+import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
-import java.util.Locale
 
 /**
  * Quick actions: "Hey Muse" and then only a set phrase runs something on the device and

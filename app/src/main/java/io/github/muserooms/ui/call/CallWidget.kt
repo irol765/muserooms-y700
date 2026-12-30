@@ -10,8 +10,8 @@ import android.view.animation.DecelerateInterpolator
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.ImageView
+import io.github.muserooms.music.BluetoothMusic
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.service.BluetoothMusic
 import io.github.muserooms.service.Widget
 import io.github.muserooms.service.WidgetControls
 import io.github.muserooms.ui.Fades

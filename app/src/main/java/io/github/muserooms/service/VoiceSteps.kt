@@ -1,5 +1,7 @@
 package io.github.muserooms.service
 
+import io.github.muserooms.music.CallVolume
+
 /**
  * Which step of the voice stream goes with each level of the music. The voice stream has few steps (5 on an Echo
  * Show, up to 21 dB apart) and the music 15, so the sound itself is trimmed for what is between them. The voice is

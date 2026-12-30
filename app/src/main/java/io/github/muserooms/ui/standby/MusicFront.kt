@@ -1,7 +1,7 @@
 package io.github.muserooms.ui.standby
 
-import io.github.muserooms.service.BluetoothMusicModel
-import io.github.muserooms.service.BluetoothMusicState
+import io.github.muserooms.music.BluetoothMusicModel
+import io.github.muserooms.music.BluetoothMusicState
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.Widget
 import io.github.muserooms.ui.MusicHold
