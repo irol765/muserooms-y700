@@ -1,0 +1,96 @@
+package io.github.muserooms.ui.settings
+
+import android.app.Activity
+import android.app.Dialog
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import io.github.muserooms.ui.label
+import io.github.muserooms.ui.mint
+import io.github.muserooms.ui.roundedBg
+
+/** Makes the [MuseCard]s, at the screen's [scale], and knows which of them show. [onTouch]: a button of one was pressed. */
+internal class MuseCards(private val activity: Activity, val scale: Float, val onTouch: () -> Unit) {
+    private val shown = mutableSetOf<Dialog>()
+    val anyShowing get() = shown.any { it.isShowing }
+
+    fun card(width: Int) = MuseCard(activity, this, width)
+
+    fun shows(dialog: Dialog) {
+        shown.removeAll { !it.isShowing }
+        shown += dialog
+    }
+
+    fun dismissAll() = shown.toList().forEach { it.dismiss() }
+}
+
+/** A dialog drawn as a card in the screen's own style: a dark translucent panel with rounded corners. */
+internal class MuseCard(private val activity: Activity, private val cards: MuseCards, width: Int) {
+    private val k = cards.scale
+    fun s(v: Int) = (v * k).toInt()
+    val dialog = Dialog(activity)
+    val body = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(s(36), s(30), s(36), s(28))
+        background = roundedBg(0xF2141C30.toInt(), 28f * k, 0x33FFFFFF, maxOf(1, s(1)))
+    }
+    private val w = s(width)
+
+    fun text(value: CharSequence, size: Int, color: Int = Color.WHITE, bold: Boolean = false, top: Int = 0): TextView =
+        activity.label(value, s(size), bold).apply {
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setTextColor(color)
+            setLineSpacing(0f, 1.25f)
+        }.also { body.addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = s(top) }) }
+
+    fun chip(value: String): TextView = activity.label(value, s(20), true).apply {
+        setPadding(s(18), s(10), s(18), s(10))
+        background = roundedBg(0x1FFFFFFF, 18f * k)
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.MIDDLE
+    }
+
+    fun button(text: String, filled: Boolean, action: () -> Unit): TextView = activity.label(text, s(20), true).apply {
+        setPadding(s(30), 0, s(30), 0)
+        minWidth = s(130)
+        background = if (filled) roundedBg(mint, 26f * k) else roundedBg(0, 26f * k, 0x66FFFFFF, maxOf(1, s(2)))
+        setTextColor(if (filled) 0xFF141C30.toInt() else Color.WHITE)
+        setOnClickListener { cards.onTouch(); action() }
+    }
+
+    /** The buttons, right-aligned along the bottom; [centre] (a hint such as a chevron) sits mid-row, [note] in grey at the start. */
+    fun buttons(vararg views: TextView, centre: View? = null, note: String? = null, top: Int = 24) {
+        val row = LinearLayout(activity).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
+        views.forEachIndexed { i, v ->
+            row.addView(v, LinearLayout.LayoutParams(WRAP_CONTENT, s(52)).apply { if (i > 0) marginStart = s(14) })
+        }
+        val holder = FrameLayout(activity)
+        holder.addView(row, FrameLayout.LayoutParams(MATCH_PARENT, s(52)))
+        centre?.let { holder.addView(it, FrameLayout.LayoutParams(s(34), s(34), Gravity.CENTER)) }
+        note?.let {
+            holder.addView(activity.label(it, s(16)).apply { setTextColor(0x99FFFFFF.toInt()) },
+                FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.START or Gravity.CENTER_VERTICAL))
+        }
+        body.addView(holder, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = s(top) })
+    }
+
+    fun show(cancelable: Boolean): Dialog = dialog.apply {
+        requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        setContentView(body)
+        setCancelable(cancelable)
+        window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(w, WRAP_CONTENT)
+            setDimAmount(0.55f)
+        }
+        cards.shows(this@apply)
+        show()
+    }
+}
