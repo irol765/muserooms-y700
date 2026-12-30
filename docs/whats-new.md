@@ -69,6 +69,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - In a side chat, the conversation shows the name of the chat at the top.
 - The frosted glass behind the cards now moves smoothly with the room. It used to change about once a second.
 - Muse now trains your own wake word even when its VM has little free memory. It used to stop before it began.
+- When a conversation cannot start or breaks off, the screen now says why, and you can try again from there. A side chat you deleted in the Muse app also goes from the list on the Echo Show.
 
 ## 0.5.0 - 2026-12-30
 

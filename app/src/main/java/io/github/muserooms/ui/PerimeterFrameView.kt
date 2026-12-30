@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.View
+import io.github.muserooms.ui.settings.MuseCard
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -32,6 +33,8 @@ class PerimeterFrameView(context: android.content.Context) : View(context) {
         ERROR,
         /** The owner's answer said neither yes nor no. */
         UNCLEAR,
+        /** A conversation did not open or broke off: a card says why, over a darkened room. */
+        FAILED,
     }
 
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -51,6 +54,8 @@ class PerimeterFrameView(context: android.content.Context) : View(context) {
     private val rings = 18
     private var mode: SignalMode = SignalMode.OFF
     private var dimFactor = 1f
+    /** The room is dark behind a card; it brightens again with the light going out. */
+    private var darkens = false
 
     /** The voice now heard, 0..1: the owner's while listening, Muse's while speaking. */
     var voiceLevel: (SignalMode) -> Float = { 0f }
@@ -118,7 +123,10 @@ class PerimeterFrameView(context: android.content.Context) : View(context) {
         if (mode != newMode) {
             pulseFrom = currentPulse(now)
             colorFrom = currentColor(now)
-            if (newMode != SignalMode.OFF) colorTo = colorOf(newMode)
+            if (newMode != SignalMode.OFF) {
+                colorTo = colorOf(newMode)
+                darkens = newMode == SignalMode.FAILED
+            }
             if (mode == SignalMode.OFF) colorFrom = colorTo
             colorStartMs = now
             levelFrom = currentLevel(now)
@@ -138,7 +146,7 @@ class PerimeterFrameView(context: android.content.Context) : View(context) {
         SignalMode.THINKING -> 0xFFA78BFA.toInt()
         SignalMode.SPEAKING -> 0xFF34D399.toInt()
         SignalMode.ERROR -> 0xFFEF4444.toInt()
-        SignalMode.UNCLEAR -> UNCLEAR_RGB or (0xFF shl 24)
+        SignalMode.UNCLEAR, SignalMode.FAILED -> UNCLEAR_RGB or (0xFF shl 24)
     }
 
     private fun currentLevel(now: Long): Float {
@@ -166,6 +174,7 @@ class PerimeterFrameView(context: android.content.Context) : View(context) {
         val lv = currentLevel(now)
         val fading = lv != levelTarget || now - colorStartMs < COLOR_FADE_MS
         val flashing = flashLevel()
+        if (darkens) canvas.drawColor((255 * MuseCard.DIM * lv).toInt() shl 24)
         if (flashing > 0f) drawFlash(canvas, flashing)
         if (lv <= 0.001f) return
         val t = (now - phaseStartMs) / 1000.0

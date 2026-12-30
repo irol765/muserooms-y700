@@ -1,6 +1,7 @@
 package io.github.muserooms.service
 
 import io.github.muserooms.muse.protocol.CommandFailure
+import kotlinx.coroutines.delay
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
@@ -26,6 +27,21 @@ data class ChatTargets(
             throw CommandFailure("unknown_chat", "Chat destination is not registered on this device")
         }
         return copy(selected = key)
+    }
+
+    /** Without the chats [gone]; when the chosen one is among them, the main one is chosen. */
+    internal fun without(gone: Set<String>) = copy(selected = if (selected in gone) MAIN else selected, threads = threads - gone)
+
+    /**
+     * The side chats that Muse [vm] no longer has, by name. Asked twice, as a chat taken for deleted is lost to the owner here.
+     * Another Muse does not know these chats, which says nothing about them.
+     */
+    internal suspend fun gone(vm: String, exists: suspend (String) -> Boolean): Map<String, String> {
+        if (vm != vmId) return emptyMap()
+        val missing = threads.filterValues { !exists(it) }
+        if (missing.isEmpty()) return missing
+        delay(AGAIN_MS)
+        return missing.filterValues { !exists(it) }
     }
 
     internal suspend fun create(
@@ -67,6 +83,7 @@ data class ChatTargets(
         const val MAIN = "Main"
         const val FIRST_MESSAGE = "This chat will be used for MuseRooms conversations."
         private const val FILE = "call-chats.json"
+        private const val AGAIN_MS = 500L
 
         private fun isMain(name: String) = name.equals(MAIN, ignoreCase = true) ||
             name.equals("Main Chat", ignoreCase = true) || name == "メイン" || name == "メインチャット"

@@ -32,7 +32,7 @@ class UiPreviewTest {
 
     @Test fun resetPutsTheRealThingsBack() {
         val before = state.value
-        for (mode in listOf("clock", "clock", "video_call", "video_call", "conversation", "side_chat", "muse_unclear", "phone_ringing", "warning", "setup2", "countdown"))
+        for (mode in listOf("clock", "clock", "video_call", "video_call", "conversation", "side_chat", "muse_unclear", "phone_ringing", "warning", "chat_gone", "call_failed", "setup2", "countdown"))
             preview.show(mode)
         // As "now_playing" says it, without the phone being there.
         state.value = state.value.copy(phoneConnected = true)

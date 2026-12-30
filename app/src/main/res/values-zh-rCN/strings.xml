@@ -60,6 +60,14 @@
     <string name="error_call_timeout">对话处理超时</string>
     <string name="error_call_failed">对话出错：<xliff:g id="reason" example="timeout">%1$s</xliff:g></string>
     <string name="error_disconnected_short">连接已断开</string>
+    <string name="call_failed_title">无法开始对话</string>
+    <string name="call_broken_title">对话中断了</string>
+    <string name="call_failed_chat_gone">找不到分支对话“<xliff:g id="name" example="Cooking">%1$s</xliff:g>”。它似乎已被删除，因此已切换回主对话。</string>
+    <string name="call_failed_server">Muse 的服务器出错（HTTP <xliff:g id="status" example="500">%1$d</xliff:g>）。请稍后再试。</string>
+    <string name="call_failed_unreachable">无法连接到 Muse。请稍后再试。</string>
+    <string name="call_broken_lead">与 Muse 的连接已断开。要继续对话，请重新开始。</string>
+    <string name="call_failed_again">再试一次</string>
+    <string name="call_failed_talk_main">在主对话中交谈</string>
     <string name="error_token_refresh_temp">暂时无法更新令牌，正在重试</string>
     <string name="error_remote_unpaired">已在 Muse 中解除配对</string>
     <string name="error_device_token_rejected">设备令牌被拒绝，请重新配对</string>

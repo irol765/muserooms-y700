@@ -60,6 +60,14 @@
     <string name="error_call_timeout">通話処理がタイムアウトしました</string>
     <string name="error_call_failed">通話エラー: <xliff:g id="reason" example="timeout">%1$s</xliff:g></string>
     <string name="error_disconnected_short">切断されました</string>
+    <string name="call_failed_title">会話を始められませんでした</string>
+    <string name="call_broken_title">会話が途中で切れました</string>
+    <string name="call_failed_chat_gone">サイドチャット「<xliff:g id="name" example="Cooking">%1$s</xliff:g>」が見つかりませんでした。削除されたようなので、会話先をメインに戻しました。</string>
+    <string name="call_failed_server">Museのサーバーでエラーが起きました（HTTP <xliff:g id="status" example="500">%1$d</xliff:g>）。少し待ってから、もう一度試してください。</string>
+    <string name="call_failed_unreachable">Museに接続できませんでした。少し待ってから、もう一度試してください。</string>
+    <string name="call_broken_lead">Museとの接続が切れました。続きを話すには、もう一度始めてください。</string>
+    <string name="call_failed_again">もう一度話す</string>
+    <string name="call_failed_talk_main">メインで話す</string>
     <string name="error_token_refresh_temp">トークンを一時的に更新できませんでした。再試行します</string>
     <string name="error_remote_unpaired">Muse側でペアリングが解除されました</string>
     <string name="error_device_token_rejected">デバイストークンが拒否されました。ペアリングし直してください</string>

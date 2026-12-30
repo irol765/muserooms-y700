@@ -44,6 +44,7 @@ internal class ChatCommands(
                 "chat.list",
                 "List main and side chats available for voice and video calls on this MuseRooms. Check before creating or switching. Side chats made any other way are not listed, and calls cannot use them.",
             ) {
+                chat.dropGone()
                 val chats = chat.chatsFor(owner, session)
                 status(chats).put("names", JSONArray(listOf(ChatTargets.MAIN) + chats.threads.keys))
             },

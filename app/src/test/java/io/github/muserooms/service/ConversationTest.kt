@@ -1,6 +1,7 @@
 package io.github.muserooms.service
 
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.muse.protocol.HttpStatusException
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.VoicePcmSink
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
@@ -64,6 +65,8 @@ class ConversationTest {
         texts, resetVideo = {}, newTalk = { FakeTalk(it) }, elapsedMs = { now },
     )
 
+    private val failures = mutableListOf<CallFailure>()
+
     private inner class FakeRoom : Conversation.Room {
         var onPhone = false
         var away = false
@@ -74,6 +77,7 @@ class ConversationTest {
         override fun refused() { refusals++ }
         override fun retryLink() { steps += "retry link" }
         override fun silence() { steps += "silence"; whileSilencing() }
+        override fun failed(request: CallRequest, failure: CallFailure) { failures += failure }
         override fun prepareNext(delayMs: Long) { steps += "next in $delayMs" }
     }
 
@@ -189,9 +193,41 @@ class ConversationTest {
     @Test fun aFailureIsShownAndStaysAfterTheEnd() {
         talk = { throw IOException("gone") }
         assertTrue(conversation.start())
+        assertEquals(listOf(CallFailure(CallFailure.Why.UNREACHABLE)), failures)
         assertEquals("Call error: gone", state.value.errorMessage)
         assertEquals(CallPhase.IDLE, state.value.callPhase)
         assertTrue("end sound" in steps)
+    }
+
+    @Test fun anErrorOfTheServerIsToldWithItsNumber() {
+        talk = { throw HttpStatusException(500, ByteArray(0)) }
+        assertTrue(conversation.start())
+        assertEquals(listOf(CallFailure(CallFailure.Why.SERVER, status = 500)), failures)
+    }
+
+    @Test fun oneThatNeverOpenedOrBrokeOffIsAFailureToo() {
+        assertTrue(conversation.start())
+        now += 1_000L
+        talk = { state.update { it.copy(callPhase = CallPhase.LISTENING) }; throw IOException("lost") }
+        assertTrue(conversation.start())
+        assertEquals(listOf(CallFailure.Why.UNREACHABLE, CallFailure.Why.BROKEN_OFF), failures.map { it.why })
+    }
+
+    @Test fun oneThatEndsOrIsHungUpIsNoFailure() {
+        talk = { state.update { it.copy(callPhase = CallPhase.LISTENING) } }
+        assertTrue(conversation.start())
+        now += 1_000L
+        talk = { CompletableDeferred<Unit>().await() }
+        assertTrue(conversation.start())
+        conversation.hangUp()
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test fun theNextStartTakesTheFailureAway() {
+        state.update { it.copy(callFailure = CallFailure(CallFailure.Why.UNREACHABLE)) }
+        talk = { CompletableDeferred<Unit>().await() }
+        assertTrue(conversation.start())
+        assertNull(state.value.callFailure)
     }
 
     @Test fun thePhoneComesFirstUnlessItsCallIsHeld() {

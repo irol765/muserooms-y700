@@ -1,5 +1,6 @@
 package io.github.muserooms.service
 
+import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -7,10 +8,12 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import io.github.muserooms.R
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
+import io.github.muserooms.muse.protocol.openSideChat
 import io.github.muserooms.muse.protocol.sendChat
 import java.io.IOException
 import java.io.File
@@ -95,4 +98,32 @@ internal class ChatController(
             chatEdit.unlock()
         }
     }
+
+    /**
+     * Takes the side chats that were deleted in Muse off the list. Only what Muse says twice does not exist goes: any other
+     * answer, or none, leaves the list as it is.
+     */
+    suspend fun dropGone(): Unit = withContext(Dispatchers.IO) {
+        try {
+            val session = activeSession() ?: return@withContext
+            val owner = _state.value.pairedOwnerKey
+            val gone = chatsFor(owner, session).gone(session.vmId) { session.openSideChat(it).exists }
+            if (gone.isEmpty()) return@withContext
+            chatEdit.withLock {
+                val current = chatsFor(owner, session)
+                val next = current.without(gone.filter { (name, id) -> current.threads[name] == id }.keys)
+                // Another look was faster.
+                if (next == current) return@withContext
+                next.save(storeDir() ?: return@withContext, owner)
+                _state.update { if (it.pairedOwnerKey == owner) it.copy(chats = next) else it }
+                Log.i(TAG, "deleted side chats off the list: ${current.threads.size - next.threads.size}")
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.i(TAG, "side chats not checked: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private companion object { const val TAG = "MuseRoomsChat" }
 }
