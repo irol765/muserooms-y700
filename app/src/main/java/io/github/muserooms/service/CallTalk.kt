@@ -239,6 +239,7 @@ internal class CallSetup(
         )
     } else {
         VoiceCall(
+            holdMicDuringReply = true, // Room sounds between two sentences would cut Muse off.
             session = session,
             deviceId = deviceId,
             threadId = threadId,

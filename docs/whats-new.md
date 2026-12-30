@@ -60,6 +60,10 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Muse no longer speaks, plays sounds or calls while you record your wake word.
 - Unpairing from Muse now also deletes the list of the iPhone's apps in the notification settings.
 - When you pair again with the same Muse, you can still choose the side chats made on the device, and the chat you had chosen is used again.
+- Fixed: a sound in the room could cut Muse off between two sentences.
+- Fixed: Muse's voice could break up with a short buzz in the middle of a sentence.
+- Fixed: something Muse looked up could go unheard when the answer came late.
+- Fixed: a conversation could stay open, with the microphone on, after you stopped talking.
 
 ## 0.5.0 - 2026-12-30
 

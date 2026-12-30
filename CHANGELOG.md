@@ -114,6 +114,9 @@ All notable changes to this fork are recorded here. The format follows
   the pairing, whose key is new each time. Another Muse never gets them: they are taken over only when the Muse's VM ID matches.
 - `scene.brief` has Muse compare the shape of things in a finished clip with the reference picture, and look for what is missing at the top and bottom (#78). A room was
   stretched upright by about 1.3 while its video was made, and lost its ceiling.
+- Muse Gadget SDK v0.10.0. The room uses its `holdMicDuringReply`: the microphone stays shut through the pauses of Muse's reply, where a
+  sound in the room could cut Muse off. A reply starts once 60 ms of it have come, so a late packet leaves no gap. Results that Muse
+  reports late are heard, a call ends on silence again, and a video call survives a passing network error.
 
 ## [0.5.0] - 2026-12-30
 
