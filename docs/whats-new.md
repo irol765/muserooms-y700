@@ -58,6 +58,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - After a question from Muse that nobody answers, the screen goes back to sleep, and a sleep from the top button does not start listening for "Hey Muse".
 - A scheduled notice that could not be sent, for example because the connection just dropped, is sent again.
 - Muse no longer speaks, plays sounds or calls while you record your wake word.
+- Unpairing from Muse now also deletes the list of the iPhone's apps in the notification settings.
 
 ## 0.5.0 - 2026-12-30
 
