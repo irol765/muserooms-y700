@@ -1,8 +1,9 @@
-package io.github.muserooms.service
+package io.github.muserooms.command
 
 import android.content.Context
 import io.github.muserooms.R
 import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.service.AppStrings
 import org.json.JSONObject
 
 // Only the resumed activity can open Settings. Only the main thread changes the pending command.

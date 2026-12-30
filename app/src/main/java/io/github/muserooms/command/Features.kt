@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.command
 
 import android.content.Context
 import android.os.Handler
@@ -14,6 +14,13 @@ import io.github.muserooms.phone.CallSummary
 import io.github.muserooms.phone.OwnerPhone
 import io.github.muserooms.phone.PhoneCommands
 import io.github.muserooms.phone.RecordingCommands
+import io.github.muserooms.service.BrowserControls
+import io.github.muserooms.service.LightCommands
+import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.service.RoomControls
+import io.github.muserooms.service.Sensors
+import io.github.muserooms.service.SpaceControls
+import io.github.muserooms.service.WidgetControls
 import io.github.muserooms.talk.QuickActions
 import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.WakeWordCommands

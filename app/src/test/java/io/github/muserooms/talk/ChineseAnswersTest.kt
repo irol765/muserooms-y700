@@ -1,6 +1,6 @@
 package io.github.muserooms.talk
 
-import io.github.muserooms.service.OwnerAsk
+import io.github.muserooms.command.OwnerAsk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

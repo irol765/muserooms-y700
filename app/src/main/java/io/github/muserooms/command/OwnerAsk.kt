@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.command
 
 import io.github.muserooms.talk.AnswerTiming
 import io.github.muserooms.talk.ChineseAnswers

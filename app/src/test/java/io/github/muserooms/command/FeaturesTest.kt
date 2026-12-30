@@ -1,6 +1,7 @@
-package io.github.muserooms.service
+package io.github.muserooms.command
 
 import io.github.muserooms.muse.protocol.LinkSession
+import io.github.muserooms.service.MuseRoomsRuntime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

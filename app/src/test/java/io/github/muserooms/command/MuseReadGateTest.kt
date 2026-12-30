@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.command
 
 import io.github.muserooms.muse.protocol.CommandFailure
 import kotlinx.coroutines.CoroutineStart

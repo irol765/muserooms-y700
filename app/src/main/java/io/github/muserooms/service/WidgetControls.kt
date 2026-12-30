@@ -1,6 +1,7 @@
 package io.github.muserooms.service
 
 import android.content.Context
+import io.github.muserooms.command.CommandArgs
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType

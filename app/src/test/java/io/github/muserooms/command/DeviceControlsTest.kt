@@ -1,10 +1,11 @@
-package io.github.muserooms.service
+package io.github.muserooms.command
 
 import io.github.muserooms.BuildConfig
 import io.github.muserooms.muse.audio.AndroidSoundPlayer
 import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
+import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.talk.ChatTargets
 import java.io.Closeable
 import kotlinx.coroutines.runBlocking
