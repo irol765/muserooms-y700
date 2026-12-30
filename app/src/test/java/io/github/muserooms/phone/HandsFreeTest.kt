@@ -20,4 +20,24 @@ class HandsFreeTest {
     }
 
     @Test fun `nothing when none goes on`() = assertNull(ends(1, 7))
+
+    private fun now(vararg calls: Int) = CallsNow(calls.toList()) { it }
+
+    @Test fun `the call the owner talks in is named, not the one that rings beside it`() {
+        assertEquals(0, now(4, 0).shown)
+        assertEquals(4, now(4, 0).incoming)
+        assertEquals(2, now(4, 2).shown)
+        assertEquals(4, now(7, 4).shown)
+    }
+
+    @Test fun `a call that rings at the other end is still being made`() {
+        assertEquals(3, now(3).dialing)
+        assertNull(now(3).active)
+    }
+
+    @Test fun `a call that is over is none, one on hold is`() {
+        assertEquals(0, now(7, 7).count)
+        assertNull(now(7).shown)
+        assertEquals(2, now(1, 0, 7).count)
+    }
 }

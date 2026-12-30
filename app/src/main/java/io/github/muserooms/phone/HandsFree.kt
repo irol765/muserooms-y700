@@ -40,6 +40,19 @@ internal data class HandsFreeState(
         "connected=$connected ringing=$ringing dialing=$dialing active=$active soundHere=$soundHere number=${if (number.isEmpty()) "no" else "yes"}"
 }
 
+/** The calls of the phone by their state, where one can wait or be on hold beside another. Pure. */
+internal class CallsNow<T>(calls: List<T>, state: (T) -> Int) {
+    private val by = calls.associateBy(state)
+    val active: T? = by[HandsFree.ACTIVE]
+    /** Being made, or ringing at the other end. */
+    val dialing: T? = by[HandsFree.DIALING] ?: by[HandsFree.ALERTING]
+    val incoming: T? = by[HandsFree.INCOMING]
+    /** The one the screen names. */
+    val shown: T? = active ?: dialing ?: incoming
+    /** Those that are not over. */
+    val count = calls.count { state(it) != HandsFree.ENDED }
+}
+
 /**
  * The Echo Show as the phone's Bluetooth hands-free: answers and ends calls. Android 11 has all of it
  * (BluetoothHeadsetClient) but not in the public SDK; MuseRooms may call it as a system app.
@@ -131,14 +144,12 @@ internal class HandsFree(
             val phone = hf?.connectedDevices?.let { theirs(it, chosen(), BluetoothDevice::getAddress) }
             book.follow(phone)
             if (hf == null || phone == null) HandsFreeState().also { count = 0 } else {
-                val all = calls(hf, phone)
-                count = all.count { stateOf(it) != ENDED }
-                val calls = all.associateBy(::stateOf)
-                val dialing = calls[DIALING] ?: calls[ALERTING]
-                if (calls.keys.all { it == ENDED } && (state.dialing || state.active)) placed = false
-                val number = (calls[ACTIVE] ?: dialing ?: calls[INCOMING])?.let(::numberOf).orEmpty()
-                HandsFreeState(true, INCOMING in calls, ACTIVE in calls, dialing != null, placed, hf.tell("getAudioState", phone) == AUDIO_CONNECTED,
-                    calls[ACTIVE]?.let { it.javaClass.getMethod("isOutgoing").invoke(it) } == true,
+                val calls = CallsNow(calls(hf, phone), ::stateOf)
+                count = calls.count
+                if (count == 0 && (state.dialing || state.active)) placed = false
+                val number = calls.shown?.let(::numberOf).orEmpty()
+                HandsFreeState(true, calls.incoming != null, calls.active != null, calls.dialing != null, placed, hf.tell("getAudioState", phone) == AUDIO_CONNECTED,
+                    calls.active?.let { it.javaClass.getMethod("isOutgoing").invoke(it) } == true,
                     number, if (number == state.number && state.name.isNotEmpty()) state.name else book.nameOf(number))
             }
         }.getOrElse { Log.w(TAG, "cannot read the call: ${reason(it)}"); count = 0; HandsFreeState() }
@@ -175,12 +186,12 @@ internal class HandsFree(
         /** Hidden in the public SDK: BluetoothProfile.HEADSET_CLIENT, and names and values of BluetoothHeadsetClient. */
         private const val HEADSET_CLIENT = 16
         private const val AUDIO_CONNECTED = 2
-        private const val ACTIVE = 0
-        private const val DIALING = 2
+        const val ACTIVE = 0
+        const val DIALING = 2
         /** It rings at the other end. */
-        private const val ALERTING = 3
-        private const val INCOMING = 4
-        private const val ENDED = 7
+        const val ALERTING = 3
+        const val INCOMING = 4
+        const val ENDED = 7
         private const val SOUND_WAIT_MS = 2_000L
         private val CHANGES = listOf("AG_CALL_CHANGED", "AUDIO_STATE_CHANGED", "CONNECTION_STATE_CHANGED")
             .map { "android.bluetooth.headsetclient.profile.action.$it" }

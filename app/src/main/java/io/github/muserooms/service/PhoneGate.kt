@@ -63,18 +63,10 @@ data class BondedPhone(val address: String, val name: String)
  */
 internal class PhoneWatcher(private val context: Context, private val onEvent: (address: String?, connected: Boolean) -> Unit) {
     private var registered = false
-    /** Profiles connected per device address (upper case). */
-    private val profiles = HashMap<String, MutableSet<Int>>()
+    private val profiles = ConnectedProfiles()
 
-    private fun update(address: String, profile: Int, connected: Boolean) {
-        val key = address.uppercase()
-        val now = synchronized(profiles) {
-            val set = profiles.getOrPut(key) { HashSet() }
-            if (connected) set.add(profile) else set.remove(profile)
-            set.isNotEmpty()
-        }
-        onEvent(key, now)
-    }
+    private fun update(address: String, profile: Int, connected: Boolean) =
+        onEvent(address.uppercase(), profiles.update(address, profile, connected))
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context, intent: Intent) {
@@ -89,16 +81,11 @@ internal class PhoneWatcher(private val context: Context, private val onEvent: (
                 // while music stays up over classic Bluetooth, so ask the profiles what is still up.
                 BluetoothDevice.ACTION_ACL_DISCONNECTED -> device?.let {
                     val key = it.address.uppercase()
-                    val still = connectedProfiles(key)
-                    val now = synchronized(profiles) {
-                        if (still.isEmpty()) profiles.remove(key) else profiles[key] = still.toHashSet()
-                        still.isNotEmpty()
-                    }
-                    onEvent(key, now)
+                    onEvent(key, profiles.replace(key, connectedProfiles(key)))
                 }
                 BluetoothAdapter.ACTION_STATE_CHANGED ->
                     if (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) == BluetoothAdapter.STATE_OFF) {
-                        synchronized(profiles) { profiles.clear() }
+                        profiles.clear()
                         onEvent(null, false)
                     }
             }
@@ -111,8 +98,7 @@ internal class PhoneWatcher(private val context: Context, private val onEvent: (
      * "Connect automatically" would never reach out again.
      */
     private fun bluetoothGone() {
-        val had = synchronized(profiles) { profiles.values.any { it.isNotEmpty() }.also { profiles.clear() } }
-        if (had) onEvent(null, false)
+        if (profiles.clear()) onEvent(null, false)
     }
 
     fun start() {
