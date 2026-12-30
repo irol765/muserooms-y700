@@ -6,10 +6,9 @@ import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 internal class CallInput(
     private val buffer: PreRollFrameBuffer,
     private val ready: kotlinx.coroutines.channels.ReceiveChannel<Unit>,
-    // TEMP-WK424-CALLDIAG: told once, when the call first takes a mic frame. Removed with it.
-    // Before [active], so a trailing lambda still means [active].
-    private val onFirstFrame: () -> Unit = {},
     private val active: () -> Boolean,
+    // TEMP-WK424-CALLDIAG: told once, when the call first takes a mic frame. Removed with it.
+    private val onFirstFrame: () -> Unit = {},
 ) : VoicePcmSource {
     override val realtime = true
     // Both entry points rely on CallSilenceTimer. The independent wake guard can reject quiet speech.
