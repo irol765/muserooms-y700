@@ -36,6 +36,9 @@ object CallVolume {
     private const val KEY_ROOM = "voice_above_music"
     private const val KEY_FADED_FROM = "faded_from"
 
+    /** Android's volumes; tests put their own here. */
+    internal var audioOf: (Context) -> AudioManager? = { it.getSystemService(AudioManager::class.java) }
+
     @Volatile private var selfChangeAt = 0L
     @Volatile private var duck: MusicDuck? = null
     /** The music's level before the call turned it down, while it is down; else null. */
@@ -83,14 +86,14 @@ object CallVolume {
         val faded = prefs.getInt(KEY_FADED_FROM, -1)
         if (faded > 0) {
             prefs.edit().remove(KEY_FADED_FROM).apply()
-            ctx.getSystemService(AudioManager::class.java)?.setStreamVolume(MUSIC, faded, 0)
+            audioOf(ctx)?.setStreamVolume(MUSIC, faded, 0)
         }
         val level = prefs.getInt(KEY_SAVED, -1)
         if (level < 0) return
         val to = prefs.getInt(KEY_DUCKED_TO, -1)
         prefs.edit().remove(KEY_SAVED).remove(KEY_DUCKED_TO).apply()
         if (saved != null) return
-        val audio = ctx.getSystemService(AudioManager::class.java) ?: return
+        val audio = audioOf(ctx) ?: return
         // A call the app stopped in may have left the music muted, which reads as 0.
         val now = if (audio.isStreamMute(MUSIC)) lastAudible(audio) else null
         val back = recoveredIndex(now ?: audio.getStreamVolume(MUSIC), level, to) ?: return
@@ -111,7 +114,7 @@ object CallVolume {
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!VoiceOutput.apart || prefs.getBoolean(KEY_ROOM, false)) return
         prefs.edit().putBoolean(KEY_ROOM, true).apply()
-        val audio = ctx.getSystemService(AudioManager::class.java) ?: return
+        val audio = audioOf(ctx) ?: return
         val level = audio.getStreamVolume(MUSIC)
         if (level <= VoiceSteps.ABOVE_MUSIC) return
         selfChangeAt = SystemClock.elapsedRealtime()
@@ -140,7 +143,7 @@ object CallVolume {
 
     /** Fades the music out, then runs [stop], which stops the player; [playing] tells when it did. */
     fun fadeOut(ctx: Context, playing: () -> Boolean, stop: () -> Unit) {
-        val audio = ctx.getSystemService(AudioManager::class.java) ?: return stop()
+        val audio = audioOf(ctx) ?: return stop()
         main.post {
             val f = fade ?: MusicFade({ audio.getStreamVolume(MUSIC) }, { index ->
                 selfChangeAt = SystemClock.elapsedRealtime()
@@ -171,7 +174,7 @@ object CallVolume {
 
     /** Sets the music's own level; while the call has it down, the level it comes back to. */
     fun setMusicIndex(ctx: Context, index: Int) {
-        val audio = ctx.getSystemService(AudioManager::class.java) ?: return
+        val audio = audioOf(ctx) ?: return
         val i = index.coerceIn(0, top(audio))
         if (!duck(ctx, audio).change(i)) setLevel(audio, i)
         syncVoice(ctx)
@@ -208,7 +211,7 @@ object CallVolume {
     @Synchronized
     fun syncVoice(ctx: Context) {
         if (!VoiceOutput.apart) return
-        val audio = ctx.getSystemService(AudioManager::class.java) ?: return
+        val audio = audioOf(ctx) ?: return
         raise?.let(main::removeCallbacks)
         raise = null
         // Set higher by something else, such as Android's own settings.
@@ -226,7 +229,7 @@ object CallVolume {
     fun duck(ctx: Context) {
         // Together with the music, Muse would go down too.
         if (saved != null || !VoiceOutput.apart) return
-        val audio = ctx.getSystemService(AudioManager::class.java) ?: return
+        val audio = audioOf(ctx) ?: return
         syncVoice(ctx)
         val level = level(audio)
         val to = steps(audio).run { duckedIndex(level, voiceLoudness(level), musicDb) }
@@ -254,7 +257,7 @@ object CallVolume {
      * to do for the key, as at the top.
      */
     fun step(ctx: Context, up: Boolean): Boolean {
-        val level = saved ?: return up && ctx.getSystemService(AudioManager::class.java)?.let { level(it) >= top(it) } == true
+        val level = saved ?: return up && audioOf(ctx)?.let { level(it) >= top(it) } == true
         setMusicIndex(ctx, level + if (up) 1 else -1)
         return true
     }
