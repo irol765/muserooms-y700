@@ -95,6 +95,8 @@ All notable changes to this fork are recorded here. The format follows
 - An `http://` address or link opens over https. Android opens nothing unencrypted here, so it showed an error page. A site without https still does.
 - On Android 14 and later the app no longer stops at its first start and after a boot. Its service named the microphone before it was allowed, which Android refuses from 14 on. It starts as
   `specialUse` and takes the microphone once it may (`MuseRoomsService.toForeground`).
+- A Bluetooth profile the device does not have is asked for once (`PhoneWatcher.ask`). With "Connect automatically" on, a request was added every 30 seconds while the phone was away and never let go.
+- `AudioCaptureLoop` starts one capture loop only, also when two threads ask for it at the same moment.
 
 ## [0.5.0] - 2026-12-30
 

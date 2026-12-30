@@ -93,12 +93,15 @@ internal class AudioCaptureLoop(
         fun rms(pcm: ByteArray): Int = WakeOpening.level(pcm).toInt()
     }
 
+    /** In turn with [ensureAudioLoop], which comes from other threads: only one loop may hold the microphone. */
+    @Synchronized
     fun restartAudioLoop() {
         val prev = audioLoopJob
         audioLoopJob = null
         ensureAudioLoop(waitForPrevious = prev)
     }
 
+    @Synchronized
     fun ensureAudioLoop(waitForPrevious: Job? = null) {
         if (audioLoopJob?.isActive == true) return
         audioLoopJob = scope.launch {
