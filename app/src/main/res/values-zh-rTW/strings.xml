@@ -60,6 +60,14 @@
     <string name="error_call_timeout">對話處理逾時</string>
     <string name="error_call_failed">對話發生錯誤：<xliff:g id="reason" example="timeout">%1$s</xliff:g></string>
     <string name="error_disconnected_short">連線已中斷</string>
+    <string name="call_failed_title">無法開始對話</string>
+    <string name="call_broken_title">對話中斷了</string>
+    <string name="call_failed_chat_gone">找不到分支對話「<xliff:g id="name" example="Cooking">%1$s</xliff:g>」。它似乎已被刪除，因此已切換回主對話。</string>
+    <string name="call_failed_server">Muse 的伺服器發生錯誤（HTTP <xliff:g id="status" example="500">%1$d</xliff:g>）。請稍後再試。</string>
+    <string name="call_failed_unreachable">無法連線至 Muse。請稍後再試。</string>
+    <string name="call_broken_lead">與 Muse 的連線已中斷。要繼續對話，請重新開始。</string>
+    <string name="call_failed_again">再試一次</string>
+    <string name="call_failed_talk_main">在主對話中交談</string>
     <string name="error_token_refresh_temp">暫時無法更新權杖，正在重試</string>
     <string name="error_remote_unpaired">已在 Muse 中解除配對</string>
     <string name="error_device_token_rejected">裝置權杖被拒絕，請重新配對</string>

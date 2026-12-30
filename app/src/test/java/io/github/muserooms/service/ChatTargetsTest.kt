@@ -148,4 +148,15 @@ class ChatTargetsTest {
             assertNull(restored.select(ChatTargets.MAIN, names).threadId)
         }
     }
+
+    @Test fun onlyAChatThatMuseTwiceSaysItDoesNotHaveIsGone() = kotlinx.coroutines.runBlocking {
+        val chats = ChatTargets("A", mapOf("A" to "1", "B" to "2", "C" to "3"), "vm")
+        val asked = mutableListOf<String>()
+        // "3" is missed once only.
+        val gone = chats.gone("vm") { id -> asked += id; id == "2" || id == "3" && asked.count { it == "3" } > 1 }
+        assertEquals(mapOf("A" to "1"), gone)
+        assertEquals(emptyMap<String, String>(), chats.gone("another") { false })
+        assertEquals(ChatTargets(ChatTargets.MAIN, mapOf("B" to "2", "C" to "3"), "vm"), chats.without(gone.keys))
+        assertEquals("A", chats.without(setOf("B")).selected)
+    }
 }

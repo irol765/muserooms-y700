@@ -129,6 +129,9 @@ All notable changes to this fork are recorded here. The format follows
   small copy renewed once a second (`RoomGlass`, now gone). Where GL fails, the cards are plain grey and the room plays on.
 - Muse trains a wake word also when its VM shows little free memory; it was told to stop below 1.5 GB (`WakeWordCommands`).
   It uses v0.1.2 of muserooms/wakeword, which goes on as well.
+- A conversation that does not open or breaks off is explained on a card, with a button to start again (`CallFailures`, `CallFailureCard`), while the
+  edge of the screen glows yellow (`SignalMode.FAILED`). Only the edge flashed red before. A side chat deleted in Muse made every conversation fail with HTTP 500: Muse is now asked whether the chat exists
+  (`openSideChat`), and a deleted one goes off the list and the main chat is chosen (`ChatController.dropGone`). Also looked up when the settings open and for `chat.list`.
 
 ## [0.5.0] - 2026-12-30
 

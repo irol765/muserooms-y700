@@ -40,6 +40,16 @@ internal class SettingsPickers(private val activity: Activity, private val scope
         }
     }
 
+    /** Chats deleted in Muse go off the list; the row in the settings follows by itself, the open list is made again. */
+    fun dropGoneChats(list: AlertDialog? = null, listed: ChatTargets? = null) {
+        scope.launch {
+            MuseRoomsRuntime.dropGoneChats()
+            if (list == null || open !== list || MuseRoomsRuntime.state.value.chats == listed) return@launch
+            list.dismiss()
+            showChat()
+        }
+    }
+
     fun showChat() {
         val state = MuseRoomsRuntime.state.value
         val chats = state.chats ?: return
@@ -57,6 +67,7 @@ internal class SettingsPickers(private val activity: Activity, private val scope
             .setNeutralButton(activity.getString(R.string.dialog_chat_new_button)) { _, _ -> showNewChat(state.pairedOwnerKey) }
             .setNegativeButton(activity.getString(R.string.dialog_cancel), null)
             .showPicker()
+        dropGoneChats(open, chats)
     }
 
     /** What wakes Muse: "Hey Muse", or the word learned from the owner's voice. */

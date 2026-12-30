@@ -81,16 +81,19 @@ internal class MuseCard(private val activity: Activity, private val cards: MuseC
         body.addView(holder, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = s(top) })
     }
 
-    fun show(cancelable: Boolean): Dialog = dialog.apply {
+    /** [dim]: how much the card darkens the screen behind it, its edge too. */
+    fun show(cancelable: Boolean, dim: Float = DIM): Dialog = dialog.apply {
         requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         setContentView(body)
         setCancelable(cancelable)
         window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             setLayout(w, WRAP_CONTENT)
-            setDimAmount(0.55f)
+            setDimAmount(dim)
         }
         cards.shows(this@apply)
         show()
     }
+
+    companion object { const val DIM = 0.55f }
 }

@@ -54,6 +54,7 @@ import io.github.muserooms.service.VoiceRecorder
 import io.github.muserooms.service.WakeAsk
 import io.github.muserooms.service.WakeWords
 import io.github.muserooms.service.WidgetControls
+import io.github.muserooms.ui.call.CallFailureCard
 import io.github.muserooms.ui.call.CallOpening
 import io.github.muserooms.ui.call.CallScreen
 import io.github.muserooms.ui.call.CallWidget
@@ -269,6 +270,7 @@ class MainActivity : Activity() {
         uiScope.launch { PhoneNotices.icons.collect { renderNotices() } }
         uiScope.launch { MuseReadGate.question.collect { questions.askMuseReads(it) } }
         uiScope.launch { CallOut.card.collect { askCallOut(it) } }
+        uiScope.launch { CallFailureCard(this@MainActivity, cards, rest::wakeForQuestion).follow() }
         uiScope.launch { WakeWords.state.collect { settings.renderWakeWord(it); renderNow() } }
         uiScope.launch { AppUpdater.notInstalled.collect { banner.show(getString(R.string.settings_update_not_installed)) } }
         uiScope.launch { VoiceRecorder.enrollment.session.collect { voiceCard.follow(it) } }
@@ -446,7 +448,7 @@ class MainActivity : Activity() {
 
     private fun setSettingsShown(shown: Boolean) {
         settingsOverlay.visibility = if (shown) View.VISIBLE else View.GONE
-        if (!shown) owner.unlocked = false
+        if (shown) pickers.dropGoneChats() else owner.unlocked = false
         renderNow()
     }
 

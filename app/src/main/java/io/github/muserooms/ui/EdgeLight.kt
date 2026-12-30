@@ -19,6 +19,8 @@ internal class EdgeLight(private val lookAgain: (Long) -> Unit) {
         st.callPhase == CallPhase.LISTENING -> SignalMode.LISTENING
         st.callPhase == CallPhase.THINKING -> SignalMode.THINKING
         st.callPhase == CallPhase.SPEAKING -> SignalMode.SPEAKING
+        // Yellow with the card that says why; the error behind it is told then, and does not flash red once the card goes.
+        st.callFailure != null -> { errorNew(st, now); SignalMode.FAILED }
         // Errors are red; amber is kept for the hang-up countdown and yellow for an unclear answer, so they never read alike.
         // Only for a short time when the error appears; the message stays on screen.
         errorNew(st, now) -> SignalMode.ERROR

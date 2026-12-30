@@ -65,6 +65,8 @@ internal class Conversation(
         fun retryLink()
         /** Stops Muse's recorded voice and any sound it plays. */
         fun silence()
+        /** The conversation of [request] is over because of [failure], not because somebody ended it. */
+        fun failed(request: CallRequest, failure: CallFailure)
         /** Gets ready for the next conversation, [delayMs] after this one. */
         fun prepareNext(delayMs: Long)
     }
@@ -193,6 +195,7 @@ internal class Conversation(
                 videoTransport = "",
                 errorSeverity = ErrorSeverity.NONE,
                 errorMessage = "",
+                callFailure = null,
             )
         } else s
     }
@@ -201,10 +204,13 @@ internal class Conversation(
         val callGen = request.gen
         val release = device.keepAwake()
         val talk = newTalk(request)
+        var failure: CallFailure? = null
         try {
             talk.run(scope)
-        } catch (_: TimeoutCancellationException) {
+            if (!opened()) failure = CallFailure.of(opened = false, error = null)
+        } catch (e: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
+            failure = CallFailure.of(opened(), e)
             CallDiagnostics.record("call", "timeout")
             if (calls.isOn(callGen)) _state.update {
                 if (ends.showsWarning(it)) it else it.copy(
@@ -214,6 +220,7 @@ internal class Conversation(
             }
         } catch (_: CancellationException) {
         } catch (e: Exception) {
+            failure = CallFailure.of(opened(), e)
             CallDiagnostics.record("call", "failed")
             Log.w(TAG, "Call failed: ${e.javaClass.simpleName}: ${e.message}")
             if (calls.isOn(callGen)) {
@@ -231,10 +238,14 @@ internal class Conversation(
                 resetCallState(elapsedMs() + ActiveCall.POST_HANGUP_GUARD_MS)
                 device.playEnd()
                 room.prepareNext(500L)
+                failure?.let { room.failed(request, it) }
             }
             release()
         }
     }
+
+    /** Muse has answered in the conversation that is on. */
+    private fun opened() = _state.value.callPhase.let { it != CallPhase.CONNECTING && it != CallPhase.WAKING_VM }
 
     fun bargeIn() {
         val call = calls.session ?: return

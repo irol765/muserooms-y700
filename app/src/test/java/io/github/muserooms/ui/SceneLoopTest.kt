@@ -1,6 +1,7 @@
 package io.github.muserooms.ui
 
 import io.github.muserooms.phone.CallFace
+import io.github.muserooms.service.CallFailure
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MuseRoomsUiState
@@ -80,5 +81,14 @@ class EdgeLightTest {
         assertEquals(SignalMode.UNCLEAR, edge.follow(unclear, 0))
         assertEquals(SignalMode.LISTENING, edge.follow(unclear.copy(callPhase = CallPhase.LISTENING), 0))
         assertEquals(SignalMode.SPEAKING, edge.follow(talking(CallPhase.SPEAKING), 0))
+    }
+
+    @Test fun aConversationThatFailedIsYellowForAsLongAsItsCard() {
+        val failed = broken.copy(callFailure = CallFailure(CallFailure.Why.UNREACHABLE))
+        assertEquals(SignalMode.FAILED, edge.follow(failed, 1_000L))
+        assertEquals(SignalMode.FAILED, edge.follow(failed, 25_000L))
+        // Its error was told with it: no red flash after the card.
+        assertEquals(SignalMode.OFF, edge.follow(broken, 26_000L))
+        assertEquals(SignalMode.CONNECTING, edge.follow(failed.copy(callPhase = CallPhase.CONNECTING), 27_000L))
     }
 }

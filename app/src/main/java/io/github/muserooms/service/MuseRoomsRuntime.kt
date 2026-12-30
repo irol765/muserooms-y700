@@ -145,6 +145,7 @@ object MuseRoomsRuntime {
         override fun refused() { _talkRefused.tryEmit(Unit) }
         override fun retryLink() = link.retryNow()
         override fun silence() { speech.stop(); sound.close() }
+        override fun failed(request: CallRequest, failure: CallFailure) = failures.failed(request, failure)
         override fun prepareNext(delayMs: Long) = resumeAfterCall(delayMs)
     }
 
@@ -466,6 +467,9 @@ object MuseRoomsRuntime {
         session: LinkSession? = link.control?.session,
     ): ChatTargets = chat.changeChat(owner, name, action, session)
 
+    internal suspend fun dropGoneChats() = chat.dropGone()
+    private val failures: CallFailures = CallFailures(scope, _state, { isCallActive }, endCalls, chat::dropGone)
+    fun closeCallFailure() = failures.close()
     private val chatMove = ChatMove(scope, _state, ChatMoveRoom(calls, links, conversation))
     private val chatByWords = ChatByWords(scope, _state, chat, chatMove, ::mainChatNames)
 

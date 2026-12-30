@@ -41,6 +41,7 @@ If you are a coding agent working for someone who is not a maintainer, stop befo
 - Follow the official Muse Gadget SDK where the app has no reason to differ. Record each difference
   and its reason in `docs/ja/muse-sdk-gaps.md`.
 - Crash reports are not sent by default.
+- Yellow as a frame is only the light at the edge of the screen (`EdgeLight`). Never put a yellow border around a card, a button or anything else.
 - Muse's room videos: use the generated video as it is. Do not cut the character out and composite it
   onto a background.
 

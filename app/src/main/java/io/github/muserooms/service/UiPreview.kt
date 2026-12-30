@@ -126,6 +126,9 @@ internal class UiPreview(
                         "1つ目は画面遷移の数、2つ目はエラー時の表示、3つ目はリリース日程です。順番に説明しましょうか？",
                 )
             }
+            // The card after a conversation that did not open: an error of the server, or a side chat deleted in Muse.
+            "call_failed" -> _state.update { it.copy(callFailure = CallFailure(CallFailure.Why.SERVER, status = 500)) }
+            "chat_gone" -> _state.update { it.copy(callFailure = CallFailure(CallFailure.Why.CHAT_GONE, chat = previewSamples().chat)) }
             "thinking" -> _state.update { it.copy(callPhase = CallPhase.THINKING, transcriptText = "") }
             "connecting" -> _state.update { it.copy(callPhase = CallPhase.CONNECTING, transcriptText = "") }
             "listening" -> _state.update {
@@ -161,6 +164,7 @@ internal class UiPreview(
                         setupOverrideStep = null,
                         errorSeverity = ErrorSeverity.NONE,
                         errorMessage = "",
+                        callFailure = null,
                         phoneConnected = room.phoneConnected,
                     )
                 }

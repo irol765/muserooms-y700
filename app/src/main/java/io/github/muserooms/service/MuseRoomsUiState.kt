@@ -120,6 +120,8 @@ data class MuseRoomsUiState(
     val videoTransport: String = "",
     val errorSeverity: ErrorSeverity = ErrorSeverity.NONE,
     val errorMessage: String = "",
+    /** The last conversation did not open or broke off, and the owner has not closed the card that says so. */
+    val callFailure: CallFailure? = null,
     val setupOverrideStep: Int? = null,
     val postHangupGuardUntilElapsedMs: Long = 0L,
 ) {

@@ -63,6 +63,14 @@
     <string name="error_call_timeout">Call processing timed out</string>
     <string name="error_call_failed">Call error: <xliff:g id="reason" example="timeout">%1$s</xliff:g></string>
     <string name="error_disconnected_short">disconnected</string>
+    <string name="call_failed_title">Could not start the conversation</string>
+    <string name="call_broken_title">The conversation broke off</string>
+    <string name="call_failed_chat_gone">The side chat “<xliff:g id="name" example="Cooking">%1$s</xliff:g>” was not found. It seems to be deleted, so conversations are back in the main chat.</string>
+    <string name="call_failed_server">Muse\'s server reported an error (HTTP <xliff:g id="status" example="500">%1$d</xliff:g>). Wait a moment, then try again.</string>
+    <string name="call_failed_unreachable">Muse could not be reached. Wait a moment, then try again.</string>
+    <string name="call_broken_lead">The connection to Muse was lost. To go on, start again.</string>
+    <string name="call_failed_again">Try again</string>
+    <string name="call_failed_talk_main">Talk in main chat</string>
     <string name="error_token_refresh_temp">Temporary token refresh failure. Retrying.</string>
     <string name="error_remote_unpaired">Unpaired from Muse</string>
     <string name="error_device_token_rejected">Device token rejected. Please pair again.</string>
