@@ -1,4 +1,7 @@
-package io.github.muserooms.service
+package io.github.muserooms.update
+
+import io.github.muserooms.service.CallPhase
+import io.github.muserooms.service.MuseRoomsUiState
 
 /**
  * Whether an update has to wait: installing one restarts the app, which would cut off a phone call through the Echo

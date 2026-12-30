@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.update
 
 import org.junit.Assert.assertFalse
 import org.json.JSONObject

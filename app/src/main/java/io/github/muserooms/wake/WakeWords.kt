@@ -6,7 +6,7 @@ import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.muse.protocol.SecretSealer
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.muse.wakeword.WakeWordDetector
-import io.github.muserooms.service.AppUpdater
+import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.voice.DeafEar
 import io.github.muserooms.voice.HeyMuseEar
 import io.github.muserooms.voice.OwnVoiceDetector

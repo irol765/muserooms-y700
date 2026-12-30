@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.update
 
 import android.content.Context
 import io.github.muserooms.R

@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.update
 
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -13,10 +13,17 @@ import android.util.Log
 import io.github.muserooms.BuildConfig
 import io.github.muserooms.kiosk.ApkInstaller
 import io.github.muserooms.kiosk.DeviceOwner
+import io.github.muserooms.service.BootReceiver
+import io.github.muserooms.service.CallDiagnostics
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -24,11 +31,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.io.File
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
-import java.security.MessageDigest
 
 /**
  * Keeps the app up to date from the repository's GitHub Releases, without a computer.
