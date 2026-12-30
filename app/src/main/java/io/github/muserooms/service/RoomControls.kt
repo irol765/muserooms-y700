@@ -176,7 +176,7 @@ object RoomControls {
     fun commands(session: LinkSession, geo: ScreenGeometry = ScreenGeometry.current, guard: () -> Unit): List<Command> = listOf(
         Command(
             name = "display.set_scene",
-            description = "Show a scene you made on this VM on the Echo Show standby screen (${panel(geo)}; scenes are ${SceneSize.even(geo.sceneW)}x${SceneSize.even(geo.sceneH)} panoramas that pan): " +
+            description = "Show a scene you made on this VM on the Echo Show standby screen (${panel(geo)}; scenes are ${geo.sceneW}x${geo.sceneH} panoramas that pan): " +
                 "a seamless looping video (a picture also works).",
             required = mapOf(
                 "path" to Parameter(JsonType.STRING,
@@ -280,7 +280,7 @@ object RoomControls {
     }
 
     internal fun wrongSize(w: Int, h: Int, geo: ScreenGeometry): String =
-        "This is ${w}x$h. Scenes and clips must be ${SceneSize.even(geo.sceneW)}x${SceneSize.even(geo.sceneH)} (${geo.sceneRatioText}): remake it as a wide panorama, see scene.brief"
+        "This is ${w}x$h. Scenes and clips must be ${geo.sceneW}x${geo.sceneH} (${geo.sceneRatioText}): remake it as a wide panorama, see scene.brief"
 
     /** The screen as the scene commands name it, e.g. "panel 960x480". */
     internal fun panel(geo: ScreenGeometry) = "panel ${geo.widthPx}x${geo.heightPx}"
@@ -452,42 +452,36 @@ Standby shows a scene you make, full screen, with a clock and (in calls) caption
      * size and position comes from this screen's [geo]; on a 960x480 screen it is the brief the
      * app always sent.
      */
-    fun brief(geo: ScreenGeometry = ScreenGeometry.current, half: Boolean = SceneSize.half.value): String {
-        // Every size and place below is in the frame Muse makes: the scene's own size, or half of it,
-        // which the device scales up to fill the screen.
-        fun s(v: Int) = SceneSize.px(v, half)
-        fun s(v: Float) = s(v.roundToInt())
-        val sceneW = SceneSize.even(geo.sceneW, half)
-        val sceneH = SceneSize.even(geo.sceneH, half)
+    fun brief(geo: ScreenGeometry = ScreenGeometry.current): String {
+        // Every size and place below is in the frame Muse makes: the scene's own size.
+        val sceneW = geo.sceneW
+        val sceneH = geo.sceneH
         val scene = "${sceneW}x$sceneH"
         val screen = "${geo.widthPx}x${geo.heightPx}"
-        val slice = s(geo.widthPx)
-        val middle = if (half) "${slice}x$sceneH (what fills the $screen panel)" else screen
         val centre = sceneW / 2
-        val half_ = s(geo.scenePx(170))
-        val head = s(geo.scenePx(100))
-        val headTop = s(geo.scenePx(43))
-        val feet = s(geo.scenePx(449))
-        val tall = s(geo.scenePx(406))
+        val half_ = geo.scenePx(170)
+        val head = geo.scenePx(100)
+        val headTop = geo.scenePx(43)
+        val feet = geo.scenePx(449)
+        val tall = geo.scenePx(406)
         // How far your body may differ from the reference and still pass: about 6% of your height.
-        val bodySlack = s(geo.scenePx(24))
+        val bodySlack = geo.scenePx(24)
         // Scene x of a screen box in design units, with the scene's left edge [o] px off the screen's.
-        fun xs(b: io.github.muserooms.screen.Box, o: Int) = "x ${s(geo.px(b.x) + o)}-${s(geo.px(b.right) + o)}"
-        fun ys(b: io.github.muserooms.screen.Box) = "y ${s(geo.px(b.y))}-${s(geo.px(b.bottom))}"
-        fun shows(o: Int) = "shows x ${s(o)}-${s(o + geo.widthPx)}"
+        fun xs(b: io.github.muserooms.screen.Box, o: Int) = "x ${geo.px(b.x) + o}-${geo.px(b.right) + o}"
+        fun ys(b: io.github.muserooms.screen.Box) = "y ${geo.px(b.y)}-${geo.px(b.bottom)}"
+        fun shows(o: Int) = "shows x $o-${o + geo.widthPx}"
         val mark = geo.mark
         val clock = geo.clockBox
         // On the right nothing holds the top left for the clock, so it mirrors without the mark's room.
         val rightClock = clock.shifted(-io.github.muserooms.screen.ScreenGeometry.MARK_ROOM).mirrored(geo.designW)
         val card = geo.widgetBox(full = false)
         val full = geo.widgetBox(full = true)
-        val (cardW, cardH) = geo.widgetPx(full = false).let { (w, h) -> s(w) to s(h) }
-        val (fullW, fullH) = geo.widgetPx(full = true).let { (w, h) -> s(w) to s(h) }
+        val (cardW, cardH) = geo.widgetPx(full = false)
+        val (fullW, fullH) = geo.widgetPx(full = true)
         val home = geo.sceneOffset(0f)
         val left = geo.sceneOffset(geo.widgetShiftPx)
         val right = geo.sceneOffset(-geo.widgetShiftPx)
         val call = geo.sceneOffset(-geo.callShiftPx)
-        val sizeNote = if (half) " The owner chose half size (the full size is ${geo.sceneW}x${geo.sceneH}) to save your video generation allowance: the device scales it up 2x to fill the screen. Make it at exactly this size; do not make it bigger." else ""
         // Until Muse makes a room, a 960x480 screen shows this empty room; on other screens Muse is free.
         val emptyRoomNote = if (geo.designW == 960 && geo.designH == 480)
             "\n- Until you make a room, the screen shows an empty white room with a light grey floor ($EMPTY_ROOM_URL, 1440x480). Take it only as a rough guide for the room still below (where the walls, the floor line and the space sit); furnish, colour and light the room as the owner wants."
@@ -501,15 +495,15 @@ What comes first
 - Every scene and clip must meet all three of these, ahead of anything else: 1. your size is the same as in the main loop; 2. the whole background matches the reference framing: the same room, in the same place, with no zoom or shift; 3. your character design is the same: shape, face, colours and clothes. A clip that misses any one of them is remade, however good it looks otherwise.
 
 Screen
-- The panel is $screen. Every scene and clip is exactly $scene (${geo.sceneRatioText}); other shapes are refused.$sizeNote
+- The panel is $screen. Every scene and clip is exactly $scene (${geo.sceneRatioText}); other shapes are refused.
 - One wide panorama: you in the centre, and the room and background continue seamlessly to the left and right: the same room, floor, walls and light all the way across, with no borders, blank areas or repeated copies.
-- The panel shows a $slice px slice of it. The middle slice must look complete on its own: you whole, with a comfortable margin. Give both sides something gentle to see (a window, a shelf, a plant).
+- The panel shows a ${geo.widthPx} px slice of it. The middle slice must look complete on its own: you whole, with a comfortable margin. Give both sides something gentle to see (a window, a shelf, a plant).
 - No text, buttons or captions in the scene.
 
 How the screen works
 - Home: the view is centred, with only the Muse mark and a small clock at top left; nothing else sits on the scene.
 - A tap on you starts a call; only the width of you (x ${centre - half_}-${centre + half_}) does that, so stay inside it.
-- The home screen rests in three places; the owner swipes sideways (or taps beside you) to move. Centre: just you. Left: the camera slides ${s(geo.widgetShiftPx)} px so you stand right of centre, beside the widgets (panels you made). Right: you stand left of centre, as in a call, beside a card with the last conversation; a tap there talks. A minute untouched slides back. Widgets you schedule show the same way on their own.
+- The home screen rests in three places; the owner swipes sideways (or taps beside you) to move. Centre: just you. Left: the camera slides ${geo.widgetShiftPx.roundToInt()} px so you stand right of centre, beside the widgets (panels you made). Right: you stand left of centre, as in a call, beside a card with the last conversation; a tap there talks. A minute untouched slides back. Widgets you schedule show the same way on their own.
 - In a call the camera slides so you stand left of centre, with captions on the right.
 
 Where things go (x, y in the $scene panorama)
@@ -566,7 +560,7 @@ Other forms
 - Make the room as video. Do not use HTML or three.js pages: the device does not show them.
 
 Finish
-- Check a full $scene frame and its middle $middle before showing: head top about y $headTop, feet about y $feet, about $tall px tall, within about $bodySlack px of the main loop, and the room offset from the reference measured as above. Remake anything that is not, rather than reusing an old file.
+- Check a full $scene frame and its middle $screen before showing: head top about y $headTop, feet about y $feet, about $tall px tall, within about $bodySlack px of the main loop, and the room offset from the reference measured as above. Remake anything that is not, rather than reusing an old file.
 - Remake the scene and clips when your look changes."""
     }
 }

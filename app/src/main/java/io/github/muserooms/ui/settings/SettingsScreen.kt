@@ -16,7 +16,6 @@ import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.service.OwnerPin
 import io.github.muserooms.service.QuickActions
-import io.github.muserooms.service.SceneSize
 import io.github.muserooms.service.Sensors
 import io.github.muserooms.service.WakeWords
 import io.github.muserooms.ui.SegmentedChoice
@@ -61,7 +60,6 @@ internal class SettingsScreen(
     private lateinit var recordCallsSwitch: Switch
     private lateinit var sensorLogSwitch: Switch
     private lateinit var autoDimChoice: SegmentedChoice
-    private lateinit var sceneSizeChoice: SegmentedChoice
     private lateinit var pairStatus: TextView
     private lateinit var tokenStatus: TextView
     private lateinit var pinStatus: TextView
@@ -199,12 +197,6 @@ internal class SettingsScreen(
             host.touched()
             render(MuseRoomsRuntime.state.value)
         }
-        // Full size, or half size that the device scales up (much less of Muse's video allowance).
-        val sceneSize = pane.row(activity.getString(R.string.settings_row_scene_size))
-        sceneSizeChoice = sceneSize.choice(listOf(R.string.settings_scene_full, R.string.settings_scene_half).map(activity::getString)) {
-            SceneSize.set(activity, it == 1)
-            render(MuseRoomsRuntime.state.value)
-        }
     }
 
     private fun addMuse() {
@@ -271,8 +263,6 @@ internal class SettingsScreen(
         sensitivityChoice.choose(SENSITIVITIES.indexOf(st.wakeSensitivity))
         modeChoice.choose(if (st.videoCallEnabled) 1 else 0)
         silenceChoice.choose(st.silenceLength)
-        val halfScene = SceneSize.half.value
-        sceneSizeChoice.choose(if (halfScene) 1 else 0)
         autoDimChoice.choose(restTime.index)
         val pinSet = pin.isSet
         pinStatus.text = activity.getString(if (pinSet) R.string.settings_pin_set else R.string.settings_pin_unset)

@@ -494,7 +494,6 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         }
         refreshStateFromDisk()
         callPrefs()?.getInt("silence_length", 1)?.let { v -> _state.update { it.copy(silenceLength = v) } }
-        SceneSize.load(ctx)
         VoiceRecorder.initialize(ctx)
         WakeWords.initialize(ctx)
         val sensitivity = savedSensitivity(callPrefs()?.getString("wake_sensitivity", null))

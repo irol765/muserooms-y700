@@ -318,9 +318,6 @@
     <string name="settings_section_device">System</string>
     <string name="settings_auto_sleep_off">Off</string>
     <string name="settings_action_open">Open</string>
-    <string name="settings_row_scene_size">Room video size</string>
-    <string name="settings_scene_full">Full</string>
-    <string name="settings_scene_half">½ (scaled up)</string>
     <string name="settings_row_silence">End after silence</string>
     <string name="settings_silence_short">Short</string>
     <string name="settings_silence_standard">Standard</string>

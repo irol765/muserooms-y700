@@ -117,6 +117,8 @@ All notable changes to this fork are recorded here. The format follows
 - Muse Gadget SDK v0.10.0. The room uses its `holdMicDuringReply`: the microphone stays shut through the pauses of Muse's reply, where a
   sound in the room could cut Muse off. A reply starts once 60 ms of it have come, so a late packet leaves no gap. Results that Muse
   reports late are heard, a call ends on silence again, and a video call survives a passing network error.
+- Settings: the size of room videos ("½", scaled up) is gone (`SceneSize`). Muse's video generation always makes 720p, so asking for a smaller scene
+  did not make a smaller video. Rooms made at half size still show.
 
 ## [0.5.0] - 2026-12-30
 

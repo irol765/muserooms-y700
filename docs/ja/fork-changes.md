@@ -93,7 +93,6 @@
 | --- | --- |
 | 設定はMuseのマークから開く。ホーム画面のボタンは削除した | `ui/MainActivity.kt` |
 | 項目をまとめて並べた。自動で休むまでの時間（オフも選べる）、無音で終了するまでの時間、「Hey Muse」で会話を始めるかどうか、設定した端末がつながっているときだけ話すスイッチと端末 | `ui/MainActivity.kt`、`res/values*/strings.xml` |
-| 部屋の動画の生成サイズを選べるようにした。「½（拡大して表示）」では、Museが縦横半分の動画を作り、端末が2倍に拡大して表示する。Museの利用枠の消費を抑えるため | `service/SceneSize.kt`、`service/RoomControls.kt`、`ui/MainActivity.kt` |
 
 ## SDKと依存関係
 
