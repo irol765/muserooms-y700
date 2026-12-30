@@ -14,7 +14,6 @@ class FileSizeTest {
         "service/MuseRoomsRuntime.kt" to 1560,
         "service/RoomControls.kt" to 580,
         "service/WidgetControls.kt" to 550,
-        "service/AncsClient.kt" to 530,
     )
 
     private val root = File("src/main/java/io/github/muserooms")
