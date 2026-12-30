@@ -1809,11 +1809,11 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 val louder = if (VoiceOutput.apart) LoudVoice(createdTrack).also { loudVoice = it } else createdTrack
 
                 val pcmSource = CallInput(
-                    preRollBuffer,
-                    frameReady,
-                    { isCallGenActive(callGen) },
+                    buffer = preRollBuffer,
+                    ready = frameReady,
                     // TEMP-WK424-CALLDIAG: the call took its first mic frame. Removed with it.
                     onFirstFrame = { LastCallDiag.stage(appContext, "frames_out") },
+                    active = { isCallGenActive(callGen) },
                 )
                 // TEMP-WK424-CALLDIAG: the call's audio stands ready. Removed with it.
                 LastCallDiag.stage(appContext, "audio_ready")
