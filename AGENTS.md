@@ -96,16 +96,16 @@ end event (`user_hangup`, `idle_timeout`, `end_word`, `quick_action`, `remote_st
 ## Cards on the room
 
 - Every card that sits over the room (widgets, the now-playing card, the talk card, the call's card,
-  and any card added later) has frosted glass behind it: build it with `frosted(radius, tint)` in
-  `ui/MainActivity.kt`, which blurs the part of the scene behind the card. The talk card and the
-  call's card share one window (`cardGlass`), so a call started from the talk card keeps it. Do not give a card a flat
+  and any card added later) has frosted glass behind it: build it with `CardGlass.frost`
+  (`ui/RoomGlass.kt`), which blurs the part of the scene behind the card. The talk card, the call card and the
+  conversation share one window (`ui/call/CardWindow.kt`), so a call started from the talk card keeps it. Do not give a card a flat
   fill instead. Widget pages are told to keep their own background transparent or lightly tinted.
 
 ## Setup screens
 
-- The setup is a short series of screens (`renderSetup` in `ui/MainActivity.kt`). When a change adds
+- The setup is a short series of screens (`ui/setup/SetupScreen.kt`). When a change adds
   something the owner must set up, add a numbered screen, give it the next number in
-  `SETUP_STEP_SINCE`, and raise `SETUP_VERSION`. Devices set up before then see only the new screen,
+  `SETUP_STEP_SINCE`, and raise `SETUP_VERSION` (`ui/setup/SetupProgress.kt`). Devices set up before then see only the new screen,
   once, after the update. Keep each screen to a title, one or two lines, and at most three steps.
 
 ## Code and commits

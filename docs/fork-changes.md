@@ -45,10 +45,10 @@ The changes that the upstream repository does not have are listed below by categ
 | Change | Location |
 | --- | --- |
 | Tapping Muse starts a conversation. Tapping during a call interrupts Muse. Tapping the left or right side opens the widget on that side | `ui/MainActivity.kt` |
-| The conversation is shown as captions on a frosted-glass card. Muse's latest reply is shown brighter, and new lines slide up from the bottom | `ui/MainActivity.kt` |
+| The conversation is shown as captions on a frosted-glass card. Muse's latest reply is shown brighter, and new lines slide up from the bottom | `ui/call/ConversationWindow.kt` |
 | The light at the screen edge spreads with the volume of the voice that is speaking and the voice that is heard | `ui/MainActivity.kt`, `service/VoiceLevel.kt` |
-| During a call the screen is split into left and right, and a widget that Muse showed appears on one side | `ui/MainActivity.kt` |
-| The hang-up button is shown at the bottom right. A few seconds before the call ends, its color warns the user | `ui/MainActivity.kt` |
+| During a call the screen is split into left and right, and a widget that Muse showed appears on one side | `ui/call/CallWidget.kt` |
+| The hang-up button is shown at the bottom right. A few seconds before the call ends, its color warns the user | `ui/call/CallScreen.kt` |
 | Saying only an end word such as "goodbye" ends the call | `service/EndWords.kt` |
 | `sound.speak` plays an MP3 of Muse's own text-to-speech voice outside a call, and the room shows the `speak` loop while it plays. It plays at the call volume, as Muse's voice in a conversation, and the phone's music goes down meanwhile. Muse uses it only to tell the owner something, for example that what it was making is ready (`muserooms.call` is for a conversation). Before either, Muse can check whether the owner is nearby (`phone.nearby`). It is an app command, not the SDK's | `service/MuseRoomsRuntime.kt`, `ui/MainActivity.kt` |
 | `muserooms.call`: Muse calls the owner when it wants to talk something over. The ring card shows the avatar's name and the topic, and Muse's recorded call-out (an MP3 with what it is about, concisely, as a yes-or-no question). Muse writes the same words in the chat first, so the chat's log starts from the call. When the message ends, the microphone opens for 15 seconds under the ring card. When the first words are a yes (sure, yes, OK) with nothing that puts it off (wait, busy, later; "Sure, what's up?" counts), that same call goes on as the conversation (one session); a no, anything else or silence ends the call. The answer button starts it at once, with no answer needed. Nothing from the room reaches Muse while the message plays | `service/MuseRing.kt`, `service/CallCoordinator.kt`, `service/OwnerAsk.kt`, `ui/MainActivity.kt` |
@@ -74,8 +74,8 @@ For details, see [top-button.md](top-button.md).
 | A short press of the top button puts the screen to rest. A long press turns the microphone off | `ui/MainActivity.kt`, `service/AudioCaptureLoop.kt` |
 | The app reads the microphone switch state from sysfs. Right after the microphone is turned off, the screen edge glows red | `service/AudioCaptureLoop.kt` |
 | On an error, the red screen edge is shown only for 8 seconds after the error. The message stays | `ui/MainActivity.kt` |
-| Widgets, the now-playing card and the last-conversation card now have the same frosted glass (a blurred room video) behind them as the conversation card. Muse is told to make widget page backgrounds transparent or lightly tinted | `ui/MainActivity.kt`, `service/WidgetControls.kt` |
-| The last-conversation card and the conversation card share one window (frosted glass and frame). Tapping the last-conversation card keeps the window and changes only its content to the conversation | `ui/MainActivity.kt` |
+| Widgets, the now-playing card and the last-conversation card now have the same frosted glass (a blurred room video) behind them as the conversation card. Muse is told to make widget page backgrounds transparent or lightly tinted | `ui/RoomGlass.kt`, `service/WidgetControls.kt` |
+| The last-conversation card and the conversation card share one window (frosted glass and frame). Tapping the last-conversation card keeps the window and changes only its content to the conversation | `ui/call/CardWindow.kt` |
 | The time until a call ends in silence is counted from when Muse's reply has finished playing. When the conversation reaches its limit while Muse is still speaking, the app waits until Muse finishes (up to 2 minutes). SDK v0.6.5 | `gradle/libs.versions.toml` |
 | The conversation limit changed from 5 minutes to 30 minutes. A silent conversation still ends after the silence time, as before | `service/CallTalk.kt` |
 | When nobody touches the device for a while, it rests in the same way as when the button is pressed. In this case the app still listens for "Hey Muse" while resting | `ui/MainActivity.kt` |
