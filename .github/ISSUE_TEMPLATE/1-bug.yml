@@ -1,0 +1,78 @@
+name: Bug report / 不具合の報告
+description: Something does not work as it should. / 正しく動かないものを報告します。
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in English, 日本語 or 中文. One bug per issue, please.
+        英語、日本語、中国語のどれでも書けます。1つのIssueには、不具合を1つだけ書いてください。
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you post / 投稿する前に
+      options:
+        - label: I searched the issues, closed ones too, and did not find the same bug. / 解決済みも含めてIssueを検索し、同じ不具合がないことを確認しました。
+          required: true
+        - label: It still happens on the latest release. / 最新のバージョンでも起きます。
+          required: true
+        - label: I saw this happen on a real device myself. It is not a guess by an AI from reading the code. / 実機で起きたことを自分で確認しました。AIがコードを読んで推測したものではありません。
+          required: true
+        - label: I removed private things (names, phone numbers, addresses, tokens) from the text, pictures and logs. / 文章、画像、ログから、個人情報（名前、電話番号、住所、トークンなど）を消しました。
+          required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? / 何が起きましたか。本来はどうなるはずですか
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen / 起こす手順
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often? / どのくらい起きますか
+      options:
+        - Every time / 毎回
+        - Sometimes / ときどき
+        - Only once so far / まだ1回だけ
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device / 端末
+      options:
+        - Echo Show 5, 1st generation (checkers) / 第1世代
+        - Echo Show 5, 2nd generation (cronos) / 第2世代
+        - Another Echo Show / ほかのEcho Show
+        - Another Android device / ほかのAndroid端末
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Model and Android version / 機種名とAndroidのバージョン
+      placeholder: Echo Show 5 (checkers), LineageOS 18.1
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MuseRooms version / MuseRoomsのバージョン
+      placeholder: v0.5.0
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Pictures, videos, logs / 画像、動画、ログ
+      description: Logs can hold private things. Read them before you post. / ログには個人情報が入ることがあります。投稿する前に中身を確認してください。

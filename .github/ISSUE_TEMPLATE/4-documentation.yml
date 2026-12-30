@@ -1,0 +1,34 @@
+name: Documentation / ドキュメント
+description: A page that is wrong, out of date or hard to follow. / 説明の間違い、古い内容、分かりにくいところを知らせます。
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in English, 日本語 or 中文. / 英語、日本語、中国語のどれでも書けます。
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you post / 投稿する前に
+      options:
+        - label: I searched the issues, closed ones too. / 解決済みも含めてIssueを確認しました。
+          required: true
+        - label: I removed private things (names, phone numbers, addresses, tokens). / 個人情報（名前、電話番号、住所、トークンなど）を消しました。
+          required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page / 該当するページ
+      placeholder: https://github.com/muserooms/android/blob/main/docs/user-guide.md
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or hard to follow? / 間違いや分かりにくいところ
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: How should it read? / どう書いてあると良いですか
