@@ -98,6 +98,9 @@ All notable changes to this fork are recorded here. The format follows
 - A Bluetooth profile the device does not have is asked for once (`PhoneWatcher.ask`). With "Connect automatically" on, a request was added every 30 seconds while the phone was away and never let go.
 - `AudioCaptureLoop` starts one capture loop only, also when two threads ask for it at the same moment.
 - The registered quick actions are saved in one step, as the notices are. A power cut while saving could lose all of them.
+- On a phone or a tablet the microphone is always on (`MicSilence`, `MicGate.present`). 0.6 seconds of pure silence was taken for the switch of an Echo Show, and neither the wake word nor a tap
+  worked while it lasted.
+- The microphone is opened anew when another app stops recording and when the device's own mute ends (`MicSharing.cameBack`).
 
 ## [0.5.0] - 2026-12-30
 

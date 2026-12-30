@@ -6,6 +6,12 @@ import java.io.File
 /** The Echo's mic mute switch (amazon-gating), read straight from sysfs where the device has it. */
 internal object MicGate {
     private val file = File("/sys/devices/platform/amazon-gating/state")
+    /** Whether the microphone has a switch at all: only an Echo's has, readable here or not. */
+    val present: Boolean by lazy { isEcho(android.os.Build.MANUFACTURER) || runCatching { file.exists() }.getOrDefault(false) }
+
+    /** LineageOS names the maker "Amzn". */
+    internal fun isEcho(maker: String?) = maker.equals("Amzn", ignoreCase = true) || maker.equals("Amazon", ignoreCase = true)
+
     private var checkedAt = 0L
     private var last: Boolean? = null
 

@@ -46,6 +46,8 @@ internal class AudioCaptureLoop(
     private val serviceBlock: () -> String?,
     /** Whether another app has the microphone, see [MicSharing]. */
     private val micTaken: () -> Boolean,
+    /** Another app or the device has just given the microphone back, see [MicSharing.cameBack]. */
+    private val micBack: () -> Boolean,
     private val onWake: (Long) -> Unit,
     /** Each frame handed to a call, so the call input can read it at once. */
     private val onFrame: () -> Unit,
@@ -136,7 +138,7 @@ internal class AudioCaptureLoop(
                     record = AndroidMic24kCapture(deviceRate = rate)
 
                     val frameShorts = ShortArray(VoiceCall.FRAME_SAMPLES)
-                    val silence = MicSilence(micTaken)
+                    val silence = MicSilence(micTaken, MicGate.present)
                     var micLogAt = 0L
                     var detectorGeneration = wakeCalls.generation
                     var lastBlock: String? = "starting"
@@ -147,6 +149,7 @@ internal class AudioCaptureLoop(
                     var repairAt = SystemClock.elapsedRealtime() + FIRST_REPAIR_MS
 
                     // Deaf only until the owner's word can be read: then this opens anew.
+                    micBack() // It is being opened now anyway.
                     while (isActive && _state.value.hasMicPermission && !loan.wanted && !(deaf && !WakeWords.state.value.unreadable)) {
                         val generation = wakeCalls.generation
                         val pcmBytes = record.nextFrame()
@@ -172,6 +175,11 @@ internal class AudioCaptureLoop(
                         // muted when either the switch says so or [MicSilence] does.
                         val hwMuted = gate == true || silent
                         val muteQuiet = hwMuted && gate == false
+
+                        if (micBack()) {
+                            Log.i(TAG, "The microphone is free again; opening it anew")
+                            break
+                        }
 
                         val callActive = isCallActive()
                         if (callActive) {

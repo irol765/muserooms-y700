@@ -519,6 +519,7 @@ object MuseRoomsRuntime {
             }
         },
         { micSharing?.taken() == true },
+        { micSharing?.cameBack() == true },
         { generation ->
             if (!startVoiceCall(wakeGeneration = generation)) {
                 Log.i(TAG, "Wake word heard, no call started")
