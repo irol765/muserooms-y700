@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Installing LineageOS or setting up an Echo Show / Echo Showの準備
+  - name: Installing LineageOS or setting up an Echo Show
     url: https://github.com/muserooms/echo/issues
-    about: Unlocking, LineageOS and the setup scripts are in muserooms/echo. / ロック解除、LineageOS、セットアップのスクリプトはこちらです。
+    about: Unlocking, LineageOS and the setup scripts are in muserooms/echo. / Echo Showの準備はこちら / Echo Show 的安装准备请看这里

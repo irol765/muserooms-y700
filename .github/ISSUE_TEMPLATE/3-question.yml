@@ -1,32 +1,68 @@
-name: Question / 質問
-description: How to use MuseRooms, or how to set it up. / 使い方や設定について質問します。
+name: Question
+description: How to use MuseRooms, or how to set it up. / 使い方や設定の質問 / 使用和设置方面的问题
 labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
-        You can write in English, 日本語 or 中文. / 英語、日本語、中国語のどれでも書けます。
+        You can write in English, Japanese or Chinese.
+
+        英語、日本語、中国語のどれでも書けます。
+
+        可以用英语、日语或中文填写。
   - type: checkboxes
     id: checks
     attributes:
-      label: Before you post / 投稿する前に
+      label: Before you post
       options:
-        - label: I searched the issues, closed ones too, and looked in the documents. / 解決済みも含めたIssueと、ドキュメントを確認しました。
+        - label: I searched the issues, closed ones too, and looked in the documents.
           required: true
-        - label: I removed private things (names, phone numbers, addresses, tokens). / 個人情報（名前、電話番号、住所、トークンなど）を消しました。
+        - label: I removed private things (names, phone numbers, addresses, tokens).
           required: true
+  - type: markdown
+    attributes:
+      value: |
+        1. 解決済みも含めてIssueを検索し、ドキュメントも確認しました。
+        2. 個人情報（名前、電話番号、住所、トークン）を消しました。
+
+        ---
+
+        1. 已搜索所有 Issue（包括已关闭的），也查看了文档。
+        2. 已删除个人信息（姓名、电话号码、地址、令牌）。
   - type: textarea
     id: question
     attributes:
-      label: What would you like to know? / 知りたいこと
+      label: What would you like to know?
     validations:
       required: true
   - type: textarea
     id: tried
     attributes:
-      label: What have you tried or read? / 試したこと、読んだページ
+      label: What have you tried or read?
+  - type: checkboxes
+    id: device
+    attributes:
+      label: Device
+      options:
+        - label: Echo Show 5, 1st generation (checkers)
+        - label: Echo Show 5, 2nd generation (cronos)
+        - label: Echo Spot, 2017 (rook)
+        - label: Echo Show 8, 1st generation (crown)
+        - label: Echo Show 8, 2nd generation (athena)
+        - label: Other
+        - label: None yet
+  - type: input
+    id: other
+    attributes:
+      label: If other, which one?
+      placeholder: Echo Show 10, Pixel Tablet
   - type: input
     id: system
     attributes:
-      label: Device and MuseRooms version / 端末とMuseRoomsのバージョン
-      placeholder: Echo Show 5, 1st generation, v0.5.0
+      label: Android version
+      placeholder: LineageOS 18.1 (Android 11)
+  - type: input
+    id: version
+    attributes:
+      label: MuseRooms version
+      placeholder: v0.5.0

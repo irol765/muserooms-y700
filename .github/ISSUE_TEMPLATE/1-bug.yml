@@ -1,35 +1,52 @@
-name: Bug report / 不具合の報告
-description: Something does not work as it should. / 正しく動かないものを報告します。
+name: Bug report
+description: Something does not work as it should. / 不具合の報告 / 报告问题
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        You can write in English, 日本語 or 中文. One bug per issue, please.
+        You can write in English, Japanese or Chinese. One bug per issue, please.
+
         英語、日本語、中国語のどれでも書けます。1つのIssueには、不具合を1つだけ書いてください。
+
+        可以用英语、日语或中文填写。每个 Issue 请只写一个问题。
   - type: checkboxes
     id: checks
     attributes:
-      label: Before you post / 投稿する前に
+      label: Before you post
       options:
-        - label: I searched the issues, closed ones too, and did not find the same bug. / 解決済みも含めてIssueを検索し、同じ不具合がないことを確認しました。
+        - label: I searched the issues, closed ones too, and did not find the same bug.
           required: true
-        - label: It still happens on the latest release. / 最新のバージョンでも起きます。
+        - label: It still happens on the latest release.
           required: true
-        - label: I saw this happen on a real device myself. It is not a guess by an AI from reading the code. / 実機で起きたことを自分で確認しました。AIがコードを読んで推測したものではありません。
+        - label: I saw this happen on a real device myself. It is not a guess by an AI from reading the code.
           required: true
-        - label: I removed private things (names, phone numbers, addresses, tokens) from the text, pictures and logs. / 文章、画像、ログから、個人情報（名前、電話番号、住所、トークンなど）を消しました。
+        - label: I removed private things (names, phone numbers, addresses, tokens) from the text, pictures and logs.
           required: true
+  - type: markdown
+    attributes:
+      value: |
+        1. 解決済みも含めてIssueを検索し、同じ不具合がないことを確認しました。
+        2. 最新のバージョンでも起きます。
+        3. 実機で起きたことを自分で確認しました。AIがコードを読んで推測したものではありません。
+        4. 文章、画像、ログから、個人情報（名前、電話番号、住所、トークン）を消しました。
+
+        ---
+
+        1. 已搜索所有 Issue（包括已关闭的），没有发现相同的问题。
+        2. 在最新版本上仍会发生。
+        3. 本人在真机上确认过，不是 AI 阅读代码后的推测。
+        4. 已从文字、图片和日志中删除个人信息（姓名、电话号码、地址、令牌）。
   - type: textarea
     id: what
     attributes:
-      label: What happened, and what did you expect? / 何が起きましたか。本来はどうなるはずですか
+      label: What happened, and what did you expect?
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Steps to make it happen / 起こす手順
+      label: Steps to make it happen
       placeholder: |
         1.
         2.
@@ -39,40 +56,48 @@ body:
   - type: dropdown
     id: often
     attributes:
-      label: How often? / どのくらい起きますか
+      label: How often?
       options:
-        - Every time / 毎回
-        - Sometimes / ときどき
-        - Only once so far / まだ1回だけ
+        - Every time
+        - Sometimes
+        - Only once so far
     validations:
       required: true
-  - type: dropdown
+  - type: checkboxes
     id: device
     attributes:
-      label: Device / 端末
+      label: Device
       options:
-        - Echo Show 5, 1st generation (checkers) / 第1世代
-        - Echo Show 5, 2nd generation (cronos) / 第2世代
-        - Another Echo Show / ほかのEcho Show
-        - Another Android device / ほかのAndroid端末
-    validations:
-      required: true
+        - label: Echo Show 5, 1st generation (checkers)
+        - label: Echo Show 5, 2nd generation (cronos)
+        - label: Echo Spot, 2017 (rook)
+        - label: Echo Show 8, 1st generation (crown)
+        - label: Echo Show 8, 2nd generation (athena)
+        - label: Other
+  - type: input
+    id: other
+    attributes:
+      label: If other, which one?
+      placeholder: Echo Show 10, Pixel Tablet
   - type: input
     id: system
     attributes:
-      label: Model and Android version / 機種名とAndroidのバージョン
-      placeholder: Echo Show 5 (checkers), LineageOS 18.1
+      label: Android version
+      placeholder: LineageOS 18.1 (Android 11)
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: MuseRooms version / MuseRoomsのバージョン
+      label: MuseRooms version
       placeholder: v0.5.0
     validations:
       required: true
   - type: textarea
     id: more
     attributes:
-      label: Pictures, videos, logs / 画像、動画、ログ
-      description: Logs can hold private things. Read them before you post. / ログには個人情報が入ることがあります。投稿する前に中身を確認してください。
+      label: Pictures, videos, logs
+      description: |
+        Logs can hold private things. Read them before you post.
+        画像、動画、ログ。ログには個人情報が入ることがあるので、投稿する前に中身を確認してください。
+        图片、视频、日志。日志中可能包含个人信息，发布前请先检查内容。
