@@ -5,7 +5,7 @@
 
 [日本語](ja/README.md) · [简体中文](zh-CN/README.md) · [繁體中文](zh-TW/README.md)
 
-MuseRooms is an app that turns a smart speaker with a screen into a Muse smart display. Say "Hey Muse" or tap the screen, and you can talk to [Muse](https://muse.ai/) hands-free. On the standby screen, Muse is in a room. The conversation shows as captions.
+MuseRooms is an app that turns a smart speaker with a screen into a Muse smart display. Say "Hey Muse" or tap the screen, and you can talk to [Muse](https://muse.ai/) hands-free. On the standby screen, Muse is in a room. The conversation shows as captions. It runs on Android 11 or later.
 
 | | |
 | --- | --- |
