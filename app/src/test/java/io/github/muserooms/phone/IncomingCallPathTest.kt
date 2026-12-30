@@ -3,7 +3,6 @@ package io.github.muserooms.phone
 import io.github.muserooms.notice.Ancs
 import io.github.muserooms.notice.AncsRouter
 import io.github.muserooms.notice.PhoneNotice
-import io.github.muserooms.service.PhoneCaller
 import io.github.muserooms.ui.CallArrival
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals

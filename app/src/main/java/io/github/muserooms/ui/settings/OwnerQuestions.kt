@@ -8,7 +8,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import io.github.muserooms.R
-import io.github.muserooms.service.CallOut
+import io.github.muserooms.phone.CallOut
 import io.github.muserooms.service.MuseReadGate
 import io.github.muserooms.service.MuseReads
 import io.github.muserooms.service.MuseRoomsRuntime

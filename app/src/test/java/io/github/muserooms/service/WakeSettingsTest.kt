@@ -2,6 +2,7 @@ package io.github.muserooms.service
 
 import io.github.muserooms.FakePrefs
 import io.github.muserooms.muse.wakeword.WakeSensitivity
+import io.github.muserooms.phone.PhoneCalls
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

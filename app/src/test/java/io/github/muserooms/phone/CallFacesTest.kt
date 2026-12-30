@@ -1,7 +1,5 @@
 package io.github.muserooms.phone
 
-import io.github.muserooms.service.PhoneCaller
-import io.github.muserooms.service.PhoneCalls
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

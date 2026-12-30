@@ -1,6 +1,6 @@
 package io.github.muserooms.notice
 
-import io.github.muserooms.service.PhoneSignal
+import io.github.muserooms.phone.PhoneSignal
 
 /**
  * Which of the phone's two radios to ask for its notices, and how long to wait for it. They are also there over the link

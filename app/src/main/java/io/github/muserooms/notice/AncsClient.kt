@@ -5,8 +5,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import io.github.muserooms.service.PhoneCalls
-import io.github.muserooms.service.PhoneSignal
+import io.github.muserooms.phone.PhoneCalls
+import io.github.muserooms.phone.PhoneSignal
 
 /**
  * Keeps a link to the set phone while it is connected, and reports what an iPhone says: its calls

@@ -1,11 +1,10 @@
 package io.github.muserooms.phone
 
 import io.github.muserooms.phone.PastCall.Kind
-import io.github.muserooms.service.PhoneCommands
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
-import java.time.ZoneOffset
 
 class CallHistoryTest {
     private val hour = 3_600_000L

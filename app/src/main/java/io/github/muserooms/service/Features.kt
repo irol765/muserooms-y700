@@ -10,6 +10,10 @@ import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.notice.NoticeControls
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.phone.CallSummary
+import io.github.muserooms.phone.OwnerPhone
+import io.github.muserooms.phone.PhoneCommands
+import io.github.muserooms.phone.RecordingCommands
 
 /**
  * One thing the room can do for Muse, with all that belongs to it: what it loads, its commands, its guide and what it

@@ -1,11 +1,11 @@
 package io.github.muserooms.ui
 
 import io.github.muserooms.phone.CallFace
+import io.github.muserooms.phone.PhoneCaller
 import io.github.muserooms.service.CallFailure
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.PhoneCaller
 import io.github.muserooms.ui.PerimeterFrameView.SignalMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
