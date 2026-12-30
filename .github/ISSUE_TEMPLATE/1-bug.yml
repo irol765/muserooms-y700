@@ -23,6 +23,8 @@ body:
           required: true
         - label: I removed private things (names, phone numbers, addresses, tokens) from the text, pictures and logs.
           required: true
+        - label: This issue is about one topic. I open a separate issue for each other topic.
+          required: true
   - type: markdown
     attributes:
       value: |
@@ -30,6 +32,7 @@ body:
         2. 最新のバージョンでも起きます。
         3. 実機で起きたことを自分で確認しました。AIがコードを読んで推測したものではありません。
         4. 文章、画像、ログから、個人情報（名前、電話番号、住所、トークン）を消しました。
+        5. 1つのIssueに1つの課題だけを書きました。ほかの課題は別のIssueにします。
 
         ---
 
@@ -37,6 +40,7 @@ body:
         2. 在最新版本上仍会发生。
         3. 本人在真机上确认过，不是 AI 阅读代码后的推测。
         4. 已从文字、图片和日志中删除个人信息（姓名、电话号码、地址、令牌）。
+        5. 这个 Issue 只写了一个主题。其他主题会另开 Issue。
   - type: textarea
     id: what
     attributes:

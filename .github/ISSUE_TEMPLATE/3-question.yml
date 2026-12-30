@@ -5,11 +5,11 @@ body:
   - type: markdown
     attributes:
       value: |
-        You can write in English, Japanese or Chinese.
+        You can write in English, Japanese or Chinese. One question per issue, please.
 
-        英語、日本語、中国語のどれでも書けます。
+        英語、日本語、中国語のどれでも書けます。1つのIssueには、質問を1つだけ書いてください。
 
-        可以用英语、日语或中文填写。
+        可以用英语、日语或中文填写。每个 Issue 请只写一个问题。
   - type: checkboxes
     id: checks
     attributes:
@@ -19,16 +19,20 @@ body:
           required: true
         - label: I removed private things (names, phone numbers, addresses, tokens).
           required: true
+        - label: This issue is about one topic. I open a separate issue for each other topic.
+          required: true
   - type: markdown
     attributes:
       value: |
         1. 解決済みも含めてIssueを検索し、ドキュメントも確認しました。
         2. 個人情報（名前、電話番号、住所、トークン）を消しました。
+        3. 1つのIssueに1つの課題だけを書きました。ほかの課題は別のIssueにします。
 
         ---
 
         1. 已搜索所有 Issue（包括已关闭的），也查看了文档。
         2. 已删除个人信息（姓名、电话号码、地址、令牌）。
+        3. 这个 Issue 只写了一个主题。其他主题会另开 Issue。
   - type: textarea
     id: question
     attributes:
