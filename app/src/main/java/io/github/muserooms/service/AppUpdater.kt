@@ -50,6 +50,7 @@ object AppUpdater {
     private const val FIRST_CHECK_MS = 3 * 60_000L
     private const val CHECK_EVERY_MS = 6 * 60 * 60_000L
     private const val TICK_MS = 60_000L
+    private const val RETRY_MS = 10 * 60_000L
     const val ASK_AGAIN_MS = 60_000L
     /** The hour automatic updates install at, until the owner picks another (or off). */
     const val DEFAULT_HOUR = 3
@@ -126,16 +127,26 @@ object AppUpdater {
         loop = scope.launch {
             delay(FIRST_CHECK_MS)
             var lastCheck = 0L
+            // After a failure, such as no network for a moment, it is not left for six hours or a day.
+            var holdUntil = 0L
             while (true) {
                 val now = System.currentTimeMillis()
-                if (now - lastCheck >= CHECK_EVERY_MS) {
-                    lastCheck = now
-                    runCatching { check() }
+                val held = SystemClock.elapsedRealtime() < holdUntil
+                if (!held && now - lastCheck >= CHECK_EVERY_MS) {
+                    if (runCatching { check() }.isSuccess) lastCheck = now
+                    else holdUntil = SystemClock.elapsedRealtime() + RETRY_MS
                 }
                 val today = java.time.LocalDate.now().toString()
-                if (autoDue(if (_autoOn.value) _autoHour.value else OFF, java.time.LocalTime.now(), prefs?.getString(KEY_DAY, null), today)) {
+                if (!held && autoDue(if (_autoOn.value) _autoHour.value else OFF, java.time.LocalTime.now(), prefs?.getString(KEY_DAY, null), today)) {
                     prefs?.edit()?.putString(KEY_DAY, today)?.apply()
-                    runCatching { update(busy) }.onFailure { note("update failed: ${it.message}") }
+                    runCatching { update(busy) }.onFailure {
+                        note("update failed: ${it.message}")
+                        // Not done today: once more while the hour lasts.
+                        if (it is IOException) {
+                            prefs?.edit()?.remove(KEY_DAY)?.apply()
+                            holdUntil = SystemClock.elapsedRealtime() + RETRY_MS
+                        }
+                    }
                 }
                 delay(TICK_MS)
             }

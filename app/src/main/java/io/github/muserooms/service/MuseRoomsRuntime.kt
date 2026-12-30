@@ -2564,6 +2564,8 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
      * After the app was updated, tells Muse once (per version and pairing) in the device's own chat
      * to read the room's guides again: what the room can do may have changed. Not after a first install.
      */
+    private val tellingUpdate = java.util.concurrent.atomic.AtomicBoolean(false)
+
     private fun tellMuseAboutUpdate(session: LinkSession, ownerKey: String) {
         val ctx = appContext ?: return
         val now = io.github.muserooms.BuildConfig.VERSION_NAME
@@ -2571,20 +2573,24 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         val key = "told_" + ownerKey.hashCode()
         val before = prefs.getString(key, null)
         if (before == now) return
-        prefs.edit().putString(key, now).apply()
         val updated = runCatching {
             ctx.packageManager.getPackageInfo(ctx.packageName, 0).let { it.lastUpdateTime > it.firstInstallTime }
         }.getOrDefault(false)
-        if (before == null && !updated) return
+        if (before == null && !updated) { prefs.edit().putString(key, now).apply(); return }
+        if (!tellingUpdate.compareAndSet(false, true)) return
         scope.launch {
             try {
                 session.sendChat(updateMessage(before, now), sessionId = NoticeControls.chat())
+                // Only now: a message that did not go out is sent at the next connection.
+                prefs.edit().putString(key, now).apply()
                 Log.i(TAG, "Told Muse about the update to $now")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Update message not sent: ${e.javaClass.simpleName}")
                 NoticeControls.resetChat()
+            } finally {
+                tellingUpdate.set(false)
             }
         }
     }
