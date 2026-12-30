@@ -14,9 +14,6 @@ body:
     id: checks
     attributes:
       label: Before you post
-      description: |
-        解決済みも含めて同じ不具合がないか検索した、最新版でも起きる、実機で自分が見た（AIの推測ではない）、個人情報を消した。
-        已搜索过所有 Issue（包括已关闭的）；最新版本仍会发生；本人在真机上看到（不是 AI 的推测）；已删除个人信息。
       options:
         - label: I searched the issues, closed ones too, and did not find the same bug.
           required: true
@@ -30,18 +27,12 @@ body:
     id: what
     attributes:
       label: What happened, and what did you expect?
-      description: |
-        起きたことと、本来どうなるはずかを書いてください。
-        请写明发生了什么，以及原本应该怎样。
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
       label: Steps to make it happen
-      description: |
-        起こす手順を、順番に書いてください。
-        请按顺序写出重现步骤。
       placeholder: |
         1.
         2.
@@ -52,9 +43,6 @@ body:
     id: often
     attributes:
       label: How often?
-      description: |
-        どのくらい起きますか（毎回、ときどき、まだ1回だけ）。
-        发生的频率（每次、有时、目前只有一次）。
       options:
         - Every time
         - Sometimes
@@ -65,9 +53,6 @@ body:
     id: device
     attributes:
       label: Device
-      description: |
-        使っている端末を選んでください。いくつでも選べます。
-        请选择您使用的设备，可以多选。
       options:
         - label: Echo Show 5, 1st generation (checkers)
         - label: Echo Show 5, 2nd generation (cronos)
@@ -79,17 +64,11 @@ body:
     id: other
     attributes:
       label: If other, which one?
-      description: |
-        「Other」を選んだときだけ、機種名を書いてください。
-        仅在选择“Other”时填写设备型号。
       placeholder: Echo Show 10, Pixel Tablet
   - type: input
     id: system
     attributes:
       label: Android version
-      description: |
-        AndroidかLineageOSのバージョンを書いてください。
-        请填写 Android 或 LineageOS 的版本。
       placeholder: LineageOS 18.1 (Android 11)
     validations:
       required: true
@@ -97,9 +76,6 @@ body:
     id: version
     attributes:
       label: MuseRooms version
-      description: |
-        MuseRoomsのバージョンを書いてください。
-        请填写 MuseRooms 的版本。
       placeholder: v0.5.0
     validations:
       required: true

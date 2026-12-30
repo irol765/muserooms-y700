@@ -14,9 +14,6 @@ body:
     id: checks
     attributes:
       label: Before you post
-      description: |
-        解決済みも含めてIssueを確認した、個人情報を消した。
-        已查看所有 Issue（包括已关闭的）；已删除个人信息。
       options:
         - label: I searched the issues, closed ones too.
           required: true
@@ -26,9 +23,6 @@ body:
     id: page
     attributes:
       label: Page
-      description: |
-        該当するページのアドレスを書いてください。
-        请填写相关页面的地址。
       placeholder: https://github.com/muserooms/android/blob/main/docs/user-guide.md
     validations:
       required: true
@@ -36,15 +30,9 @@ body:
     id: problem
     attributes:
       label: What is wrong or hard to follow?
-      description: |
-        間違いや、分かりにくいところを書いてください。
-        请写出错误或难懂的地方。
     validations:
       required: true
   - type: textarea
     id: better
     attributes:
       label: How should it read?
-      description: |
-        どう書いてあると良いですか。
-        您觉得怎样写更好？
