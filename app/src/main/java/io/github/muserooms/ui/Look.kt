@@ -15,6 +15,8 @@ import android.widget.TextView
 /** Muse's brand blue, as on muse.ai; it reads on bright and dark scenes alike. */
 internal const val MUSE_BLUE = 0xFF1A6EF0.toInt()
 internal const val mint = 0xFFF5F5F5.toInt() // Muse accent (dark appearance)
+/** Text on [mint]. */
+internal const val INK = 0xFF141414.toInt()
 
 internal fun Context.label(value: CharSequence, size: Int, bold: Boolean = false) = TextView(this).apply {
     text = value
@@ -34,7 +36,7 @@ internal fun TextView.icon(id: Int, size: Int, color: Int = Color.WHITE) {
 }
 
 // In design units: inside a layer laid out at the design size and scaled to the screen
-// (see MainActivity.canvasParams). On the Echo Show 5's 960x480 panel these are screen px.
+// (see canvasParams). On the Echo Show 5's 960x480 panel these are screen px.
 internal fun FrameLayout.place(view: View, x: Int, y: Int, w: Int, h: Int) {
     addView(view, FrameLayout.LayoutParams(w, h).apply { leftMargin = x; topMargin = y })
 }

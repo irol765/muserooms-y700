@@ -27,9 +27,9 @@ The changes that the upstream repository does not have are listed below by categ
 | The instructions tell Muse to decide what to make together with the user before it generates a video. Muse asks "does this look OK?" and starts only after the user agrees. The same applies when Muse remakes a video | `service/RoomControls.kt` |
 | The instructions start with three conditions that come before everything else: the character's size, a matching framing of the full background, and a matching character design. A video that misses any one of them is made again. For the body's size, a difference from the reference of up to about 6% of its height (24 px on this screen) counts as the same, and a clip is remade at most twice, so it does not use too many tokens | `service/RoomControls.kt` |
 | Removed the upstream standby motion (`StandbyMotion.kt`) | — |
-| The Muse mark at the top left shows connected, disconnected and suspended. While Muse uses a device command, and while it listens, the color inside the mark moves | `ui/MainActivity.kt`, `service/MuseBusy.kt` |
-| When Muse's VM is suspended, the app shows a video of Muse sleeping and a quiet notice. The reconnect loop does not wake the VM | `ui/MainActivity.kt`, `service/MuseRoomsRuntime.kt` |
-| While the device rests, the screen brightness goes down to 10% | `ui/MainActivity.kt` |
+| The Muse mark at the top left shows connected, disconnected and suspended. While Muse uses a device command, and while it listens, the color inside the mark moves | `ui/mark/MarkState.kt`, `ui/mark/MuseMark.kt`, `service/MuseBusy.kt` |
+| When Muse's VM is suspended, the app shows a video of Muse sleeping and a quiet notice. The reconnect loop does not wake the VM | `ui/rest/SuspendedScreen.kt`, `service/MuseRoomsRuntime.kt` |
+| While the device rests, the screen brightness goes down to 10% | `ui/rest/RestDim.kt` |
 
 ## Widgets, notices and spaces
 
@@ -44,14 +44,14 @@ The changes that the upstream repository does not have are listed below by categ
 
 | Change | Location |
 | --- | --- |
-| Tapping Muse starts a conversation. Tapping during a call interrupts Muse. Tapping the left or right side opens the widget on that side | `ui/MainActivity.kt` |
+| Tapping Muse starts a conversation. Tapping during a call interrupts Muse. Tapping the left or right side opens the widget on that side | `ui/input/RoomTap.kt` |
 | The conversation is shown as captions on a frosted-glass card. Muse's latest reply is shown brighter, and new lines slide up from the bottom | `ui/call/ConversationWindow.kt` |
-| The light at the screen edge spreads with the volume of the voice that is speaking and the voice that is heard | `ui/MainActivity.kt`, `service/VoiceLevel.kt` |
+| The light at the screen edge spreads with the volume of the voice that is speaking and the voice that is heard | `ui/EdgeLight.kt`, `ui/PerimeterFrameView.kt`, `service/VoiceLevel.kt` |
 | During a call the screen is split into left and right, and a widget that Muse showed appears on one side | `ui/call/CallWidget.kt` |
 | The hang-up button is shown at the bottom right. A few seconds before the call ends, its color warns the user | `ui/call/CallScreen.kt` |
 | Saying only an end word such as "goodbye" ends the call | `service/EndWords.kt` |
-| `sound.speak` plays an MP3 of Muse's own text-to-speech voice outside a call, and the room shows the `speak` loop while it plays. It plays at the call volume, as Muse's voice in a conversation, and the phone's music goes down meanwhile. Muse uses it only to tell the owner something, for example that what it was making is ready (`muserooms.call` is for a conversation). Before either, Muse can check whether the owner is nearby (`phone.nearby`). It is an app command, not the SDK's | `service/MuseRoomsRuntime.kt`, `ui/MainActivity.kt` |
-| `muserooms.call`: Muse calls the owner when it wants to talk something over. The ring card shows the avatar's name and the topic, and Muse's recorded call-out (an MP3 with what it is about, concisely, as a yes-or-no question). Muse writes the same words in the chat first, so the chat's log starts from the call. When the message ends, the microphone opens for 15 seconds under the ring card. When the first words are a yes (sure, yes, OK) with nothing that puts it off (wait, busy, later; "Sure, what's up?" counts), that same call goes on as the conversation (one session); a no, anything else or silence ends the call. The answer button starts it at once, with no answer needed. Nothing from the room reaches Muse while the message plays | `service/MuseRing.kt`, `service/CallCoordinator.kt`, `service/OwnerAsk.kt`, `ui/MainActivity.kt` |
+| `sound.speak` plays an MP3 of Muse's own text-to-speech voice outside a call, and the room shows the `speak` loop while it plays. It plays at the call volume, as Muse's voice in a conversation, and the phone's music goes down meanwhile. Muse uses it only to tell the owner something, for example that what it was making is ready (`muserooms.call` is for a conversation). Before either, Muse can check whether the owner is nearby (`phone.nearby`). It is an app command, not the SDK's | `service/MuseRoomsRuntime.kt`, `ui/SceneLoop.kt` |
+| `muserooms.call`: Muse calls the owner when it wants to talk something over. The ring card shows the avatar's name and the topic, and Muse's recorded call-out (an MP3 with what it is about, concisely, as a yes-or-no question). Muse writes the same words in the chat first, so the chat's log starts from the call. When the message ends, the microphone opens for 15 seconds under the ring card. When the first words are a yes (sure, yes, OK) with nothing that puts it off (wait, busy, later; "Sure, what's up?" counts), that same call goes on as the conversation (one session); a no, anything else or silence ends the call. The answer button starts it at once, with no answer needed. Nothing from the room reaches Muse while the message plays | `service/MuseRing.kt`, `service/CallCoordinator.kt`, `service/OwnerAsk.kt`, `ui/call/RingCard.kt` |
 | Saying only a set phrase such as "Hey Muse, next song" or "Show the weather forecast" performs the action without opening the conversation screen, then ends the call. Users can also ask Muse to register phrases ([quick-actions.md](quick-actions.md)) | `service/QuickActions.kt`, `service/QuickMusic.kt` |
 | End-of-call notifications that could not be sent are sent again later (from upstream PR #39) | `service/PendingEndCalls.kt` |
 | The app loads the pairing information before connecting, so calls start sooner | `service/Conversation.kt` |
@@ -71,21 +71,21 @@ For details, see [top-button.md](top-button.md).
 
 | Change | Location |
 | --- | --- |
-| A short press of the top button puts the screen to rest. A long press turns the microphone off | `ui/MainActivity.kt`, `service/AudioCaptureLoop.kt` |
+| A short press of the top button puts the screen to rest. A long press turns the microphone off | `ui/input/TopButton.kt`, `ui/rest/RestKeeper.kt`, `service/AudioCaptureLoop.kt` |
 | The app reads the microphone switch state from sysfs. Right after the microphone is turned off, the screen edge glows red | `service/AudioCaptureLoop.kt` |
-| On an error, the red screen edge is shown only for 8 seconds after the error. The message stays | `ui/MainActivity.kt` |
+| On an error, the red screen edge is shown only for 8 seconds after the error. The message stays | `ui/EdgeLight.kt` |
 | Widgets, the now-playing card and the last-conversation card now have the same frosted glass (a blurred room video) behind them as the conversation card. Muse is told to make widget page backgrounds transparent or lightly tinted | `ui/RoomGlass.kt`, `service/WidgetControls.kt` |
 | The last-conversation card and the conversation card share one window (frosted glass and frame). Tapping the last-conversation card keeps the window and changes only its content to the conversation | `ui/call/CardWindow.kt` |
 | The time until a call ends in silence is counted from when Muse's reply has finished playing. When the conversation reaches its limit while Muse is still speaking, the app waits until Muse finishes (up to 2 minutes). SDK v0.6.5 | `gradle/libs.versions.toml` |
 | The conversation limit changed from 5 minutes to 30 minutes. A silent conversation still ends after the silence time, as before | `service/CallTalk.kt` |
-| When nobody touches the device for a while, it rests in the same way as when the button is pressed. In this case the app still listens for "Hey Muse" while resting | `ui/MainActivity.kt` |
+| When nobody touches the device for a while, it rests in the same way as when the button is pressed. In this case the app still listens for "Hey Muse" while resting | `ui/rest/RestKeeper.kt`, `ui/IdleScreen.kt` |
 
 ## Connection
 
 | Change | Location |
 | --- | --- |
 | The SDK's `GadgetService` handles the control connection. The upstream repository connected in a loop inside the app | `service/MuseLink.kt`, `service/LinkCoordinator.kt` |
-| When Wi-Fi comes back, the app reconnects at once. There is no reconnect button. The app shows a text notice only when it is still disconnected after 2 minutes | `service/NetworkReturn.kt`, `ui/MainActivity.kt` |
+| When Wi-Fi comes back, the app reconnects at once. There is no reconnect button. The app shows a text notice only when it is still disconnected after 2 minutes | `service/NetworkReturn.kt`, `ui/standby/LinkOutage.kt`, `ui/standby/StandbyNotice.kt` |
 | When the pairing is gone, the app deletes the previous owner's data | `service/MuseRoomsRuntime.kt` |
 | Crash reports are not sent by default | `service/MuseRoomsRuntime.kt` |
 
@@ -94,7 +94,7 @@ For details, see [top-button.md](top-button.md).
 | Change | Location |
 | --- | --- |
 | Settings open from the Muse mark. The button on the home screen was removed | `ui/MainActivity.kt` |
-| The items are listed together: the time until the device rests automatically (can be off), the time until a call ends in silence, whether "Hey Muse" starts a conversation, and the switch and device for talking only while a chosen device is connected | `ui/MainActivity.kt`, `res/values*/strings.xml` |
+| The items are listed together: the time until the device rests automatically (can be off), the time until a call ends in silence, whether "Hey Muse" starts a conversation, and the switch and device for talking only while a chosen device is connected | `ui/settings/SettingsScreen.kt`, `res/values*/strings.xml` |
 
 ## SDK and dependencies
 
