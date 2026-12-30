@@ -24,7 +24,7 @@ Metaの音（`res/raw/earcon_*.wav`）とMuseのロゴ（`res/drawable/ic_wave.p
 
 | 場所 | 中身 |
 | --- | --- |
-| `app/src/main/java/io/github/muserooms/service/` | 常駐サービス。接続、通話、ウェイクワード、端末のコマンド。Museが使う機能を足すときは、`service/Features.kt`に`Feature`を1つ足します。読み込むもの、コマンド、説明、ペアリングの解除で消すものを、そこにまとめます |
+| `app/src/main/java/io/github/muserooms/service/` | 常駐サービス。接続、通話、ウェイクワード、端末のコマンド。Museが使う機能を足すときは、`service/Features.kt`に`Feature`を1つ足します。読み込むもの、コマンド、説明、ペアリングの解除で消すものを、そこにまとめます。ADBからのコマンドを足すときは、種類ごとの`Admin…Commands.kt`に入れます |
 | `app/src/main/java/io/github/muserooms/ui/` | 画面。待機、部屋、ウィジェット、設定 |
 | `app/src/main/java/io/github/muserooms/screen/` | 端末の画面サイズから計算するサイズと位置。Museに作らせるもののサイズにも使います |
 | `app/src/main/java/io/github/muserooms/kiosk/` | キオスク（デバイスオーナーのポリシー）と、アプリの新しいバージョンのインストール |
