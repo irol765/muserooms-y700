@@ -37,7 +37,7 @@
     <string name="perm_pause_sent">Requested pause</string>
     <string name="perm_next_sent">Requested next track</string>
     <string name="perm_previous_sent">Requested previous track</string>
-    <string name="np_idle">Not playing</string>
+    <string name="np_untitled">Playing</string>
     <string name="perm_restart_sent">Requested the track from the start</string>
 
     <string name="token_not_set">Not set</string>

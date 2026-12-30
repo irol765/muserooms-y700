@@ -20,7 +20,7 @@ The button at the right end of the row of controls shows the coming tracks in pl
 
 When Muse plays music or changes the track, the app shows this card for 15 seconds and moves the room picture to the right, even if you moved the screen to the center or to the talk card side before. When you pause through Muse or with "Hey Muse, stop", the app puts the card away at once and moves the room picture back to the center. When you pause with the button on the card, the card stays. However you pause, the sound fades out in about 0.4 seconds first; your volume setting stays as it was.
 
-2 minutes after a pause, the card moves back from the front. While the device stays connected, the card stays in the left stack, and you can show it by tapping the left side or dragging to the left. When the title is unknown, the card shows "Not playing". When the device disconnects, the card goes away at once. It does not show on the call screen.
+2 minutes after a pause, the card moves back from the front. While the device stays connected, the card stays in the left stack, and you can show it by tapping the left side or dragging to the left. With no track, the card shows only a note and the buttons; while something plays whose title is unknown, it shows "Playing". When the device disconnects, the card goes away at once. It does not show on the call screen.
 
 ## Control from Muse
 
