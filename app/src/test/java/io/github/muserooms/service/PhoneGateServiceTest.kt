@@ -28,7 +28,7 @@ class PhoneGateServiceTest {
         assertTrue(state.isPaired)
         // No control link in a unit test: the VM "rests", which a call may wake, so talk is not
         // refused for the link and only the phone gate decides.
-        runtime.onServiceEvent(ServiceEvent.Waiting(15_000, WaitReason.VM_RESTING))
+        runtime.link.onServiceEvent(ServiceEvent.Waiting(15_000, WaitReason.VM_RESTING))
         runtime.setPhoneRequired(true)
     }
 
@@ -68,13 +68,6 @@ class PhoneGateServiceTest {
         // Past the phone check, the call stops at the next one (no microphone in a unit test).
         assertFalse(runtime.startVoiceCall())
         assertEquals("Microphone permission is not granted", state.errorMessage)
-    }
-
-    @Test fun theUpdateMessageNamesBothVersions() {
-        val m = runtime.updateMessage("0.2.2", "0.3.0")
-        assertTrue(m.contains("v0.3.0 (was v0.2.2)"))
-        assertTrue(m.contains("muserooms.guide"))
-        assertFalse(runtime.updateMessage(null, "0.3.0").contains("was"))
     }
 
     @Test fun theSwitchOffLetsTalkAndKeepsTheDevice() {

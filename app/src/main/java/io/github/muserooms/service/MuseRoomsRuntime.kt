@@ -4,8 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioManager
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
@@ -33,8 +31,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -46,7 +42,6 @@ import io.github.muserooms.muse.audio.AndroidSoundPlayer
 import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.audio.soundPlayCommand
 import io.github.muserooms.muse.ble.AndroidBlePairingServer
-import io.github.muserooms.muse.protocol.sendChat
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.muse.protocol.AvatarSync
@@ -57,11 +52,9 @@ import io.github.muserooms.muse.protocol.GadgetIdentity
 import io.github.muserooms.muse.protocol.GadgetService
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.JsonType
-import io.github.muserooms.muse.protocol.LinkOutcome
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.MuseApi
 import io.github.muserooms.muse.protocol.Parameter
-import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.ServiceEvent
 import io.github.muserooms.muse.protocol.ServicePolicy
 import io.github.muserooms.muse.protocol.WaitReason
@@ -74,7 +67,6 @@ import org.json.JSONObject
 import java.io.Closeable
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
-import java.util.concurrent.atomic.AtomicReference
 
 @SuppressLint("StaticFieldLeak")
 object MuseRoomsRuntime {
@@ -82,7 +74,6 @@ object MuseRoomsRuntime {
     private const val RECORDINGS_LOOK_MS = 10 * 60_000L
     private const val CALL_OUT_DELAY_MS = 300L
     /** The version Muse was last told about, by pairing. */
-    private const val UPDATE_PREFS = "muserooms_update"
     private val runtimeExceptionHandler = CoroutineExceptionHandler { _, throwable ->
         Log.e(TAG, "Unhandled background coroutine exception", throwable)
     }
@@ -111,7 +102,6 @@ object MuseRoomsRuntime {
     internal var soundPlayerFactory: () -> SoundPlayer = ::AndroidSoundPlayer
     private var bleServer: AndroidBlePairingServer? = null
     private var pairingCountdownJob: Job? = null
-    private val nextControlSessionSeq = AtomicLong(0L)
 
     private fun obtainSoundPlayer(): SoundPlayer = synchronized(soundPlayerLock) {
         val current = soundPlayer
@@ -236,29 +226,14 @@ object MuseRoomsRuntime {
         }
     }
 
-    /**
-     * The SDK's connection service (refresh, VM lookup, control link, reconnects), with this app's
-     * policy: let a sleeping VM rest, honour vm_state SUSPENDED, and wait while offline.
-     */
-    @Volatile private var gadgetService: GadgetService? = null
-    private var gadgetServiceJob: Job? = null
-    private val activeControlLink = AtomicReference<OwnedControlSession?>(null)
-    @Volatile
-    private var avatarSyncOwnerKey: String = ""
-
     private val calls = ActiveCall()
     private val texts = AppTexts { appContext }
 
     private val links = LinkCoordinator(
         scope, { store }, { _state.value.linkConnected }, { isCallActive },
-        ::isNetworkOnline, ::buildDeviceDescription,
+        { network.isOnline() }, ::buildDeviceDescription,
     )
-    // Each check is a request to the VM; the avatar also syncs after every call.
-    private const val AVATAR_SYNC_INTERVAL_MS = 5 * 60_000L
-    private const val CALL_AVATAR_SYNC_INTERVAL_MS = 30_000L
 
-    private var avatarSyncJob: Job? = null
-    private var avatarSyncLoopJob: Job? = null
     private val h264Decoder = AndroidH264SurfaceDecoder(
         onFirstFrameRendered = { w, h ->
             Log.i(TAG, "First live H.264 character frame rendered (${w}x${h})")
@@ -280,7 +255,14 @@ object MuseRoomsRuntime {
     private val wakeCalls = WakeCallGuard()
     private val callDevice = AndroidCallDevice { appContext }
 
-    private val endCalls: EndCallSender = EndCallSender(scope, _state, { store }, { activeControlLink.get() }, wakeCalls, texts, ::reconnectLink)
+    private val endCalls: EndCallSender = EndCallSender(scope, _state, { store }, { link.control }, wakeCalls, texts, { link.reconnect() })
+
+    internal val link: MuseLink = MuseLink(scope, _state, this, { store }, { storeDir }, links, endCalls, texts, linkRoom())
+    private val network: NetworkReturn = NetworkReturn(scope, _state, texts, { appContext }, link)
+    private val avatars = AvatarRounds(scope, _state, this, { store }, { storeDir }, { appContext != null }, link)
+    private val notices = NoticeSender(scope, _state, { store }, link)
+    private val updateNews = UpdateNews(scope) { appContext }
+    private val rest = ScreenRest(_state, wakeCalls)
 
     private val quick: QuickRequests = QuickRequests(scope, _state, calls, { call -> hangupCall("quick_action", expectedCall = call) }, { appContext }, ::runQuickCommand)
 
@@ -289,11 +271,41 @@ object MuseRoomsRuntime {
 
     private val ring: MuseRing = MuseRing(scope, _state, calls, ringRoom())
 
+    private fun linkRoom(): MuseLink.Room = object : MuseLink.Room {
+        override val inCall get() = isCallActive
+        override val started get() = appContext != null
+        override fun newService(store: GadgetStateStore, onEvent: (ServiceEvent) -> Unit) = gadgetService(store, onEvent)
+        override fun closeSoundPlayer() = this@MuseRoomsRuntime.closeSoundPlayer()
+        override fun clearWifiWarning() = network.clearWarning()
+        override fun serviceWaits(reason: WaitReason) = network.serviceWaits(reason)
+        override fun mainChatNames() = this@MuseRoomsRuntime.mainChatNames()
+        override fun savedPinned(ownerKey: String) = this@MuseRoomsRuntime.savedPinned(ownerKey)
+        override fun connected(session: LinkSession, ownerKey: String) { avatars.fetch(); updateNews.tell(session, ownerKey) }
+        override fun unpaired(hangupReason: String, message: String) = handleAuthUnpaired(hangupReason, message)
+    }
+
+    /** The SDK's connection service with this app's commands and policy. */
+    private fun gadgetService(st: GadgetStateStore, onEvent: (ServiceEvent) -> Unit) = GadgetService(
+        st,
+        // The service fills in each pairing's node id.
+        buildDeviceDescription(nodeId = ""),
+        commands = { owner -> buildDeviceCommands(this, owner.pairingId, runtimeSoundPlayer) },
+        onEvent = onEvent,
+        policy = ServicePolicy(
+            // The VM is left to sleep; a call or a due notice wakes it on purpose.
+            wakeUnreachableVm = false,
+            skipSuspendedVm = true,
+            isNetworkAvailable = network::isOnline,
+        ),
+        onCommandEvent = CallDiagnostics::record,
+        // Crash reports stay off: none are recorded or sent unless the owner opts in.
+    )
+
     private fun conversationRoom(): Conversation.Room = object : Conversation.Room {
         override fun ownerOnPhone() = this@MuseRoomsRuntime.ownerOnPhone()
         override fun phoneAway() = phoneBlocksTalk()
         override fun refused() { _talkRefused.tryEmit(Unit) }
-        override fun retryLink() { gadgetService?.retryNow() }
+        override fun retryLink() = link.retryNow()
         override fun silence() { stopVoice(); closeSoundPlayer() }
         override fun prepareNext(delayMs: Long) = resumeAfterCall(delayMs)
     }
@@ -313,13 +325,13 @@ object MuseRoomsRuntime {
     }
 
     private fun callTalk(request: CallRequest): Conversation.Talk = CallTalk(
-        request, scope, _state, calls, links, { activeControlLink.get() }, endCalls, quick, callDevice, preRollBuffer, frameReady, callWords(),
+        request, scope, _state, calls, links, { link.control }, endCalls, quick, callDevice, preRollBuffer, frameReady, callWords(),
         newSessions = ::vmSessions, newCall = { it.open(h264Decoder) }, resetVideo = { h264Decoder.resetSession() },
     )
 
     private fun vmSessions(request: CallRequest): FreshSessions = VmSessions(
-        request, _state, calls, links, { activeControlLink.get() }, texts, ::isNetworkOnline,
-        refreshToken = { rotateDeviceTokenWithStatus(it).first }, retryLink = { gadgetService?.retryNow() },
+        request, _state, calls, links, { link.control }, texts, network::isOnline,
+        refreshToken = { link.rotateToken(it).first }, retryLink = link::retryNow,
     )
 
     private val micLoan = MicLoan()
@@ -434,13 +446,12 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 CallVolume.recover(ctx)
                 CallVolume.makeRoom(ctx)
                 CallVolume.syncVoice(ctx)
-                watchNetwork(ctx)
-                // A call that starts while Muse rests (wake word, or Muse calling) wakes it.
+                network.watch(ctx)
                 scope.launch {
                     var wasInCall = false
                     _state.collect {
                         oneRound(TAG, "following the conversation") {
-                            if (it.resting && it.callPhase != CallPhase.IDLE) setResting(false)
+                            rest.follow(it)
                             // The phone's music plays on, quieter, while Muse talks.
                             val inCall = it.callPhase != CallPhase.IDLE
                             if (inCall != wasInCall) {
@@ -449,7 +460,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                                 if (!inCall) CallVolume.restore(ctx) else if (music) CallVolume.duck(ctx) else CallVolume.syncVoice(ctx)
                             }
                             // A Wi-Fi kick held back by a call runs once the call is over.
-                            if (networkKickPending && it.callPhase == CallPhase.IDLE) tryNetworkKick()
+                            if (network.kickPending && it.callPhase == CallPhase.IDLE) network.tryKick()
                         }
                     }
                 }
@@ -542,77 +553,6 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         ensureBackgroundLoops()
     }
 
-    private var lastNetworkKick = 0L
-    private var networkValidated = false
-    /** When the network last came up; a kick kept for the service's next wait expires after a while. */
-    @Volatile private var networkUpAt = 0L
-    /** Wi-Fi came up but the kick had to wait (a call, the debounce); try again when that clears. */
-    @Volatile private var networkKickPending = false
-    private val networkKickLock = Any()
-
-    /**
-     * When Wi-Fi comes (back), connect at once instead of waiting out the link loop's
-     * backoff, which can be a minute or more; nobody should have to press reconnect.
-     */
-    private fun watchNetwork(ctx: Context) {
-        val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
-        _state.update { it.copy(networkUp = isNetworkOnline()) }
-        runCatching {
-            cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
-                override fun onLost(network: android.net.Network) {
-                    networkValidated = false
-                    networkKickPending = false
-                    _state.update { it.copy(networkUp = false) }
-                }
-                override fun onCapabilitiesChanged(network: android.net.Network, caps: NetworkCapabilities) {
-                    val validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                    // Capabilities change often (signal strength); only the step into "validated" counts.
-                    val cameUp = validated && !networkValidated
-                    networkValidated = validated
-                    if (validated != _state.value.networkUp) _state.update { it.copy(networkUp = validated) }
-                    if (!validated) networkKickPending = false
-                    if (!cameUp) return
-                    networkUpAt = SystemClock.elapsedRealtime()
-                    networkKickPending = true
-                    tryNetworkKick()
-                }
-            })
-        }.onFailure { Log.w(TAG, "No network callback", it) }
-    }
-
-    /** Runs a pending Wi-Fi kick if nothing stands in the way; a call or the debounce keeps it pending. */
-    private fun tryNetworkKick(): Unit = synchronized(networkKickLock) {
-        if (!networkKickPending) return
-        val st = _state.value
-        if (st.callPhase != CallPhase.IDLE) return
-        if (!st.isPaired || st.linkConnected || st.errorSeverity == ErrorSeverity.AUTH_REQUIRED || st.suspendedVmId != null) {
-            networkKickPending = false
-            return
-        }
-        val now = SystemClock.elapsedRealtime()
-        if (now - networkUpAt > NETWORK_KICK_KEEP_MS) {
-            networkKickPending = false
-            return
-        }
-        // Only a wait is cut short. Mid-handshake, or before the service starts (as right after the
-        // Echo Show starts), the kick is kept: an attempt made before Wi-Fi was up fails and then
-        // waits out its backoff, and onServiceWaiting runs the kick when that wait begins.
-        val service = gadgetService
-        if (service == null || !service.isWaiting) return
-        if (now - lastNetworkKick < 10_000L) return
-        lastNetworkKick = now
-        networkKickPending = false
-        Log.i(TAG, "Network is up; reconnecting now")
-        clearWifiWarning()
-        service.retryNow()
-    }
-
-    /** Clears only the Wi-Fi warning: a pending call end must keep saying why the wake word is paused. */
-    private fun clearWifiWarning() {
-        val wifi = s(R.string.error_wifi_disconnected, "Wi-Fi is disconnected")
-        _state.update { if (it.errorMessage == wifi) it.copy(errorSeverity = ErrorSeverity.NONE, errorMessage = "") else it }
-    }
-
     internal fun onConfigurationChanged() = refreshStateFromDisk()
 
     fun refreshPermissions() {
@@ -642,13 +582,11 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         initialState: MuseRoomsUiState? = null,
     ) {
         closeSoundPlayer()
-        stopGadgetService()
-        avatarSyncJob?.cancel()
-        avatarSyncJob = null
+        link.stopService()
+        avatars.forget()
         links.clearPrewarmedVoiceLink(clearVmCache = true)
         endCalls.clear()
-        activeControlLink.set(null)
-        avatarSyncOwnerKey = ""
+        link.forget()
         calls.forgetOwner()
         store = testStore
         storeDir = testStoreDir
@@ -692,7 +630,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 return@update prev
             }
             val sameOwner = ownerKey.isNotEmpty() && prev.pairedOwnerKey == ownerKey
-            val hasLiveSession = ownerKey.isNotEmpty() && hasLiveControlSession(ownerKey)
+            val hasLiveSession = ownerKey.isNotEmpty() && link.isLive(ownerKey)
             val effectiveConnected = sameOwner && hasLiveSession && prev.linkConnected
             val effectiveName = if (sameOwner) prev.museName else "Muse"
             prev.copy(
@@ -777,8 +715,6 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
 
     private const val PHONE_REACH_FIRST_MS = 5_000L
     private const val PHONE_REACH_EVERY_MS = 30_000L
-    /** How long a Wi-Fi kick waits for the service to enter a wait it can cut short. */
-    private const val NETWORK_KICK_KEEP_MS = 120_000L
 
     /** The saved wake word sensitivity; an unknown or missing value is the default. */
     internal fun savedSensitivity(name: String?): WakeSensitivity =
@@ -886,13 +822,13 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
     /** Opens the card that records someone saying the wake word; false while anything else has the microphone. */
     internal fun recordVoice(person: String, phrases: List<String>, count: Int): Boolean {
         if (!readyToRecordVoice() || !Regex("[a-z0-9]{1,20}").matches(person)) return false
-        if (_state.value.resting) setResting(false)
+        rest.end()
         return VoiceRecorder.enrollment.begin(person, phrases, count)
     }
 
     internal fun recordVoice(lines: List<VoiceEnrollment.Line>): Boolean {
         if (!readyToRecordVoice()) return false
-        if (_state.value.resting) setResting(false)
+        rest.end()
         return VoiceRecorder.enrollment.begin(lines)
     }
 
@@ -903,7 +839,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
 
     /** A message with a file to the chat this Echo Show talks in. */
     internal suspend fun sendToChat(text: String, mime: String, name: String, bytes: ByteArray) {
-        val session = activeControlLink.get()?.session ?: throw java.io.IOException("not connected to Muse")
+        val session = link.control?.session ?: throw java.io.IOException("not connected to Muse")
         ChatFile.send(session, _state.value.chats?.threadId, text, mime, name, bytes)
     }
 
@@ -1001,13 +937,6 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             Log.i(TAG, "phone disconnected; talk is off until it connects again")
             hangupCall("phone_away")
         }
-    }
-
-    fun setResting(on: Boolean, listens: Boolean = false) {
-        val cur = _state.value
-        if (cur.resting == on && (!on || cur.restListens == listens)) return
-        _state.update { it.copy(resting = on, restListens = on && listens) }
-        wakeCalls.reset()
     }
 
     fun setWakeSensitivity(next: WakeSensitivity) {
@@ -1109,15 +1038,11 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
 
     private fun evictStaleOwnerResources(newOwnerKey: String) {
         endCalls.retainOwner(newOwnerKey)
-        val linkOwner = activeControlLink.get()?.ownerKey.orEmpty()
+        val linkOwner = link.control?.ownerKey.orEmpty()
         if (newOwnerKey.isEmpty() || (linkOwner.isNotEmpty() && linkOwner != newOwnerKey)) {
             closeSoundPlayer()
         }
-        if (newOwnerKey.isEmpty() || (avatarSyncOwnerKey.isNotEmpty() && avatarSyncOwnerKey != newOwnerKey)) {
-            avatarSyncJob?.cancel()
-            avatarSyncJob = null
-            avatarSyncOwnerKey = ""
-        }
+        avatars.keepOnly(newOwnerKey)
         if (isCallActive && calls.ownerKey != newOwnerKey) {
             hangupCall("owner_switched")
         }
@@ -1132,30 +1057,13 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         }
     }
 
-    private fun hasLiveControlSession(ownerKey: String? = null): Boolean {
-        val cur = activeControlLink.get() ?: return false
-        if (!cur.session.isReadyAndOpen) {
-            activeControlLink.compareAndSet(cur, null)
-            return false
-        }
-        return ownerKey == null || cur.ownerKey == ownerKey
-    }
-
     internal fun handleProvisionCommitted() {
         val ownerKey = store?.loadPairing()?.pairingId ?: return
         evictStaleOwnerResources(ownerKey)
-        dropStaleControlLink()
+        link.dropStale()
         refreshStateFromDisk()
         if (store?.matchesPairing(ownerKey) != true) return
-        if (!hasLiveControlSession(ownerKey)) connectNewOwner(ownerKey)
-    }
-
-    /** Forgets the control link unless it is open and belongs to the owner paired now. */
-    private fun dropStaleControlLink() {
-        activeControlLink.updateAndGet { cur ->
-            val liveOwner = store?.loadPairing()?.pairingId ?: ""
-            if (liveOwner.isNotEmpty() && cur?.ownerKey == liveOwner && cur.session.isReadyAndOpen) cur else null
-        }
+        if (!link.isLive(ownerKey)) link.connectNewOwner(ownerKey)
     }
 
     internal fun handlePairingCompleted(expectedOwnerKey: String? = null) {
@@ -1164,7 +1072,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         val ownerKey = current.pairingId
         if (ownerKey.isEmpty() || (expectedOwnerKey != null && expectedOwnerKey != ownerKey)) return
         evictStaleOwnerResources(ownerKey)
-        dropStaleControlLink()
+        link.dropStale()
         refreshStateFromDisk()
         if (!st.matchesPairing(ownerKey)) return
         _state.update { prev ->
@@ -1181,35 +1089,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
             }
         }
         if (!st.matchesPairing(ownerKey)) return
-        if (!hasLiveControlSession(ownerKey)) connectNewOwner(ownerKey)
-    }
-
-    /** A new pairing: the service sees it within a second; cut any wait so it connects now. */
-    private fun connectNewOwner(ownerKey: String) {
-        links.clearPrewarmedVoiceLink(clearVmCache = links.cachedVmTarget?.ownerKey != ownerKey)
-        ensureGadgetService()
-        gadgetService?.retryNow()
-    }
-
-    fun reconnectNow() {
-        // A call end still waiting for its acknowledgement keeps its warning: it says why the
-        // wake word is paused, and reconnecting does not settle it.
-        _state.update { endCalls.withoutError(it) }
-        reconnectLink()
-    }
-
-    /** Drops the control link (if any) and connects again without waiting. */
-    private fun reconnectLink() {
-        links.clearPrewarmedVoiceLink(clearVmCache = false)
-        activeControlLink.set(null)
-        _state.update { s ->
-            if (s.isPaired && s.linkConnected) s.copy(
-                linkConnected = false,
-                linkStatusText = sf(R.string.status_reconnecting, "%1\$s reconnecting…", s.museName),
-            ) else s
-        }
-        ensureGadgetService()
-        gadgetService?.reconnect()
+        if (!link.isLive(ownerKey)) link.connectNewOwner(ownerKey)
     }
 
     private var previewStream: Job? = null
@@ -1364,7 +1244,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
     private fun resumeAfterCall(delayMs: Long) {
         if (_state.value.isPaired && _state.value.linkConnected) {
             links.ensurePrewarmedVoiceLink(delayMs = delayMs)
-            triggerAvatarSync(delayMs = 1_500L)
+            avatars.fetch(delayMs = 1_500L)
         }
     }
 
@@ -1372,16 +1252,15 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         endCalls.enqueue(ownerKey, vmId, callId, bodyBytes, autoFlush)
 
     private fun ensureBackgroundLoops() {
-        ensureGadgetService()
-        ensureAvatarSyncLoop()
-        ensureNoticeLoop()
+        link.ensureService()
+        avatars.ensureLoop()
+        notices.ensureLoop()
         ensurePhoneReachLoop()
         if (_state.value.hasMicPermission) {
             capture.ensureAudioLoop()
         }
     }
 
-    private var noticeLoopJob: Job? = null
     private var phoneReachJob: Job? = null
 
     /**
@@ -1410,388 +1289,11 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         }
     }
 
-    fun sendNoticeNow(n: NoticeControls.Notice) { scope.launch { sendNotice(n) } }
+    fun sendNoticeNow(n: NoticeControls.Notice) = notices.sendNow(n)
 
-    /** Checks twice a minute for scheduled notices that are due and sends them to Muse. */
-    private fun ensureNoticeLoop() {
-        if (noticeLoopJob?.isActive == true) return
-        noticeLoopJob = scope.launch {
-            while (isActive) {
-                oneRound(TAG, "looking for due notices") {
-                    if (state.value.isPaired) {
-                        for (n in NoticeControls.takeDue(java.time.LocalDateTime.now())) launch { oneRound(TAG, "notice ${n.name}") { sendNotice(n) } }
-                    }
-                }
-                delay(30_000L)
-            }
-        }
-    }
+    fun setResting(on: Boolean, listens: Boolean = false) = rest.set(on, listens)
 
-    /**
-     * Sends a due notice to Muse in the device's own chat. A sleeping VM is woken for it (the one
-     * exception to never waking it), and the control link is given a few minutes to come up.
-     */
-    private suspend fun sendNotice(n: NoticeControls.Notice) {
-        val st = store ?: return
-        val pairing = st.loadPairing() ?: return
-        fun readyLink() = activeControlLink.get()?.takeIf { it.ownerKey == pairing.pairingId && it.session.isReadyAndOpen }
-        if (readyLink() == null) {
-            // It can rest without the server's list saying so: then it only does not answer.
-            val sleeping = state.value.suspendedVmId ?: lastVm?.takeIf { it.first == pairing.pairingId && state.value.linkResting }?.second
-            if (sleeping != null) {
-                Log.i(TAG, "Waking the VM for notice ${n.name}")
-                runCatching { st.wake(pairing, sleeping) }
-                gadgetService?.retryNow()
-            }
-        }
-        val until = SystemClock.elapsedRealtime() + 4 * 60_000L
-        var link = readyLink()
-        var looks = 0
-        while (link == null && SystemClock.elapsedRealtime() < until) {
-            delay(3_000L)
-            // Waking takes a while, and a link that found the VM asleep waits minutes before it looks again.
-            if (++looks % 5 == 0 && state.value.linkResting) gadgetService?.retryNow()
-            link = readyLink()
-        }
-        if (link == null) {
-            Log.w(TAG, "Notice ${n.name} not sent: no link to Muse")
-            NoticeControls.notSent(n)
-            return
-        }
-        val chat = NoticeControls.chat()
-        try {
-            link.session.sendChat(NoticeControls.message(n), sessionId = chat)
-            Log.i(TAG, "Notice ${n.name} sent")
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // A chat id the server no longer knows (or never made) is dropped; the next send makes a new one.
-            val again = NoticeControls.neverArrived(e) && NoticeControls.sendAgain(n)
-            Log.w(TAG, "Notice ${n.name} not sent${if (again) ", trying again" else ""}: ${e.javaClass.simpleName}: ${e.message}")
-            if (!NoticeControls.neverArrived(e) || NoticeControls.refused(e)) NoticeControls.resetChat()
-        }
-    }
-
-    private fun ensureAvatarSyncLoop() {
-        if (avatarSyncLoopJob?.isActive == true) return
-        avatarSyncLoopJob = scope.launch {
-            // Interrupt the standby delay on call entry, not on every mic level or phase change.
-            state.map { it.callPhase != CallPhase.IDLE }.distinctUntilChanged().collectLatest { inCall ->
-                val interval = if (inCall) CALL_AVATAR_SYNC_INTERVAL_MS else AVATAR_SYNC_INTERVAL_MS
-                while (isActive) {
-                    delay(interval)
-                    oneRound(TAG, "looking for a new avatar") {
-                        val current = state.value
-                        if (current.isPaired && current.linkConnected) triggerAvatarSync()
-                    }
-                }
-            }
-        }
-    }
-
-    @Synchronized
-    private fun triggerAvatarSync(delayMs: Long = 0L) {
-        val st = store ?: return
-        val baseDir = storeDir ?: return
-        if (appContext == null) return
-        if (avatarSyncJob?.isActive == true) return
-        avatarSyncJob = scope.launch {
-            if (delayMs > 0L) delay(delayMs)
-            val pairing = st.loadPairing() ?: return@launch
-            val link = activeControlLink.get() ?: return@launch
-            val ownerKey = pairing.pairingId
-            val session = link.session
-            if (link.ownerKey != ownerKey || !session.isReadyAndOpen) return@launch
-            avatarSyncOwnerKey = ownerKey
-            // Only the first fetch shows on screen; later checks keep the avatar already there.
-            if (!_state.value.avatarAssets.hasAnyMedia) _state.update { it.copy(avatarLoading = true) }
-            val started = android.os.SystemClock.elapsedRealtime()
-            // The standby portrait and the call avatar both use a white background.
-            val synced = try {
-                AvatarSync.sync(session, baseDir, ownerKey, preferLight = true) { updated ->
-                    if (st.matchesPairing(ownerKey)) {
-                        _state.update { s ->
-                            if (s.pairedOwnerKey == ownerKey || s.pairedOwnerKey.isEmpty()) s.copy(avatarAssets = updated) else s
-                        }
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Avatar sync failed: ${e.javaClass.simpleName}: ${e.message}")
-                null
-            } finally {
-                _state.update { it.copy(avatarLoading = false) }
-            }
-            Log.i(TAG, "Avatar sync: media=${synced?.hasAnyMedia} in ${android.os.SystemClock.elapsedRealtime() - started}ms")
-            if (synced == null) return@launch
-            if (st.matchesPairing(ownerKey) && _state.value.avatarAssets != synced) {
-                _state.update { s ->
-                    if (s.pairedOwnerKey == ownerKey || s.pairedOwnerKey.isEmpty()) s.copy(avatarAssets = synced) else s
-                }
-            }
-        }
-    }
-
-    internal fun handleControlRegistered(
-        ownerKey: String,
-        pairingUsername: String,
-        vmId: String,
-        vmAuthToken: String,
-        noiseHost: String,
-        session: LinkSession,
-        resolvedMuseName: String?,
-        sessionSeq: Long = nextControlSessionSeq.incrementAndGet(),
-    ) {
-        val st = store
-        if (ownerKey.isEmpty() || !session.isReadyAndOpen) return
-        if (st != null && !st.matchesPairing(ownerKey)) return
-        val link = activeControlLink.updateAndGet { cur ->
-            when {
-                cur == null -> OwnedControlSession(ownerKey, session, sessionSeq)
-                cur.ownerKey == ownerKey && cur.session === session -> cur
-                cur.ownerKey == ownerKey && cur.session.isReadyAndOpen && cur.seq > sessionSeq -> cur
-                else -> OwnedControlSession(ownerKey, session, sessionSeq)
-            }
-        }
-        if (link == null || link.session !== session || !session.isReadyAndOpen) {
-            if (link?.session === session && !session.isReadyAndOpen) {
-                activeControlLink.compareAndSet(link, null)
-            }
-            return
-        }
-        if (st != null && !st.matchesPairing(ownerKey)) {
-            activeControlLink.compareAndSet(link, null)
-            return
-        }
-        links.cacheVmTarget(ownerKey, vmId, vmAuthToken, noiseHost)
-        val baseDir = storeDir
-        val diskAvatar = if (st != null && baseDir != null) {
-            val (liveOwner, loaded) = AvatarSync.reconcileAndLoadCache(baseDir) {
-                st.loadPairing()?.pairingId ?: ""
-            }
-            if (liveOwner == ownerKey) loaded else return
-        } else {
-            AvatarAssets()
-        }
-        val name = resolvedMuseName?.takeIf { it.isNotBlank() } ?: "Muse"
-        val keptChats = ChatTargets.takeOver(baseDir, ownerKey, vmId, mainChatNames())
-        _state.update { prev ->
-            if (activeControlLink.get() !== link || !session.isReadyAndOpen || (st != null && !st.matchesPairing(ownerKey))) {
-                prev
-            } else {
-                val sameOwner = prev.pairedOwnerKey == ownerKey
-                endCalls.withoutError(prev.copy(
-                    isPaired = true,
-                    pairedOwnerKey = ownerKey,
-                    chats = keptChats ?: if (sameOwner) prev.chats else ChatTargets.load(baseDir, ownerKey, mainChatNames()),
-                    pairedUsername = pairingUsername,
-                    museName = name,
-                    linkConnected = true,
-                    linkStatusText = sf(R.string.status_connected, "%1\$s connected", name),
-                    suspendedVmId = null,
-                    avatarAssets = if (!sameOwner) {
-                        diskAvatar
-                    } else if (prev.avatarAssets.ownerKey == ownerKey && prev.avatarAssets.hasAnyMedia) {
-                        prev.avatarAssets
-                    } else {
-                        diskAvatar
-                    },
-                    pinnedNotice = if (sameOwner) prev.pinnedNotice else savedPinned(ownerKey),
-                    transcriptText = if (sameOwner) prev.transcriptText else "",
-                ))
-            }
-        }
-        if (endCalls.hasPending(ownerKey)) {
-            scope.launch {
-                endCalls.flush(ownerKey)
-            }
-        }
-        if (!isCallActive) links.ensurePrewarmedVoiceLink()
-        triggerAvatarSync()
-        tellMuseAboutUpdate(session, ownerKey)
-    }
-
-    /**
-     * After the app was updated, tells Muse once (per version and pairing) in the device's own chat
-     * to read the room's guides again: what the room can do may have changed. Not after a first install.
-     */
-    private val tellingUpdate = java.util.concurrent.atomic.AtomicBoolean(false)
-
-    private fun tellMuseAboutUpdate(session: LinkSession, ownerKey: String) {
-        val ctx = appContext ?: return
-        val now = io.github.muserooms.BuildConfig.VERSION_NAME
-        val prefs = ctx.getSharedPreferences(UPDATE_PREFS, Context.MODE_PRIVATE)
-        val key = "told_" + ownerKey.hashCode()
-        val before = prefs.getString(key, null)
-        if (before == now) return
-        val updated = runCatching {
-            ctx.packageManager.getPackageInfo(ctx.packageName, 0).let { it.lastUpdateTime > it.firstInstallTime }
-        }.getOrDefault(false)
-        if (before == null && !updated) { prefs.edit().putString(key, now).apply(); return }
-        if (!tellingUpdate.compareAndSet(false, true)) return
-        scope.launch {
-            try {
-                session.sendChat(updateMessage(before, now), sessionId = NoticeControls.chat())
-                // Only now: a message that did not go out is sent at the next connection.
-                prefs.edit().putString(key, now).apply()
-                Log.i(TAG, "Told Muse about the update to $now")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Update message not sent: ${e.javaClass.simpleName}")
-                NoticeControls.resetChat()
-            } finally {
-                tellingUpdate.set(false)
-            }
-        }
-    }
-
-    internal fun updateMessage(before: String?, now: String): String =
-        "[MuseRooms update] This Echo Show now runs MuseRooms v$now" + (before?.let { " (was v$it)" } ?: "") + ". " +
-            "See what changed with muserooms.history" + (before?.let { " (since: $it)" } ?: "") + ". " +
-            "Read each guide again with muserooms.guide, and answer about the room's features from them, not from memory. " +
-            "This is an automatic message from the Echo Show; no reply in this chat is needed."
-
-    private fun ensureGadgetService() {
-        if (appContext == null) return
-        val st = store ?: return
-        synchronized(this) {
-            if (gadgetServiceJob?.isActive == true) return
-            val service = GadgetService(
-                st,
-                // The service fills in each pairing's node id.
-                buildDeviceDescription(nodeId = ""),
-                commands = { owner -> buildDeviceCommands(this, owner.pairingId, runtimeSoundPlayer) },
-                onEvent = ::onServiceEvent,
-                policy = ServicePolicy(
-                    // The VM is left to sleep; a call or a due notice wakes it on purpose.
-                    wakeUnreachableVm = false,
-                    skipSuspendedVm = true,
-                    isNetworkAvailable = ::isNetworkOnline,
-                ),
-                onCommandEvent = CallDiagnostics::record,
-                // Crash reports stay off: none are recorded or sent unless the owner opts in.
-            )
-            gadgetService = service
-            gadgetServiceJob = scope.launch { service.run() }
-        }
-    }
-
-    private fun stopGadgetService() = synchronized(this) {
-        gadgetService?.stop()
-        gadgetServiceJob?.cancel()
-        gadgetService = null
-        gadgetServiceJob = null
-    }
-
-    /** Turns the service's events into screen state. Runs on the service's thread. */
-    internal fun onServiceEvent(event: ServiceEvent) {
-        val st = store ?: return
-        val owner = st.loadPairing()?.pairingId.orEmpty()
-        when (event) {
-            is ServiceEvent.Waiting -> {
-                // Says why the mark is not blue yet: offline, a token retry, a resting VM, a backoff.
-                if (event.reason != lastWaitReason || event.reason == WaitReason.RETRY) {
-                    Log.i(TAG, "Muse link waits ${event.delayMs / 1000}s: ${event.reason}")
-                }
-                lastWaitReason = event.reason
-                val resting = event.reason == WaitReason.VM_RESTING
-                if (resting != _state.value.linkResting) _state.update { it.copy(linkResting = resting) }
-                onServiceWaiting(event.reason)
-            }
-            is ServiceEvent.VmChosen -> {
-                clearWifiWarning()
-                lastVm = owner to event.vmId
-                _state.update { s ->
-                    val seen = s.observeVm(owner, event.vmId, event.suspended)
-                    if (event.suspended && st.matchesPairing(owner)) seen.copy(linkConnected = false) else seen
-                }
-            }
-            is ServiceEvent.Registered -> {
-                val connection = event.connection ?: return
-                CallDiagnostics.record("control", "registered")
-                if (_state.value.linkResting) _state.update { it.copy(linkResting = false) }
-                handleControlRegistered(
-                    ownerKey = connection.pairing.pairingId,
-                    pairingUsername = connection.pairing.username,
-                    vmId = connection.vmId,
-                    vmAuthToken = connection.vm.vmAuthToken,
-                    noiseHost = connection.noiseHost,
-                    session = connection.session,
-                    resolvedMuseName = event.museName,
-                )
-            }
-            is ServiceEvent.Disconnected -> onControlLinkClosed(owner, event.outcome)
-            is ServiceEvent.TokenRefused ->
-                handleAuthUnpaired("refresh_rejected", s(R.string.error_device_token_rejected, "Device token rejected. Please pair again."))
-            ServiceEvent.Unpaired -> if (_state.value.isPaired && st.loadPairing() == null) {
-                handleAuthUnpaired("remote_unpair", s(R.string.error_remote_unpaired, "Unpaired from Muse"))
-            }
-            is ServiceEvent.CommandsOmitted -> Log.w(TAG, "Commands left out of the registration: ${event.names}")
-            ServiceEvent.SdkTokenChanged -> Log.w(TAG, "The SDK token changed since pairing; pair again if Muse refuses")
-            is ServiceEvent.Connecting -> Unit
-        }
-    }
-
-    @Volatile private var lastWaitReason: WaitReason? = null
-    /** The owner and the VM the link chose last. */
-    @Volatile private var lastVm: Pair<String, String>? = null
-
-    private fun onServiceWaiting(reason: WaitReason) {
-        if (networkKickPending && (reason == WaitReason.RETRY || reason == WaitReason.OFFLINE)) {
-            // The service sets its waiting flag as it enters the wait, just after this event.
-            scope.launch { delay(200); tryNetworkKick() }
-        }
-        when (reason) {
-            WaitReason.OFFLINE -> _state.update {
-                if (!it.isPaired) it else it.copy(
-                    linkConnected = false,
-                    linkStatusText = s(R.string.status_wifi_disconnected, "Wi-Fi disconnected"),
-                    errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                    errorMessage = s(R.string.error_wifi_disconnected, "Wi-Fi is disconnected"),
-                )
-            }
-            WaitReason.TOKEN -> _state.update {
-                if (!it.isPaired) it else it.copy(
-                    linkConnected = false,
-                    linkStatusText = s(R.string.status_waiting_auth_refresh, "Waiting to refresh auth"),
-                    errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                    errorMessage = s(R.string.error_token_refresh_temp, "Temporary token refresh failure. Retrying."),
-                )
-            }
-            WaitReason.NO_VM -> _state.update {
-                if (!it.isPaired) it else it.copy(linkConnected = false, linkStatusText = s(R.string.status_waiting_vm, "Waiting for VM"))
-            }
-            WaitReason.UNPAIRED -> _state.update {
-                if (it.isPaired) it else it.copy(linkConnected = false, linkStatusText = s(R.string.status_unpaired, "Unpaired"))
-            }
-            WaitReason.RETRY, WaitReason.VM_RESTING -> Unit
-        }
-    }
-
-    /** The control link ended: drop what belonged to it and say the device is reconnecting. */
-    private fun onControlLinkClosed(ownerKey: String, outcome: LinkOutcome) {
-        closeSoundPlayer()
-        activeControlLink.updateAndGet { cur -> if (cur != null && !cur.session.isReadyAndOpen) null else cur }
-        if (outcome == LinkOutcome.UNPAIRED) {
-            // The service already marked and removed the pairing.
-            handleAuthUnpaired("remote_unpair", s(R.string.error_remote_unpaired, "Unpaired from Muse"))
-            return
-        }
-        if (outcome == LinkOutcome.STOPPED || store?.matchesPairing(ownerKey) != true) return
-        _state.update { s ->
-            if (hasLiveControlSession(ownerKey)) s
-            else s.copy(
-                linkConnected = false,
-                linkStatusText = if (s.isPaired) {
-                    sf(R.string.status_reconnecting, "%1\$s reconnecting…", s.museName)
-                } else {
-                    s(R.string.status_unpaired, "Unpaired")
-                },
-            )
-        }
-    }
+    fun reconnectNow() = link.reconnectNow()
 
     internal fun handleAuthUnpaired(hangupReason: String, message: String) {
         val st = store
@@ -1799,7 +1301,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         if (!stillPaired) {
             stopBlePairing()
             closeSoundPlayer()
-            activeControlLink.set(null)
+            link.forget()
             val baseDir = storeDir ?: appContext?.let { File(it.filesDir, "musegadget") }
             if (st != null) {
                 endCalls.retainOwner("")
@@ -1811,9 +1313,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 if (baseDir != null) AvatarSync.clearCache(baseDir)
             }
             links.clearPrewarmedVoiceLink(clearVmCache = true)
-            avatarSyncJob?.cancel()
-            avatarSyncJob = null
-            avatarSyncOwnerKey = ""
+            avatars.forget()
             hangupCall(hangupReason)
         }
         refreshStateFromDisk()
@@ -1837,16 +1337,6 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         }
     }
 
-    private suspend fun rotateDeviceTokenWithStatus(pairing: SavedPairing): Pair<Boolean, Int?> {
-        val st = store ?: return false to null
-        val result = st.refresh(pairing)
-        if (result.first || result.second == 401) links.clearPrewarmedVoiceLink(clearVmCache = true)
-        if (result.second == 401 && st.loadPairing() == null) {
-            handleAuthUnpaired("refresh_rejected", s(R.string.error_device_token_rejected, "Device token rejected. Please pair again."))
-        }
-        return result
-    }
-
     internal fun levelForPercent(percent: Int, max: Int): Int = (percent * max / 100.0).roundToInt()
 
     internal fun buildDeviceDescription(nodeId: String): DeviceDescription =
@@ -1860,7 +1350,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         )
 
     private val chat = ChatController(
-        _state, { store?.matchesPairing(it) == true }, { activeControlLink.get()?.session },
+        _state, { store?.matchesPairing(it) == true }, { link.control?.session },
         { storeDir }, ::mainChatNames, ::s,
     )
 
@@ -1868,7 +1358,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         owner: String,
         name: String,
         action: ChatAction,
-        session: LinkSession? = activeControlLink.get()?.session,
+        session: LinkSession? = link.control?.session,
     ): ChatTargets = chat.changeChat(owner, name, action, session)
 
     private fun chatCommands(session: LinkSession, owner: String): List<Command> {
@@ -2065,12 +1555,5 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         ownerKey: String? = null,
     ): JSONObject = deviceCommands.executeDeviceCommand(name, params, ownerKey)
 
-    private fun isNetworkOnline(): Boolean {
-        val ctx = appContext ?: return false
-        val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
-        val net = cm.activeNetwork ?: return false
-        val caps = cm.getNetworkCapabilities(net) ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-    }
 }
 

@@ -1,0 +1,80 @@
+package io.github.muserooms.service
+
+import io.github.muserooms.muse.protocol.GadgetStateStore
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** Which avatar fetches start, and which stop with their owner. */
+class AvatarRoundsTest {
+    /** Runs what was launched only when told to, so a test can change something in between. */
+    private class Steps : CoroutineDispatcher() {
+        private val waiting = ConcurrentLinkedQueue<Runnable>()
+        override fun dispatch(context: CoroutineContext, block: Runnable) { waiting += block }
+        fun run() { while (true) (waiting.poll() ?: return).run() }
+    }
+
+    @get:Rule val temp = TemporaryFolder()
+    private val store by lazy { GadgetStateStore(temp.root) }
+    private val state = MutableStateFlow(MuseRoomsUiState(isPaired = true))
+    private val steps = Steps()
+    private val link = FakeControlLink()
+    private var started = true
+    private val avatars = AvatarRounds(CoroutineScope(SupervisorJob() + steps), state, Any(), { store }, { temp.root }, { started }, link)
+
+    @Before fun paired() = store.saveNewPairing(testPairing("owner")).let { }
+
+    @Test fun oneFetchAtATime() {
+        avatars.fetch()
+        avatars.fetch()
+        steps.run()
+        assertEquals(1, link.asked)
+        avatars.fetch()
+        steps.run()
+        assertEquals(2, link.asked)
+    }
+
+    @Test fun noneBeforeTheAppStarted() {
+        started = false
+        avatars.fetch()
+        steps.run()
+        assertEquals(0, link.asked)
+    }
+
+    @Test fun unpairingStopsAFetch() {
+        avatars.fetch()
+        avatars.keepOnly("")
+        steps.run()
+        assertEquals(0, link.asked)
+        // The next one can start.
+        avatars.fetch()
+        steps.run()
+        assertEquals(1, link.asked)
+    }
+
+    @Test fun aFetchThatHasNoOwnerYetGoesOnForTheNewOne() {
+        avatars.fetch()
+        avatars.keepOnly("owner")
+        steps.run()
+        assertEquals(1, link.asked)
+    }
+
+    @Test fun aClosedLinkOrAnotherOwnersShowsNoLoading() {
+        for (owner in listOf("owner", "last-owner")) {
+            link.open = OwnedControlSession(owner, closedSession(), 1)
+            avatars.fetch()
+            steps.run()
+            assertFalse(state.value.avatarLoading)
+        }
+    }
+}
