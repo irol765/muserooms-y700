@@ -1,7 +1,8 @@
-package io.github.muserooms.service
+package io.github.muserooms.wake
 
 import android.content.SharedPreferences
 import io.github.muserooms.muse.wakeword.WakeSensitivity
+import io.github.muserooms.service.MuseRoomsUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 

@@ -15,13 +15,13 @@ import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.service.OwnerPin
 import io.github.muserooms.service.Sensors
-import io.github.muserooms.service.WakeWords
 import io.github.muserooms.talk.ChatTargets
 import io.github.muserooms.talk.QuickActions
 import io.github.muserooms.ui.SegmentedChoice
 import io.github.muserooms.ui.label
 import io.github.muserooms.ui.place
 import io.github.muserooms.ui.roundButton
+import io.github.muserooms.wake.WakeWords
 import kotlinx.coroutines.CoroutineScope
 
 /** What the settings need of the screen they cover. */

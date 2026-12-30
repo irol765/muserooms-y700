@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.wake
 
 /**
  * What a silent microphone means. On an Echo Show, pure zeros for a while are a switched-off mic, unless another app

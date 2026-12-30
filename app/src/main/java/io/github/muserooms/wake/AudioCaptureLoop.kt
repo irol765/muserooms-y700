@@ -1,9 +1,22 @@
-package io.github.muserooms.service
+package io.github.muserooms.wake
 
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import android.os.SystemClock
 import android.util.Log
+import io.github.muserooms.muse.audio.AndroidMic24kCapture
+import io.github.muserooms.muse.protocol.VoiceCall
+import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
+import io.github.muserooms.muse.wakeword.WakeSensitivity
+import io.github.muserooms.muse.wakeword.WakeWordBacklogException
+import io.github.muserooms.phone.MicLoan
+import io.github.muserooms.service.CallDiagnostics
+import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.service.ScreenStage
+import io.github.muserooms.voice.DeafEar
+import io.github.muserooms.voice.WakeEar
+import io.github.muserooms.voice.WakeOpening
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,16 +27,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import io.github.muserooms.phone.MicLoan
-import io.github.muserooms.muse.audio.AndroidMic24kCapture
-import io.github.muserooms.muse.protocol.VoiceCall
-import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
-import io.github.muserooms.muse.wakeword.WakeSensitivity
-import io.github.muserooms.muse.wakeword.WakeWordBacklogException
-import io.github.muserooms.voice.DeafEar
-import io.github.muserooms.voice.WakeEar
-import io.github.muserooms.voice.WakeOpening
-import java.util.concurrent.atomic.AtomicLong
 
 /** Each detector reset also invalidates any detection still waiting to start a call. */
 internal class WakeCallGuard {

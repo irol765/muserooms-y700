@@ -50,9 +50,6 @@ import io.github.muserooms.service.RoomCue
 import io.github.muserooms.service.SceneKind
 import io.github.muserooms.service.ScreenStage
 import io.github.muserooms.service.SpaceControls
-import io.github.muserooms.service.VoiceRecorder
-import io.github.muserooms.service.WakeAsk
-import io.github.muserooms.service.WakeWords
 import io.github.muserooms.service.WidgetControls
 import io.github.muserooms.ui.call.CallFailureCard
 import io.github.muserooms.ui.call.CallOpening
@@ -123,6 +120,9 @@ import io.github.muserooms.ui.status.ResultBanner
 import io.github.muserooms.ui.status.VOLUME_HUD_W
 import io.github.muserooms.ui.status.VolumeHud
 import io.github.muserooms.ui.status.VolumeKeys
+import io.github.muserooms.wake.VoiceRecorder
+import io.github.muserooms.wake.WakeAsk
+import io.github.muserooms.wake.WakeWords
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

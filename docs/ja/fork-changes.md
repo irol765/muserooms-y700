@@ -53,10 +53,10 @@
 | 「Hey Muse、次の曲」「天気予報を表示して」のように決まった言葉だけを言うと、会話の画面を開かずに操作して通話を終える。言葉はMuseに頼んで登録もできる（[quick-actions.md](quick-actions.md)） | `talk/QuickActions.kt`、`music/QuickMusic.kt` |
 | 送信できなかった通話終了の通知を、あとで再送する（フォーク元のPR #39から） | `talk/PendingEndCalls.kt` |
 | 接続の前にペアリング情報を読み込んでおき、通話を早く始める | `talk/Conversation.kt` |
-| マイクを実際のサンプリングレート（Echo Show 5では16kHz）で開き、24kHzへの変換はSDKで行う。Androidの線形補間によるリサンプリングを通すと、日本語の発音の「Hey Muse」を逃しやすい | `service/AudioCaptureLoop.kt` |
+| マイクを実際のサンプリングレート（Echo Show 5では16kHz）で開き、24kHzへの変換はSDKで行う。Androidの線形補間によるリサンプリングを通すと、日本語の発音の「Hey Muse」を逃しやすい | `wake/AudioCaptureLoop.kt` |
 | 通話の終了処理が（名前解決の待ちなどで）8秒を超えたら、完了を待たずに、次の通話とウェイクワードの聞き取りを始められるようにする | `talk/ActiveCall.kt` |
-| ウェイクワードを聞いていない理由、しきい値に届かなかったスコア、接続に失敗した理由をログとサービスのダンプ（`dumpsys`）に残す。デバッグビルドでは、検出器に入力した音声の書き出し（`ACTION_MIC_TAP`）と、WAVファイルのスコアの計算（`ACTION_WAKE_TEST`）ができる | `service/AudioCaptureLoop.kt`、`service/MicTap.kt` |
-| 持ち主の声に反応する、自分専用のウェイクワード。Echo Showで録音し、Museが[muserooms/wakeword](https://github.com/muserooms/wakeword)で学習して登録する | `voice/`、`service/WakeWords.kt`、`service/WakeWordSetup.kt`、`service/WakeWordCommands.kt` |
+| ウェイクワードを聞いていない理由、しきい値に届かなかったスコア、接続に失敗した理由をログとサービスのダンプ（`dumpsys`）に残す。デバッグビルドでは、検出器に入力した音声の書き出し（`ACTION_MIC_TAP`）と、WAVファイルのスコアの計算（`ACTION_WAKE_TEST`）ができる | `wake/AudioCaptureLoop.kt`、`wake/MicTap.kt` |
+| 持ち主の声に反応する、自分専用のウェイクワード。Echo Showで録音し、Museが[muserooms/wakeword](https://github.com/muserooms/wakeword)で学習して登録する | `voice/`、`wake/WakeWords.kt`、`wake/WakeWordSetup.kt`、`wake/WakeWordCommands.kt` |
 | 設定した端末がBluetoothで接続している間だけ話せるように、スイッチで切り替えられる（[phone-gate.md](phone-gate.md)） | `phone/PhoneGate.kt` |
 | 端末からBluetoothで流す音楽を再生中のカードに表示し、Museから操作と再生キューの確認ができる（[bluetooth-music.md](bluetooth-music.md)） | `music/BluetoothMusic.kt`、`music/PhoneMusic.kt`、`music/BluetoothMusicModel.kt`、`music/MediaControls.kt` |
 | 会話の間は音楽の音量を下げ、Museの声と効果音は通話の音で同じ大きさに流す（[bluetooth-music.md](bluetooth-music.md)） | `music/CallVolume.kt` |
@@ -69,8 +69,8 @@
 
 | 内容 | 場所 |
 | --- | --- |
-| 上のボタンを短く押すと、画面が休む。長く押すと、マイクが切れる | `ui/input/TopButton.kt`、`ui/rest/RestKeeper.kt`、`service/AudioCaptureLoop.kt` |
-| マイクのスイッチの状態をsysfsから読む。マイクが切れた直後に、画面のふちを赤く光らせる | `service/AudioCaptureLoop.kt` |
+| 上のボタンを短く押すと、画面が休む。長く押すと、マイクが切れる | `ui/input/TopButton.kt`、`ui/rest/RestKeeper.kt`、`wake/AudioCaptureLoop.kt` |
+| マイクのスイッチの状態をsysfsから読む。マイクが切れた直後に、画面のふちを赤く光らせる | `wake/AudioCaptureLoop.kt` |
 | エラーのときの画面のふちの赤は、エラーが出てから8秒だけ表示する。メッセージは残る | `ui/EdgeLight.kt` |
 | ウィジェット、音楽の再生カード、前回の会話のカードの背景を、会話のカードと同じすりガラス（部屋の動画をぼかしたもの）にした。ウィジェットのページの背景は、透明か薄い色にするようMuseに伝える | `ui/glass/`、`service/WidgetControls.kt` |
 | 前回の会話のカードと会話のカードで、1つのウィンドウ（すりガラスと枠）を共有する。前回の会話のカードをタップすると、ウィンドウはそのままで、中身だけが会話に変わる | `ui/call/CardWindow.kt` |

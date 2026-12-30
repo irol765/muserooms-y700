@@ -5,7 +5,7 @@ import android.media.AudioManager
 import io.github.muserooms.muse.audio.AndroidSoundPlayer
 import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.service.VoiceRecorder
+import io.github.muserooms.wake.VoiceRecorder
 import java.io.Closeable
 import java.util.concurrent.atomic.AtomicLong
 

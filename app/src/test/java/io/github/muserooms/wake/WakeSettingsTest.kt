@@ -1,8 +1,11 @@
-package io.github.muserooms.service
+package io.github.muserooms.wake
 
 import io.github.muserooms.FakePrefs
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.phone.PhoneCalls
+import io.github.muserooms.service.CallPhase
+import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.service.ScreenRest
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

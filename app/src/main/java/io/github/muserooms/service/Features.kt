@@ -15,6 +15,10 @@ import io.github.muserooms.phone.OwnerPhone
 import io.github.muserooms.phone.PhoneCommands
 import io.github.muserooms.phone.RecordingCommands
 import io.github.muserooms.talk.QuickActions
+import io.github.muserooms.wake.VoiceRecorder
+import io.github.muserooms.wake.WakeWordCommands
+import io.github.muserooms.wake.WakeWordSetup
+import io.github.muserooms.wake.WakeWords
 
 /**
  * One thing the room can do for Muse, with all that belongs to it: what it loads, its commands, its guide and what it

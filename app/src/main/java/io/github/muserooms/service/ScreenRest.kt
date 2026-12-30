@@ -1,5 +1,6 @@
 package io.github.muserooms.service
 
+import io.github.muserooms.wake.WakeCallGuard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 

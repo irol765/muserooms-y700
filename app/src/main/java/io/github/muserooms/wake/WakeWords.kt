@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.wake
 
 import android.content.Context
 import android.util.Log
@@ -6,6 +6,7 @@ import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.muse.protocol.SecretSealer
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.muse.wakeword.WakeWordDetector
+import io.github.muserooms.service.AppUpdater
 import io.github.muserooms.voice.DeafEar
 import io.github.muserooms.voice.HeyMuseEar
 import io.github.muserooms.voice.OwnVoiceDetector
@@ -13,11 +14,11 @@ import io.github.muserooms.voice.SpeechEmbedding
 import io.github.muserooms.voice.SpeechModelFile
 import io.github.muserooms.voice.WakeEar
 import io.github.muserooms.voice.WakeModel
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import java.io.File
-import java.io.IOException
 
 /**
  * Which word wakes Muse: "Hey Muse" from anyone, always there, or one learned from the owner's voice. The learned one

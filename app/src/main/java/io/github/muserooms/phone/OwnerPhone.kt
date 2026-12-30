@@ -12,7 +12,7 @@ import io.github.muserooms.notice.AncsClient
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.service.CallDiagnostics
 import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.WakeWords
+import io.github.muserooms.wake.WakeWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 
