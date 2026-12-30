@@ -8,6 +8,14 @@ All notable changes to this fork are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0-y700.2] - 2026-12-31
+
+A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not an upstream release.
+
+- Temporary: the display metrics readout (TEMP-WK424-DENSITY) moved from the setup screen to the foot of
+  the settings device page, so the owner can report the Y700's real size and density from the settings
+  without walking the setup again. It is still removed before any final build. No other change.
+
 ## [0.5.0-y700.1] - 2026-12-31
 
 A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not an upstream release.
