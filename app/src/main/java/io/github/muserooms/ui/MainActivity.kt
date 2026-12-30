@@ -3,14 +3,12 @@ package io.github.muserooms.ui
 import android.Manifest
 import io.github.muserooms.phone.CallFace
 import io.github.muserooms.phone.Callee
-import io.github.muserooms.phone.ContactList
 import io.github.muserooms.phone.ContactPhotos
 import io.github.muserooms.R
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.screen.fitScreenGeometry
 import io.github.muserooms.screen.readScreenGeometry
 import android.app.Activity
-import android.app.AlertDialog
 import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
@@ -36,10 +34,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
-import android.text.Editable
-import android.text.InputType
 import android.text.TextUtils
-import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
@@ -53,20 +48,25 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
-import android.view.inputmethod.EditorInfo
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import io.github.muserooms.service.Pictures
 import io.github.muserooms.service.USER_LINE
-import io.github.muserooms.service.ChatAction
-import io.github.muserooms.service.QuickActions
-import io.github.muserooms.service.ChatTargets
-import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.ui.settings.AppBadges
+import io.github.muserooms.ui.settings.ConsentCards
+import io.github.muserooms.ui.settings.MuseCards
+import io.github.muserooms.ui.settings.OwnerGate
+import io.github.muserooms.ui.settings.OwnerQuestions
+import io.github.muserooms.ui.settings.PinPad
+import io.github.muserooms.ui.settings.RestTime
+import io.github.muserooms.ui.settings.SettingsHost
+import io.github.muserooms.ui.settings.SettingsPickers
+import io.github.muserooms.ui.settings.SettingsScreen
+import io.github.muserooms.ui.settings.TokenDialog
+import io.github.muserooms.ui.settings.VoiceCard
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -87,8 +87,6 @@ import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.PhoneNotice
 import io.github.muserooms.service.CallOut
 import io.github.muserooms.service.MuseReadGate
-import io.github.muserooms.service.CallSummary
-import io.github.muserooms.service.MuseReads
 import io.github.muserooms.service.RecordAsk
 import io.github.muserooms.service.VoiceRecorder
 import io.github.muserooms.service.WakeAsk
@@ -112,12 +110,8 @@ import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MediaAccessService
 import io.github.muserooms.service.ScreenStage
 import io.github.muserooms.muse.protocol.AvatarAssets
-import io.github.muserooms.muse.protocol.GadgetStateStore
-import io.github.muserooms.muse.wakeword.WakeSensitivity
-import io.github.muserooms.voice.VoiceEnrollment
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.sin
 
 /** The tint over a widget card's frosted glass; the page's own background goes over it. */
@@ -622,31 +616,6 @@ class MainActivity : Activity() {
     private lateinit var setupHelpTitle: TextView
     private lateinit var setupHelp: TextView
 
-    private lateinit var tokenStatus: TextView
-    private lateinit var pairStatus: TextView
-    private lateinit var chatButton: TextView
-    private lateinit var phoneButton: TextView
-    private lateinit var phoneRequiredSwitch: android.widget.Switch
-    private lateinit var phoneAutoSwitch: android.widget.Switch
-    private lateinit var recordCallsSwitch: android.widget.Switch
-    private lateinit var sensorLogSwitch: android.widget.Switch
-    private lateinit var quickSwitch: android.widget.Switch
-    private lateinit var updateStatus: TextView
-    private lateinit var updateButton: TextView
-    private lateinit var checkButton: TextView
-    private lateinit var autoUpdateButton: TextView
-    private lateinit var autoRepeatButton: TextView
-    private var updateRow: View? = null
-    private var settingsScroll: ScrollView? = null
-    /** Shows one group of the settings, by its place down the left. */
-    private var settingsSelect: ((Int) -> Unit)? = null
-    /** The "This device" group, where the update row is. */
-    private var settingsDevicePage = 0
-    private var chatDialog: AlertDialog? = null
-    private lateinit var modeChoice: SegmentedChoice
-    private var renderWakeWord: (WakeWords.State) -> Unit = {}
-    private lateinit var sensitivityChoice: SegmentedChoice
-
     private var userScrolledUp = false
     private var lastAutoScrollResetJob: Job? = null
     private var lastRenderedTranscript = ""
@@ -712,10 +681,6 @@ p{font-size:19px;line-height:1.45;margin:0 0 14px;opacity:.85}
         private const val NOW_PLAYING_NAME = "#now_playing"
         /** One playlist row on the now-playing card, in design units. */
         private const val NP_ROW_H = 32
-        /** The settings: the column of groups and where the rows begin. */
-        private const val SETTINGS_RAIL_W = 216
-        private const val SETTINGS_TAB_H = 56
-        private const val SETTINGS_PANE_X = 264
         private const val CALL_MUSIC_CARD_MS = 8_000L
         /** After a touch on it: time to read the playlist or press again. */
         private const val CALL_MUSIC_TOUCHED_MS = 20_000L
@@ -781,8 +746,6 @@ while(s>16&&t.scrollHeight>document.body.clientHeight-44){s-=1;t.style.fontSize=
             0xFF34A853.toInt(), 0xFF1A6EF0.toInt(), 0xFFE8453C.toInt(), 0xFFF29900.toInt(),
             0xFF8E44AD.toInt(), 0xFF00897B.toInt(), 0xFF5C6BC0.toInt(), 0xFFD81B60.toInt(),
         )
-        /** Muse's brand blue, as on muse.ai; it reads on bright and dark scenes alike. */
-        private const val MUSE_BLUE = 0xFF1A6EF0.toInt()
         /** Setup screens with a number: token, pairing, passcode. The done screen comes after them. */
         private const val SETUP_STEPS = 3
         /**
@@ -848,12 +811,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         private val MIC_HINT_BG = 0xE61C1F26.toInt()
         private val TIME_FMT = DateTimeFormatter.ofPattern("HH:mm")
         private const val REQ_PERMISSIONS = 2001
-        private val AUTO_DIM_CHOICES = listOf(5, 10, 30, 60)
-        /** In the order of the settings row. */
-        private val SENSITIVITIES = listOf(WakeSensitivity.LOW, WakeSensitivity.DEFAULT, WakeSensitivity.HIGH)
-        private const val PREF_AUTO_DIM_ENABLED = "auto_dim_enabled"
-        private const val PREF_AUTO_DIM_MINUTES = "auto_dim_minutes"
-        private const val AUTO_DIM_DEFAULT_MINUTES = 10
     }
 
     override fun attachBaseContext(newBase: Context) {
@@ -897,26 +854,26 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 renderState(MuseRoomsRuntime.state.value)
             }
         }
-        uiScope.launch { WidgetControls.widgets.collect { updateWidget(); askWidgetHosts() } }
+        uiScope.launch { WidgetControls.widgets.collect { updateWidget(); questions.askWidgetHosts() } }
         uiScope.launch { PhoneNotices.shown.collect { wakeForNotices(it); renderNotices() } }
         uiScope.launch { PhoneNotices.icons.collect { renderNotices() } }
-        uiScope.launch { MuseReadGate.question.collect { askMuseReads(it) } }
+        uiScope.launch { MuseReadGate.question.collect { questions.askMuseReads(it) } }
         uiScope.launch { CallOut.card.collect { askCallOut(it) } }
-        uiScope.launch { WakeWords.state.collect { renderWakeWord(it); renderState(MuseRoomsRuntime.state.value) } }
+        uiScope.launch { WakeWords.state.collect { settings.renderWakeWord(it); renderState(MuseRoomsRuntime.state.value) } }
         uiScope.launch { AppUpdater.notInstalled.collect { showCommandResult(getString(R.string.settings_update_not_installed)) } }
         uiScope.launch { VoiceRecorder.enrollment.session.collect { voiceCard.follow(it) } }
-        uiScope.launch { WakeAsk.question.collect { askWakeWord(it) } }
-        uiScope.launch { RecordAsk.question.collect { q -> dropPinPad(q); if (q != null) askRecordCalls() else recordCallsDialog?.dismiss() } }
+        uiScope.launch { WakeAsk.question.collect { consents.askWakeWord(it) } }
+        uiScope.launch { RecordAsk.question.collect { q -> pinPad.drop(q); if (q != null) consents.askRecordCalls() else consents.dismissRecordCalls() } }
         // A newer version found: the standby pill says so, and the settings row follows.
         uiScope.launch {
             kotlinx.coroutines.flow.combine(AppUpdater.available, AppUpdater.working, AppUpdater.autoHour, AppUpdater.autoOn) { _, _, _, _ -> }
-                .collect { renderUpdate(); renderState(MuseRoomsRuntime.state.value) }
+                .collect { settings.renderUpdate(); renderState(MuseRoomsRuntime.state.value) }
         }
         // A tap or "Hey Muse" while the device the owner set is away: the edge glows red once.
         uiScope.launch { MuseRoomsRuntime.talkRefused.collect { perimeterView.flash(MARK_MUTED) } }
         // A request that came during a call is asked about once the call is over.
         uiScope.launch {
-            MuseRoomsRuntime.state.map { it.callPhase == CallPhase.IDLE && !it.resting }.distinctUntilChanged().collect { free -> if (free) askWidgetHosts() }
+            MuseRoomsRuntime.state.map { it.callPhase == CallPhase.IDLE && !it.resting }.distinctUntilChanged().collect { free -> if (free) questions.askWidgetHosts() }
         }
         uiScope.launch { MuseBusy.at.collect { updateMuseMark(MuseRoomsRuntime.state.value, markShown) } }
         uiScope.launch {
@@ -1160,8 +1117,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (pinOverlay != null) {
-            closePinPad()
+        if (pinPad.isOpen) {
+            pinPad.close()
             return
         }
         if (::settingsOverlay.isInitialized && settingsOverlay.visibility == View.VISIBLE) {
@@ -1203,7 +1160,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
 
     private fun setSettingsShown(shown: Boolean) {
         settingsOverlay.visibility = if (shown) View.VISIBLE else View.GONE
-        if (!shown) ownerUnlocked = false
+        if (!shown) owner.unlocked = false
         renderState(MuseRoomsRuntime.state.value)
     }
 
@@ -1215,7 +1172,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         widgetWeb = null
         callWidgetWeb?.destroy()
         callWidgetWeb = null
-        hostsDialog?.dismiss()
+        questions.dismissHosts()
         io.github.muserooms.service.BrowserControls.bridge = null
         musePanel.release()
         room.release()
@@ -1223,7 +1180,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         callLiveSurface?.release()
         callLiveSurface = null
         clockJob?.cancel()
-        chatDialog?.dismiss()
+        pickers.dismiss()
         uiScope.cancel()
         super.onDestroy()
     }
@@ -1315,7 +1272,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         callContainer = buildCallLayout()
         setupContainer = buildSetupLayout()
         suspendedPanel = buildSuspendedLayout()
-        settingsOverlay = buildSettingsOverlay()
+        settingsOverlay = settings.build()
 
         perimeterView = PerimeterFrameView(this).apply {
             voiceLevel = { m ->
@@ -1377,11 +1334,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         museMark.setOnClickListener {
             if (MuseRoomsRuntime.state.value.effectiveStage == ScreenStage.CALL) return@setOnClickListener
             lastInteractionMs = SystemClock.elapsedRealtime()
-            withOwner {
-                ownerUnlocked = true
-                renderSettings(MuseRoomsRuntime.state.value)
-                setSettingsShown(true)
-            }
+            openSettings()
         }
         // iPhone notices sit over the clock and over the mark, under the settings.
         noticeLayer = FrameLayout(this).apply { translationX = standbyContainer.translationX }
@@ -1399,31 +1352,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         updateClockText()
     }
 
-    private val mint = 0xFFF5F5F5.toInt() // Muse accent (dark appearance)
     private val ink = 0xFF141414.toInt()
-
-    private fun label(value: CharSequence, size: Int, bold: Boolean = false) = TextView(this).apply {
-        text = value
-        setTextSize(TypedValue.COMPLEX_UNIT_PX, size.toFloat())
-        setTextColor(Color.WHITE)
-        gravity = Gravity.CENTER
-        includeFontPadding = false
-        if (bold) typeface = Typeface.DEFAULT_BOLD
-    }
-
-    private fun TextView.icon(id: Int, size: Int, color: Int = Color.WHITE) {
-        val image = getDrawable(id)!!.mutate()
-        image.setTint(color)
-        image.setBounds(0, 0, size, size)
-        compoundDrawablePadding = 10
-        setCompoundDrawables(image, null, null, null)
-    }
-
-    // In design units: inside a layer laid out at the design size and scaled to the screen
-    // (see [canvasParams]). On the Echo Show 5's 960x480 panel these are screen px.
-    private fun FrameLayout.place(view: View, x: Int, y: Int, w: Int, h: Int) {
-        addView(view, FrameLayout.LayoutParams(w, h).apply { leftMargin = x; topMargin = y })
-    }
 
     /**
      * For a full-screen layer: lays [layer] out at the design size and scales it to fill the
@@ -1447,14 +1376,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         pivotY = 0f
         scaleX = scale
         scaleY = scale
-    }
-
-    private fun roundButton(id: Int, description: String, action: () -> Unit) = label("", 1).apply {
-        background = roundedBg(0x12FFFFFF, 27f, 0x2BFFFFFF, 1)
-        icon(id, 26)
-        setPadding(14, 0, 14, 0)
-        contentDescription = description
-        setOnClickListener { action() }
     }
 
     // Our own volume display: the hardware keys change the media volume without Android's panel.
@@ -2457,7 +2378,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         lastInteractionMs = SystemClock.elapsedRealtime()
         if (st.callFace == null) {
             CallOut.card.value?.let { card ->
-                if (action == CallAction.CALL) withOwner(card) { CallOut.answer(card, true) }
+                if (action == CallAction.CALL) owner.withOwner(card) { CallOut.answer(card, true) }
                 if (action == CallAction.CANCEL) CallOut.answer(card, false)
             }
             if (action == CallAction.ANSWER) MuseRoomsRuntime.answerMuseCall()
@@ -2512,10 +2433,10 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
 
     /** The settings, the passcode pad and open questions; a question left like this counts as not answered. */
     private fun closeCovers() {
-        closePinPad()
+        pinPad.close()
         if (settingsOverlay.visibility == View.VISIBLE) setSettingsShown(false)
-        chatDialog?.dismiss()
-        shownCards.toList().forEach { it.dismiss() }
+        pickers.dismiss()
+        cards.dismissAll()
     }
 
     /** Shows the call card while there is a call, and takes it away after. */
@@ -2525,7 +2446,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         when (callArrival.follow(st.callFace)) {
             CallArrival.Step.COMES -> { wakeForPhone(); rootFrame.post { uncoverCall() } }
             // A widget's question may have waited for the call to end.
-            CallArrival.Step.ENDS -> rootFrame.post { askWidgetHosts() }
+            CallArrival.Step.ENDS -> rootFrame.post { questions.askWidgetHosts() }
             CallArrival.Step.NONE -> Unit
         }
         if (st.callFace == null) restAfterPhone()
@@ -3639,263 +3560,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         place(setupAvatar, geo.designW - 48 - SETUP_DONE_COLUMN / 2 - 92, 124, 184, 184)
     }
 
-    private fun buildSettingsOverlay() = FrameLayout(this).apply {
-        val overlay = this
-        setBackgroundColor(0xFF11172E.toInt())
-        visibility = View.GONE
-        isClickable = true
-        place(label(getString(R.string.settings_title), 30, true).apply {
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
-        }, 40, 24, 400, 54)
-        // Through setSettingsShown, so the room (paused under the settings) plays again.
-        place(roundButton(R.drawable.ic_close, getString(R.string.cd_close)) { setSettingsShown(false) }, geo.designW - 94, 24, 54, 54)
-        // The groups down the left; the chosen group's rows on the right, scrolling under the title.
-        val rail = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        place(rail, 24, 96, SETTINGS_RAIL_W, geo.designH - 96 - 16)
-        val scroll = ScrollView(context).apply { isVerticalScrollBarEnabled = true }
-        place(scroll, SETTINGS_PANE_X, 88, geo.designW - SETTINGS_PANE_X, geo.designH - 88)
-        settingsScroll = scroll
-        val pages = mutableListOf<LinearLayout>()
-        val tabs = mutableListOf<LinearLayout>()
-        fun select(index: Int) {
-            tabs.forEachIndexed { i, tab ->
-                val on = i == index
-                tab.background = if (on) roundedBg(0x1FFFFFFF, 16f) else null
-                tab.alpha = if (on) 1f else 0.62f
-            }
-            scroll.removeAllViews()
-            scroll.addView(pages[index], FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            scroll.scrollTo(0, 0)
-        }
-        settingsSelect = ::select
-        var body = LinearLayout(context)
-        /** Starts a group of rows, with its tab down the left; returns its place for [settingsSelect]. */
-        fun section(title: String, icon: Int): Int {
-            val index = pages.size
-            body = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(0, 0, 40, 28)
-            }
-            pages += body
-            val tab = LinearLayout(context).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(16, 0, 12, 0)
-                addView(ImageView(context).apply { setImageResource(icon) }, LinearLayout.LayoutParams(26, 26))
-                addView(label(title, 20, true).apply {
-                    gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                    maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
-                }, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { marginStart = 14 })
-                setOnClickListener { lastInteractionMs = SystemClock.elapsedRealtime(); select(index) }
-            }
-            tabs += tab
-            rail.addView(tab, LinearLayout.LayoutParams(MATCH_PARENT, SETTINGS_TAB_H).apply { if (index > 0) topMargin = 4 })
-            return index
-        }
-        fun row(title: String): LinearLayout {
-            val line = LinearLayout(context).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                // A hairline between rows of a group, none above the first.
-                background = android.graphics.drawable.LayerDrawable(arrayOf(
-                    android.graphics.drawable.ColorDrawable(0x1AFFFFFF))).apply { setLayerHeight(0, 1) }
-            }
-            line.addView(label(title, 22).apply { gravity = Gravity.CENTER_VERTICAL }, LinearLayout.LayoutParams(0, 72, 1f))
-            body.addView(line, LinearLayout.LayoutParams(MATCH_PARENT, 72))
-            return line
-        }
-        // A row's state under its name, in small grey type: the row grows to two lines.
-        fun LinearLayout.status(): TextView {
-            val title = getChildAt(0) as TextView
-            removeViewAt(0)
-            val texts = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
-            texts.addView(title.apply { gravity = Gravity.START }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            val state = label("", 16).apply {
-                gravity = Gravity.START
-                setTextColor(0xFFB4C1DF.toInt())
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            }
-            texts.addView(state, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = 2 })
-            addView(texts, 0, LinearLayout.LayoutParams(0, 88, 1f))
-            layoutParams = (layoutParams as LinearLayout.LayoutParams).apply { height = 88 }
-            return state
-        }
-        fun LinearLayout.option(name: String, action: () -> Unit): TextView {
-            val button = label(name, 19, true).apply {
-                setPadding(24, 0, 24, 0)
-                background = roundedBg(0x12FFFFFF, 24f, 0x2BFFFFFF, 1)
-                setOnClickListener { action() }
-            }
-            addView(button, LinearLayout.LayoutParams(WRAP_CONTENT, 48).apply { marginStart = 12 })
-            return button
-        }
-        fun LinearLayout.choice(names: List<String>, pick: (Int) -> Unit) = SegmentedChoice(this@MainActivity, names, pick).also {
-            addView(it, LinearLayout.LayoutParams(WRAP_CONTENT, SegmentedChoice.HEIGHT).apply { marginStart = 12 })
-        }
-
-        section(getString(R.string.settings_section_talk), R.drawable.ic_mic)
-        // Only once a word was learned from the owner's voice.
-        val wordRow = row(getString(R.string.settings_row_wake_word))
-        val word = wordRow.option("") { showWakeWordPicker() }.apply {
-            maxWidth = 520
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        }
-        val sensitivity = row(getString(R.string.settings_row_sensitivity, WakeWords.HEY_MUSE))
-        renderWakeWord = { words ->
-            // The owner's own word is private: the sample screens show the usual one.
-            val phrase = if (MuseRoomsRuntime.state.value.previewTime != null) WakeWords.HEY_MUSE else words.phrase
-            wordRow.visibility = if (words.own == null) View.GONE else View.VISIBLE
-            word.text = dropdown(getString(R.string.settings_wake_quoted, phrase))
-            (sensitivity.getChildAt(0) as TextView).text = getString(R.string.settings_row_sensitivity, phrase)
-        }
-        renderWakeWord(WakeWords.state.value)
-        sensitivityChoice = sensitivity.choice(listOf(R.string.settings_sensitivity_low, R.string.settings_sensitivity_default, R.string.settings_sensitivity_high).map(::getString)) {
-            MuseRoomsRuntime.setWakeSensitivity(SENSITIVITIES[it])
-        }
-        val modes = row(getString(R.string.settings_row_call_mode))
-        modeChoice = modes.choice(listOf(R.string.settings_mode_voice, R.string.settings_mode_video).map(::getString)) {
-            if (MuseRoomsRuntime.state.value.videoCallEnabled != (it == 1)) MuseRoomsRuntime.toggleVideoCallMode()
-        }
-        // How long a call waits through silence before it hangs up.
-        val silence = row(getString(R.string.settings_row_silence))
-        silenceChoice = silence.choice(listOf(R.string.settings_silence_short, R.string.settings_silence_standard, R.string.settings_silence_long).map(::getString)) {
-            MuseRoomsRuntime.setSilenceLength(it)
-        }
-        chatButton = row(getString(R.string.settings_row_chat)).option("") { showChatPicker() }.apply {
-            maxWidth = 520
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        }
-        section(getString(R.string.settings_section_quick), R.drawable.ic_bolt)
-        quickSwitch = museSwitch(getString(R.string.settings_row_quick)) { QuickActions.setEnabled(it) }
-        quickSwitch.isChecked = QuickActions.enabled.value
-        // Two lines: the name, and in a few words what it does.
-        row(getString(R.string.settings_row_quick)).apply {
-            (getChildAt(0) as TextView).apply {
-                text = android.text.SpannableStringBuilder(getString(R.string.settings_row_quick)).apply {
-                    append("\n")
-                    val start = length
-                    append(getString(R.string.settings_row_quick_hint))
-                    setSpan(android.text.style.AbsoluteSizeSpan(16), start, length, 0)
-                    setSpan(android.text.style.ForegroundColorSpan(0x99FFFFFF.toInt()), start, length, 0)
-                }
-                setLineSpacing(4f, 1f)
-            }
-            layoutParams = (layoutParams as LinearLayout.LayoutParams).apply { height = 88 }
-            (getChildAt(0).layoutParams as LinearLayout.LayoutParams).height = 88
-            addView(quickSwitch, 90, 60)
-        }
-        row(getString(R.string.settings_row_quick_list)).option(getString(R.string.settings_action_show)) { showQuickActions() }
-
-        section(getString(R.string.settings_section_phone), R.drawable.ic_smartphone)
-        phoneButton = row(getString(R.string.settings_row_phone)).option("") { showPhonePicker(turnOn = false) }.apply {
-            maxWidth = 520
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        }
-        // The Echo Show asks the set device to connect while it is away (a system install only).
-        phoneAutoSwitch = museSwitch(getString(R.string.settings_row_phone_auto)) { on ->
-            when {
-                on && !MuseRoomsRuntime.canReachPhone() -> {
-                    phoneAutoSwitch.isChecked = false
-                    showCommandResult(getString(R.string.settings_phone_auto_unavailable))
-                }
-                on && MuseRoomsRuntime.phoneAddress() == null -> {
-                    phoneAutoSwitch.isChecked = false
-                    showPhonePicker(turnOn = false)
-                }
-                else -> MuseRoomsRuntime.setPhoneAutoConnect(on)
-            }
-        }
-        row(getString(R.string.settings_row_phone_auto)).addView(phoneAutoSwitch, 90, 60)
-        // Talk only while the device the owner set is connected over Bluetooth.
-        phoneRequiredSwitch = museSwitch(getString(R.string.settings_row_phone_required)) { on ->
-            // Turning it on with no device set asks for one; cancelling leaves it off.
-            if (on && MuseRoomsRuntime.phoneAddress() == null) {
-                phoneRequiredSwitch.isChecked = false
-                showPhonePicker(turnOn = true)
-            } else {
-                MuseRoomsRuntime.setPhoneRequired(on)
-            }
-        }
-        row(getString(R.string.settings_row_phone_required)).addView(phoneRequiredSwitch, 90, 60)
-        // Only an Echo Show set up to take the phone's calls can record them.
-        recordCallsSwitch = museSwitch(getString(R.string.settings_row_record_calls)) { on ->
-            if (on) {
-                recordCallsSwitch.isChecked = false
-                askRecordCalls()
-            } else MuseRoomsRuntime.setRecordCalls(false)
-        }
-        if (MuseRoomsRuntime.echoPhone != null) row(getString(R.string.settings_row_record_calls)).addView(recordCallsSwitch, 90, 60)
-        // Which of the iPhone's apps may show their notifications here.
-        row(getString(R.string.settings_row_phone_notices)).option(getString(R.string.settings_action_change)) { showPhoneNotices() }
-        // Kept on this device; Muse gets it only with the owner's yes.
-        sensorLogSwitch = museSwitch(getString(R.string.settings_row_sensor_log)) { Sensors.setLogging(it) }
-        row(getString(R.string.settings_row_sensor_log)).addView(sensorLogSwitch, 90, 60)
-        // What of the iPhone Muse may see: its notifications, calls and contacts.
-        row(getString(R.string.settings_row_muse_access)).option(getString(R.string.settings_action_change)) { showMuseAccess() }
-
-        section(getString(R.string.settings_section_screen), R.drawable.ic_screen)
-        row(getString(R.string.settings_row_widget_hosts)).option(getString(R.string.settings_action_change)) { showWidgetHosts() }
-        // Off or a number of idle minutes before Muse goes to sleep.
-        val sleep = row(getString(R.string.settings_row_auto_dim))
-        autoDimChoice = sleep.choice(listOf(getString(R.string.settings_auto_sleep_off)) + AUTO_DIM_CHOICES.map { getString(R.string.settings_minutes, it) }) { index ->
-            displayPrefs.edit().apply {
-                putBoolean(PREF_AUTO_DIM_ENABLED, index > 0)
-                if (index > 0) putInt(PREF_AUTO_DIM_MINUTES, AUTO_DIM_CHOICES[index - 1])
-            }.apply()
-            lastInteractionMs = SystemClock.elapsedRealtime()
-            renderSettings(MuseRoomsRuntime.state.value)
-        }
-        // Full size, or half size that the device scales up (much less of Muse's video allowance).
-        val sceneSize = row(getString(R.string.settings_row_scene_size))
-        sceneSizeChoice = sceneSize.choice(listOf(R.string.settings_scene_full, R.string.settings_scene_half).map(::getString)) {
-            io.github.muserooms.service.SceneSize.set(this@MainActivity, it == 1)
-            renderSettings(MuseRoomsRuntime.state.value)
-        }
-
-        section(getString(R.string.settings_section_muse), R.drawable.ic_bluetooth)
-        val pairing = row(getString(R.string.settings_row_pairing))
-        pairStatus = pairing.status()
-        pairing.option(getString(R.string.settings_action_repair)) {
-            setSettingsShown(false)
-            MuseRoomsRuntime.openSetupStep(2)
-        }
-        val token = row(getString(R.string.settings_row_token))
-        tokenStatus = token.status()
-        token.option(getString(R.string.settings_action_change)) {
-            setSettingsShown(false)
-            showTokenInputDialog()
-        }
-        settingsDevicePage = section(getString(R.string.settings_section_device), R.drawable.ic_gear)
-        val pinRow = row(getString(R.string.settings_row_pin))
-        pinStatus = pinRow.status()
-        pinButton = pinRow.option(getString(R.string.settings_action_change)) { setNewPin() }
-        pinClearButton = pinRow.option(getString(R.string.settings_action_pin_clear)) {
-            ownerPin.clear()
-            renderSettings(MuseRoomsRuntime.state.value)
-        }
-        // The version it is on or a newer one, then Check and Update.
-        val update = row(getString(R.string.settings_row_update))
-        updateRow = update
-        updateStatus = update.status()
-        checkButton = update.option(getString(R.string.settings_action_check)) { onCheckButton() }
-        updateButton = update.option(getString(R.string.settings_action_update)) { onUpdateButton() }
-        row(getString(R.string.settings_row_whats_new)).option(getString(R.string.settings_action_show)) { showWhatsNew() }
-        // Off or daily, and apart from it the hour a newer version installs by itself.
-        val auto = row(getString(R.string.settings_row_auto_update))
-        autoRepeatButton = auto.option("") { showAutoRepeatPicker() }
-        autoUpdateButton = auto.option("") { showAutoUpdatePicker() }
-        row(getString(R.string.settings_action_system_settings)).option(getString(R.string.settings_action_open)) {
-            setSettingsShown(false)
-            io.github.muserooms.kiosk.Kiosk.openSystemSettings(this@MainActivity)
-        }
-        select(0)
-    }
-
-    private var hostsDialog: android.app.Dialog? = null
-
     /**
      * Service workers' requests skip the WebViews' request hooks. A widget or room page could
      * register one to reach any host, so their scripts are refused for the made-up local hosts.
@@ -3912,266 +3576,64 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     }
 
     private val ownerPin by lazy { io.github.muserooms.service.OwnerPin.of(this) }
-    /** True while the settings the owner opened are on screen. */
-    private var ownerUnlocked = false
-    private lateinit var pinStatus: TextView
-    private lateinit var pinButton: TextView
-    private lateinit var pinClearButton: TextView
+    private val restTime by lazy { RestTime(getSharedPreferences("display", MODE_PRIVATE)) }
 
-    /**
-     * Runs [action] when the person at the screen is taken to be the owner: the settings are open
-     * already, the device set for the phone switch is connected, or the PIN is entered. With no PIN
-     * set it runs at once (the settings then ask for one). Returns true when [action] ran now.
-     */
-    private fun withOwner(question: Any? = null, onCancel: () -> Unit = {}, action: () -> Unit): Boolean {
-        val st = MuseRoomsRuntime.state.value
-        if (ownerUnlocked || (st.phoneName.isNotEmpty() && st.phoneConnected) || !ownerPin.isSet) {
-            action()
-            return true
-        }
-        showPinPad(getString(R.string.dialog_pin_title), getString(R.string.dialog_pin_lead), question, onCancel) { pin ->
-            when (val res = ownerPin.check(pin)) {
-                io.github.muserooms.service.OwnerPin.Result.Ok -> { action(); null }
-                io.github.muserooms.service.OwnerPin.Result.Wrong -> getString(R.string.dialog_pin_wrong)
-                is io.github.muserooms.service.OwnerPin.Result.Wait -> {
-                    val seconds = ((res.ms + 999) / 1000).toInt()
-                    resources.getQuantityString(R.plurals.dialog_pin_wait, seconds, seconds)
-                }
-            }
-        }
-        return false
+    // The settings and the questions to the owner, over the other screens. Each is made once, when first needed.
+    private val touched: () -> Unit = { lastInteractionMs = SystemClock.elapsedRealtime() }
+    private val cards by lazy { MuseCards(this, geo.scale, touched) }
+    private val pinPad by lazy {
+        PinPad(this, rootFrame, geo, uiScope, { markBitmap(MUSE_BLUE, false) }, touched) { questions.askWidgetHosts() }
     }
-
-    /** Asks for a new PIN twice and saves it. */
-    private fun setNewPin(onSet: () -> Unit = {}) {
-        showPinPad(getString(R.string.dialog_pin_new_title), getString(R.string.dialog_pin_new_lead)) { first ->
-            if (!io.github.muserooms.service.OwnerPin.isValid(first)) return@showPinPad getString(R.string.dialog_pin_length)
-            showPinPad(getString(R.string.dialog_pin_new_title), getString(R.string.dialog_pin_again_lead)) { second ->
-                if (second != first) return@showPinPad getString(R.string.dialog_pin_mismatch)
-                ownerPin.set(first)
-                if (settingsOverlay.visibility == View.VISIBLE) renderSettings(MuseRoomsRuntime.state.value)
-                onSet()
-                null
-            }
-            null
+    private val owner by lazy {
+        OwnerGate(this, ownerPin, pinPad, { MuseRoomsRuntime.state.value }) {
+            if (settingsOverlay.visibility == View.VISIBLE) settings.render(MuseRoomsRuntime.state.value)
+        }
+    }
+    private val pickers by lazy { SettingsPickers(this, uiScope) }
+    private val questions: OwnerQuestions by lazy {
+        OwnerQuestions(this, cards, owner, pinPad, uiScope, { pickers.isShowing }, ::wakeForQuestion)
+    }
+    private val consents by lazy { ConsentCards(this, cards, owner, ::wakeForQuestion) }
+    private val voiceCard by lazy { VoiceCard(this, cards, uiScope) }
+    private val tokenDialog by lazy { TokenDialog(this) }
+    private val settings: SettingsScreen by lazy {
+        SettingsScreen(this, geo, uiScope, settingsHost, cards, pickers, tokenDialog, owner, ownerPin, restTime, appBadges)
+    }
+    private val settingsHost = object : SettingsHost {
+        override fun touched() = this@MainActivity.touched()
+        // Through setSettingsShown, so the room (paused under the settings) plays again.
+        override fun close() = setSettingsShown(false)
+        override fun message(text: String) = showCommandResult(text)
+        override fun askRecordCalls() = consents.askRecordCalls()
+    }
+    private val appBadges = object : AppBadges {
+        override fun badge(app: String, name: String, icon: Bitmap?, letterSize: Int, radius: Float) = appBadge(app, name, icon, letterSize, radius)
+        override fun fill(badge: FrameLayout, icon: Bitmap) {
+            badge.findViewWithTag<ImageView>(NOTICE_ICON)?.let { if (it.drawable == null) showNoticeIcon(it, icon) }
         }
     }
 
-    private var pinOverlay: View? = null
-    /** The question the pad's PIN answers, if it is for one. */
-    private var pinQuestion: Any? = null
-    /** The pad goes without a PIN. */
-    private var pinCancel: () -> Unit = {}
-
-    private fun closePinPad(view: View? = pinOverlay, entered: Boolean = false) {
-        view ?: return
-        rootFrame.removeView(view)
-        if (pinOverlay === view) {
-            pinOverlay = null
-            pinQuestion = null
-            val cancel = pinCancel
-            pinCancel = {}
-            if (!entered) cancel()
-        }
-        // A widget's hosts may still wait for an answer (the pad was cancelled): ask again shortly.
-        uiScope.launch { kotlinx.coroutines.delay(800); if (pinOverlay == null) askWidgetHosts() }
-    }
-
-    /** A question went, answered or not: a PIN for it would answer nothing. [now]: the one that shows, or null. */
-    private inline fun <reified T : Any> dropPinPad(now: T?) {
-        if (pinQuestion is T && pinQuestion !== now) closePinPad()
-    }
-
-    /**
-     * A full-screen PIN pad: the text on the left, large keys on the right. [onPin] gets each PIN
-     * entered and returns null to close the pad, or a message to show before the next try.
-     */
-    private fun showPinPad(title: String, lead: String, question: Any? = null, onCancel: () -> Unit = {}, onPin: (String) -> String?) {
-        closePinPad()
-        val k = geo.scale
-        fun s(v: Int) = (v * k).toInt()
-        val pin = StringBuilder()
-        val overlay = FrameLayout(this).apply {
-            // The same ground as the settings, so it reads as part of them.
-            setBackgroundColor(0xFF11172E.toInt())
-            isClickable = true   // nothing behind it takes a tap
-        }
-        val columns = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(s(72), s(24), s(104), s(24))
-        }
-        val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fun leftText(value: String, size: Int, color: Int, bold: Boolean = false, top: Int = 0) =
-            label(value, s(size), bold).apply {
-                gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                setTextColor(color)
-                setLineSpacing(0f, 1.25f)
-            }.also { left.addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = s(top) }) }
-        leftText(title, 30, Color.WHITE, bold = true)
-        leftText(lead, 20, 0xD9FFFFFF.toInt(), top = 14)
-        val dots = leftText("", 26, Color.WHITE, bold = true, top = 30).apply { letterSpacing = 0.35f }
-        val message = leftText("", 19, 0xFFFFB4A8.toInt(), top = 12)
-        fun showDots() { dots.text = if (pin.isEmpty()) "–" else "●".repeat(pin.length) }
-        showDots()
-        val keys = android.widget.GridLayout(this).apply { columnCount = 3 }
-        // Round keys, like a phone's keypad, drawn like the settings' buttons; OK in Muse blue.
-        fun key(text: String, filled: Boolean = false, onTap: () -> Unit) {
-            keys.addView(label(text, s(if (filled) 24 else 30), true).apply {
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                    if (filled) setColor(MUSE_BLUE) else {
-                        setColor(0x12FFFFFF)
-                        setStroke(maxOf(1, s(1)), 0x2BFFFFFF)
-                    }
-                }
-                setOnClickListener { lastInteractionMs = SystemClock.elapsedRealtime(); onTap() }
-            }, android.widget.GridLayout.LayoutParams().apply {
-                width = s(84); height = s(84)
-                setMargins(s(14), s(8), s(14), s(8))
-            })
-        }
-        fun digit(d: Char) {
-            if (pin.length < 8) pin.append(d)
-            message.text = ""
-            showDots()
-        }
-        ('1'..'9').forEach { d -> key(d.toString()) { digit(d) } }
-        key("⌫") { if (pin.isNotEmpty()) pin.setLength(pin.length - 1); showDots() }
-        key("0") { digit('0') }
-        key("OK", filled = true) {
-            val entered = pin.toString()
-            pin.setLength(0)
-            showDots()
-            val answer = onPin(entered)
-            if (answer == null) closePinPad(overlay, entered = true) else message.text = answer
-        }
-        columns.addView(left, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = s(32) })
-        columns.addView(keys)
-        overlay.addView(columns, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        // The Muse mark where it sits on every screen.
-        overlay.addView(ImageView(this).apply {
-            setImageBitmap(markBitmap(MUSE_BLUE, false))
-            scaleType = ImageView.ScaleType.FIT_CENTER
-        }, FrameLayout.LayoutParams(s(geo.mark.w), s(geo.mark.h)).apply { setMargins(s(geo.mark.x), s(geo.mark.y), 0, 0) })
-        overlay.addView(
-            roundButton(R.drawable.ic_close, getString(R.string.dialog_cancel)) { closePinPad(overlay) },
-            FrameLayout.LayoutParams(s(54), s(54), Gravity.TOP or Gravity.END).apply { setMargins(0, s(20), s(20), 0) },
-        )
-        rootFrame.addView(overlay, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        pinOverlay = overlay
-        pinQuestion = question
-        pinCancel = onCancel
-    }
-
-    /** A dialog drawn as a card in the screen's own style: a dark translucent panel with rounded corners. */
-    private val shownCards = mutableSetOf<android.app.Dialog>()
-
-    private inner class MuseCard(width: Int) {
-        val k = geo.scale
-        fun s(v: Int) = (v * k).toInt()
-        val dialog = android.app.Dialog(this@MainActivity)
-        val body = LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(s(36), s(30), s(36), s(28))
-            background = roundedBg(0xF2141C30.toInt(), 28f * k, 0x33FFFFFF, maxOf(1, s(1)))
-        }
-        private val w = s(width)
-
-        fun text(value: CharSequence, size: Int, color: Int = Color.WHITE, bold: Boolean = false, top: Int = 0): TextView =
-            label(value, s(size), bold).apply {
-                gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                setTextColor(color)
-                setLineSpacing(0f, 1.25f)
-            }.also { body.addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = s(top) }) }
-
-        fun chip(value: String): TextView = label(value, s(20), true).apply {
-            setPadding(s(18), s(10), s(18), s(10))
-            background = roundedBg(0x1FFFFFFF, 18f * k)
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.MIDDLE
-        }
-
-        fun button(text: String, filled: Boolean, action: () -> Unit): TextView = label(text, s(20), true).apply {
-            setPadding(s(30), 0, s(30), 0)
-            minWidth = s(130)
-            background = if (filled) roundedBg(mint, 26f * k) else roundedBg(0, 26f * k, 0x66FFFFFF, maxOf(1, s(2)))
-            setTextColor(if (filled) 0xFF141C30.toInt() else Color.WHITE)
-            setOnClickListener { lastInteractionMs = SystemClock.elapsedRealtime(); action() }
-        }
-
-        /** The buttons, right-aligned along the bottom; [centre] (a hint such as a chevron) sits mid-row, [note] in grey at the start. */
-        fun buttons(vararg views: TextView, centre: View? = null, note: String? = null, top: Int = 24) {
-            val row = LinearLayout(this@MainActivity).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
-            views.forEachIndexed { i, v ->
-                row.addView(v, LinearLayout.LayoutParams(WRAP_CONTENT, s(52)).apply { if (i > 0) marginStart = s(14) })
-            }
-            val holder = FrameLayout(this@MainActivity)
-            holder.addView(row, FrameLayout.LayoutParams(MATCH_PARENT, s(52)))
-            centre?.let { holder.addView(it, FrameLayout.LayoutParams(s(34), s(34), Gravity.CENTER)) }
-            note?.let {
-                holder.addView(label(it, s(16)).apply { setTextColor(0x99FFFFFF.toInt()) },
-                    FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.START or Gravity.CENTER_VERTICAL))
-            }
-            body.addView(holder, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = s(top) })
-        }
-
-        fun show(cancelable: Boolean): android.app.Dialog = dialog.apply {
-            requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-            setContentView(body)
-            setCancelable(cancelable)
-            window?.apply {
-                setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
-                setLayout(w, WRAP_CONTENT)
-                setDimAmount(0.55f)
-            }
-            shownCards.removeAll { !it.isShowing }
-            shownCards += this@apply
-            show()
-        }
-    }
-
-    private var museReadsDialog: android.app.Dialog? = null
-
-    /**
-     * Muse wants to read the iPhone's notices, calls or contacts: the owner says yes this time, yes for good, or no,
-     * here or by voice ([OwnerAsk.answerByVoice]). The card goes when the question does.
-     */
-    private fun askMuseReads(question: MuseReadGate.Question?) {
-        dropPinPad(question)
-        // The card of an earlier question would answer that one.
-        museReadsDialog?.dismiss()
-        museReadsDialog = null
-        if (question == null) return
-        lateinit var dialog: android.app.Dialog
-        val (title, lead) = when (question.what) {
-            MuseReads.NOTICES -> getString(R.string.dialog_muse_reads_title) to getString(R.string.dialog_muse_reads_lead)
-            MuseReads.CALLS -> getString(R.string.dialog_muse_calls_title) to getString(R.string.dialog_muse_calls_lead)
-            MuseReads.CONTACTS -> getString(R.string.dialog_muse_contacts_title) to getString(R.string.dialog_muse_contacts_lead, question.detail)
-            MuseReads.NEARBY -> getString(R.string.dialog_muse_nearby_title) to
-                getText(if (question.detail == Sensors.LOG) R.string.dialog_muse_nearby_lead_log else R.string.dialog_muse_nearby_lead)
-            MuseReads.LIGHT -> getString(R.string.dialog_muse_light_title) to
-                getText(if (question.detail == Sensors.LOG) R.string.dialog_muse_light_lead_log else R.string.dialog_muse_light_lead)
-            MuseReads.RECORDINGS -> getString(R.string.dialog_muse_recording_title) to getString(R.string.dialog_muse_recording_lead, question.detail)
-        }
-        dialog = ownerQuestion(title, lead,
-            onDismiss = { if (museReadsDialog === dialog) museReadsDialog = null; askWidgetHosts() },
-            question = question, onPinCancel = { MuseReadGate.answer(question, OwnerAsk.Answer.DENY) }) { MuseReadGate.answer(question, it) }
-        museReadsDialog = dialog
+    /** Opens the settings for the owner; [then] turns to what they came for. */
+    private fun openSettings(then: () -> Unit = {}) = owner.withOwner {
+        owner.unlocked = true
+        settings.render(MuseRoomsRuntime.state.value)
+        setSettingsShown(true)
+        then()
     }
 
     /** Muse is asked to call someone: the call card asks the owner, who answers there or by voice. */
     private fun askCallOut(card: CallOut.Card?) {
-        dropPinPad(card)
+        pinPad.drop(card)
         OwnerAsk.callTarget = null
         if (card != null && !card.placing) {
             wakeForQuestion()
             // The card is under a web page.
             if (musePanel.isOpen) SpaceControls.close()
             // A yes said aloud needs an owner no PIN is needed for.
-            OwnerAsk.callTarget = { yes -> if (!yes || ownerTrusted()) CallOut.answer(card, yes) }
+            OwnerAsk.callTarget = { yes -> if (!yes || owner.trusted()) CallOut.answer(card, yes) }
         }
         renderState(MuseRoomsRuntime.state.value)
-        if (card == null) askWidgetHosts()
+        if (card == null) questions.askWidgetHosts()
     }
 
     private fun numberAndKind(c: Callee): String {
@@ -4184,815 +3646,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         return getString(R.string.number_with_kind, c.number, getString(kind))
     }
 
-    /** Whether "yes" needs no PIN now: as [withOwner] lets it through without the pad. */
-    private fun ownerTrusted(): Boolean {
-        val st = MuseRoomsRuntime.state.value
-        return ownerUnlocked || (st.phoneName.isNotEmpty() && st.phoneConnected) || !ownerPin.isSet
-    }
-
-    /**
-     * A question for the owner with three answers: no, yes this time, yes from now on. Words said
-     * in a conversation answer it too ([OwnerAsk]). A yes on the screen goes through [withOwner];
-     * a yes said aloud counts only when no PIN is needed then, as anyone in the room can speak.
-     */
-    private fun ownerQuestion(
-        title: String, lead: CharSequence, extra: ((MuseCard) -> View)? = null, onDismiss: () -> Unit = {},
-        question: Any? = null, onPinCancel: () -> Unit = {}, onAnswer: (OwnerAsk.Answer) -> Unit,
-    ): android.app.Dialog {
-        val card = MuseCard(680)
-        var answered = false
-        val voice: (OwnerAsk.Answer) -> Unit = { a ->
-            if (!answered && (a == OwnerAsk.Answer.DENY || ownerTrusted())) {
-                answered = true
-                card.dialog.dismiss()
-                onAnswer(a)
-            }
-        }
-        fun tap(a: OwnerAsk.Answer) {
-            if (answered) return
-            answered = true
-            // The PIN pad covers the screen, so this card closes first.
-            card.dialog.dismiss()
-            if (a == OwnerAsk.Answer.DENY) onAnswer(a) else withOwner(question, onPinCancel) { onAnswer(a) }
-        }
-        card.text(title, 26, bold = true)
-        card.text(lead, 19, 0xD9FFFFFF.toInt(), top = 14)
-        extra?.let { card.body.addView(it(card), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = card.s(8) }) }
-        card.text(getText(R.string.dialog_owner_ask_voice), 17, 0x99FFFFFF.toInt(), top = 18)
-        card.buttons(
-            card.button(getString(R.string.dialog_owner_ask_deny), false) { tap(OwnerAsk.Answer.DENY) },
-            card.button(getString(R.string.dialog_owner_ask_once), false) { tap(OwnerAsk.Answer.ONCE) },
-            card.button(getString(R.string.dialog_owner_ask_always), true) { tap(OwnerAsk.Answer.ALWAYS) },
-        )
-        OwnerAsk.voiceTarget = voice
-        card.dialog.setOnDismissListener { if (OwnerAsk.voiceTarget === voice) OwnerAsk.voiceTarget = null; onDismiss() }
-        return card.show(cancelable = false).also { wakeForQuestion() }
-    }
-
-    /**
-     * Asks the owner about hosts a widget wants to reach, one widget at a time, outside calls.
-     * The answer holds for that widget only.
-     */
-    private fun askWidgetHosts() {
-        val st = MuseRoomsRuntime.state.value
-        // It has time: not into a rest that the owner chose, but once they are back.
-        if (st.callFace != null || st.resting && !st.restListens) return
-        if (hostsDialog?.isShowing == true || museReadsDialog?.isShowing == true || CallOut.card.value != null || chatDialog?.isShowing == true || pinOverlay != null) return
-        val w = WidgetControls.widgets.value.firstOrNull { it.hosts.pending.isNotEmpty() } ?: return
-        val hosts = w.hosts.pending
-        lateinit var dialog: android.app.Dialog
-        dialog = ownerQuestion(
-            getString(R.string.dialog_widget_hosts_title), getString(R.string.dialog_widget_hosts_lead, w.name),
-            extra = { card ->
-                LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    hosts.forEach { h -> addView(card.chip(h), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = card.s(10) }) }
-                    addView(label(getText(R.string.dialog_widget_hosts_note), card.s(17)).apply {
-                        gravity = Gravity.START; setTextColor(0x99FFFFFF.toInt())
-                    }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = card.s(18) })
-                }
-            },
-            onDismiss = { if (hostsDialog === dialog) hostsDialog = null },
-        ) { a ->
-            uiScope.launch(Dispatchers.IO) {
-                WidgetControls.decideHosts(w.name, hosts, a != OwnerAsk.Answer.DENY, once = a == OwnerAsk.Answer.ONCE)
-            }
-        }
-        hostsDialog = dialog
-    }
-
-    /**
-     * The phrases that work after "Hey Muse": the ones Muse registered (with a button to remove
-     * each), then the built-in ones (music, each widget by what the owner calls it), each with a switch.
-     */
-    private fun showQuickActions() {
-        val card = MuseCard(680)
-        // As much of the card as possible goes to the list: a tighter frame and header.
-        card.body.setPadding(card.s(36), card.s(22), card.s(36), card.s(20))
-        card.text(getString(R.string.dialog_quick_title), 24, bold = true)
-        card.text(getString(R.string.dialog_quick_lead), 16, 0x99FFFFFF.toInt(), top = 4)
-        val cl = CardList(card)
-        val list = cl.list
-        fun heading(text: String) = cl.heading(text)
-        fun entry(title: String, detail: String, trailing: View, trailingW: Int) = cl.entry(title, detail, trailing, trailingW)
-        fun builtIn(key: String, title: String, detail: String) {
-            val sw = museSwitch(title) { on -> QuickActions.setBuiltIn(key, on) }
-            sw.isChecked = key !in QuickActions.off.value
-            entry(title, detail, sw, card.s(90))
-        }
-
-        heading(getString(R.string.dialog_quick_music))
-        val music = listOf(
-            R.string.quick_say_next to R.string.quick_also_next, R.string.quick_say_previous to R.string.quick_also_previous,
-            R.string.quick_say_play to R.string.quick_also_play, R.string.quick_say_pause to R.string.quick_also_pause,
-            R.string.quick_say_restart to R.string.quick_also_restart, R.string.quick_say_queue to R.string.quick_also_queue,
-        )
-        QuickActions.musicKeys.zip(music).forEach { (key, texts) -> builtIn(key, getString(texts.first), getString(texts.second)) }
-
-        heading(getString(R.string.dialog_quick_device))
-        builtIn(QuickActions.VOLUME_KEY, getString(R.string.quick_say_volume), getString(R.string.quick_also_volume))
-        builtIn(QuickActions.BRIGHTNESS_KEY, getString(R.string.quick_say_brightness), getString(R.string.quick_also_brightness))
-
-        heading(getString(R.string.dialog_quick_widgets))
-        WidgetControls.widgets.value.sortedBy { it.stamp }.forEach { w ->
-            val word = QuickActions.spokenName(QuickActions.WidgetRef(w.name, w.words), resources.configuration.locales[0])
-            builtIn(QuickActions.widgetKey(w.name), getString(R.string.quick_say_widget, word ?: w.name),
-                getString(R.string.quick_widget_detail, w.name))
-        }
-        builtIn(QuickActions.widgetKey(WidgetControls.PLAYER), getString(R.string.quick_say_widget, getString(R.string.quick_player)),
-            getString(R.string.quick_widget_detail, getString(R.string.quick_player)))
-        builtIn(QuickActions.WIDGET_ANY, getString(R.string.quick_say_widget_any), getString(R.string.quick_widget_any_detail))
-        builtIn(QuickActions.WIDGET_HIDE, getString(R.string.quick_say_widget_hide), getString(R.string.quick_widget_hide_detail))
-
-        heading(getString(R.string.dialog_quick_registered))
-        val actions = QuickActions.actions.value
-        if (actions.isEmpty()) cl.note(getString(R.string.dialog_quick_none))
-        actions.forEach { a ->
-            val remove = cl.pill(getString(R.string.action_remove)).apply {
-                // Laid out again from the start, so the card fits what is left.
-                setOnClickListener { QuickActions.remove(a.phrase); card.dialog.dismiss(); showQuickActions() }
-            }
-            entry(a.phrase, android.icu.text.ListFormatter.getInstance(resources.configuration.locales[0]).format(a.steps.map { quickStepName(it) }), remove, card.s(90))
-        }
-
-        val chevron = ImageView(this).apply { setImageResource(R.drawable.ic_chevron_down) }
-        card.body.addView(scrollWithHints(list, card, chevron), LinearLayout.LayoutParams(MATCH_PARENT, card.s(282)).apply { topMargin = card.s(4) })
-        card.buttons(card.button(getString(R.string.cd_close), true) { card.dialog.dismiss() }, centre = chevron, top = 10)
-        card.show(cancelable = true)
-    }
-
-    /**
-     * A list for a [MuseCard] that scrolls ([scrollWithHints]): headed groups of rows with a title, an
-     * optional detail line under it, something at the end (a switch or a [pill]) and optionally
-     * something at the start (an app's icon).
-     */
-    private inner class CardList(private val card: MuseCard) {
-        val list = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
-        private val rowH = card.s(62)
-
-        fun heading(text: String) = list.addView(label(text, card.s(15), true).apply {
-            gravity = Gravity.START or Gravity.BOTTOM
-            setTextColor(0xFF8FA3CC.toInt())
-            letterSpacing = 0.06f
-            setPadding(0, 0, 0, card.s(4))
-        }, LinearLayout.LayoutParams(MATCH_PARENT, card.s(if (list.childCount == 0) 30 else 46)))
-
-        /** A line or two of explanation, in grey. */
-        fun note(text: String) = list.addView(label(text, card.s(15)).apply {
-            gravity = Gravity.START
-            setTextColor(0x99FFFFFF.toInt())
-            setLineSpacing(0f, 1.2f)
-            setPadding(0, 0, 0, card.s(8))
-        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-
-        /** A small outlined button for the end of a row. */
-        fun pill(text: String): TextView = label(text, card.s(17), true).apply {
-            background = roundedBg(0x12FFFFFF, card.s(22).toFloat(), 0x2BFFFFFF, 1)
-        }
-
-        /** One point of a list, over as many lines as it needs. */
-        fun point(text: String) = list.addView(LinearLayout(this@MainActivity).apply {
-            fun part(s: String) = label(s, card.s(18)).apply {
-                gravity = Gravity.START
-                setTextColor(0xE6FFFFFF.toInt())
-                setLineSpacing(0f, 1.2f)
-            }
-            addView(part("•"), LinearLayout.LayoutParams(card.s(20), WRAP_CONTENT))
-            addView(part(text), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            setPadding(0, 0, 0, card.s(8))
-        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-
-        /** A row; returns its detail line, to change later, or null without one. */
-        fun entry(title: String, detail: String, trailing: View, trailingW: Int, leading: View? = null): TextView? {
-            val row = LinearLayout(this@MainActivity).apply { gravity = Gravity.CENTER_VERTICAL }
-            leading?.let {
-                row.addView(it, LinearLayout.LayoutParams(card.s(36), card.s(36)).apply { marginEnd = card.s(14) })
-            }
-            val texts = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
-            texts.addView(label(title, card.s(20), true).apply {
-                gravity = Gravity.START; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
-            })
-            val sub = if (detail.isEmpty()) null else label(detail, card.s(15)).apply {
-                gravity = Gravity.START; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
-                setTextColor(0x99FFFFFF.toInt())
-            }.also { texts.addView(it, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)) }
-            row.addView(texts, LinearLayout.LayoutParams(0, rowH, 1f))
-            row.addView(trailing, LinearLayout.LayoutParams(trailingW, card.s(if (trailing is android.widget.Switch) 56 else 44)))
-            list.addView(row)
-            return sub
-        }
-    }
-
-    /**
-     * [content] in a scroll box that shows when there is more: the text melts into the card's
-     * colour at the bottom with a small chevron, and at the top once scrolled. No scroll bar.
-     */
-    private fun scrollWithHints(content: View, card: MuseCard, chevron: ImageView): View {
-        val frame = FrameLayout(this)
-        val scroll = android.widget.ScrollView(this).apply {
-            addView(content); isVerticalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER
-        }
-        frame.addView(scroll, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        val bg = 0x141C30
-        fun fade(down: Boolean) = View(this).apply {
-            background = android.graphics.drawable.GradientDrawable(
-                if (down) android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM
-                else android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
-                intArrayOf(bg, 0xB3000000.toInt() or bg, 0xF5000000.toInt() or bg))
-            isClickable = false
-        }
-        val bottom = fade(true)
-        val top = fade(false).apply { alpha = 0f }
-        frame.addView(bottom, FrameLayout.LayoutParams(MATCH_PARENT, card.s(56), Gravity.BOTTOM))
-        frame.addView(top, FrameLayout.LayoutParams(MATCH_PARENT, card.s(36), Gravity.TOP))
-        chevron.alpha = 0.85f
-        // A slow nudge, so the chevron is seen.
-        val nudge = android.animation.ObjectAnimator.ofFloat(chevron, View.TRANSLATION_Y, 0f, card.s(5).toFloat()).apply {
-            duration = 900L; repeatMode = android.animation.ValueAnimator.REVERSE; repeatCount = android.animation.ValueAnimator.INFINITE
-            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
-        }
-        fun update() {
-            val more = scroll.canScrollVertically(1)
-            bottom.animate().alpha(if (more) 1f else 0f).setDuration(200L).start()
-            chevron.animate().alpha(if (more) 0.85f else 0f).setDuration(200L).start()
-            top.animate().alpha(if (scroll.canScrollVertically(-1)) 1f else 0f).setDuration(200L).start()
-            if (more && !nudge.isStarted) nudge.start() else if (!more) nudge.cancel()
-        }
-        scroll.setOnScrollChangeListener { _, _, _, _, _ -> update() }
-        scroll.viewTreeObserver.addOnGlobalLayoutListener { update() }
-        frame.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {}
-            override fun onViewDetachedFromWindow(v: View) { nudge.cancel() }
-        })
-        return frame
-    }
-
-    /** A step of a quick action in a few words, for the list. */
-    private fun quickStepName(step: QuickActions.Step): String = when (step.command) {
-        "media.play" -> getString(R.string.quick_step_play)
-        "media.pause" -> getString(R.string.quick_step_pause)
-        "media.next" -> getString(R.string.quick_step_next)
-        "media.previous" -> getString(R.string.quick_step_previous)
-        "media.restart" -> getString(R.string.quick_step_restart)
-        "media.show_queue" -> getString(R.string.quick_say_queue)
-        "audio.volume_up" -> getString(R.string.quick_step_volume_up)
-        "audio.volume_down" -> getString(R.string.quick_step_volume_down)
-        "display.brightness_up" -> getString(R.string.quick_step_brighter)
-        "display.brightness_down" -> getString(R.string.quick_step_darker)
-        "audio.set_volume" -> getString(R.string.quick_step_volume, step.params.optInt("percent"))
-        "display.set_brightness" -> getString(R.string.quick_step_brightness, step.params.optInt("percent"))
-        "widget.show" -> getString(R.string.quick_step_widget,
-            step.params.optString("name").let { if (it == WidgetControls.PLAYER) getString(R.string.quick_player) else it })
-        "widget.hide" -> getString(R.string.quick_step_widget_hide)
-        else -> step.command
-    }
-
-    private fun showWidgetHosts() {
-        val widgets = WidgetControls.widgets.value.filter { it.hosts.requested.isNotEmpty() }
-        val card = MuseCard(640)
-        card.text(getString(R.string.settings_row_widget_hosts), 26, bold = true)
-        if (widgets.isEmpty()) {
-            card.text(getString(R.string.dialog_widget_hosts_none), 19, 0xD9FFFFFF.toInt(), top = 14)
-        } else {
-            card.text(getString(R.string.dialog_widget_hosts_list_lead), 17, 0x99FFFFFF.toInt(), top = 10)
-            val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            widgets.forEach { w ->
-                list.addView(label(w.name, card.s(17), true).apply {
-                    gravity = Gravity.START or Gravity.BOTTOM
-                    setTextColor(0xFF8FA3CC.toInt())
-                }, LinearLayout.LayoutParams(MATCH_PARENT, card.s(36)))
-                w.hosts.requested.forEach { h ->
-                    val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-                    row.addView(label(h, card.s(20)).apply {
-                        gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                        maxLines = 1
-                        ellipsize = TextUtils.TruncateAt.MIDDLE
-                    }, LinearLayout.LayoutParams(0, card.s(56), 1f))
-                    val sw = museSwitch(h) { on -> uiScope.launch(Dispatchers.IO) { WidgetControls.decideHosts(w.name, listOf(h), on) } }
-                    sw.isChecked = h in w.hosts.reachable
-                    row.addView(sw, card.s(90), card.s(56))
-                    list.addView(row)
-                }
-            }
-            // A long list scrolls inside the card.
-            val scroll = android.widget.ScrollView(this).apply { addView(list); isVerticalScrollBarEnabled = false }
-            card.body.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = card.s(6) })
-            scroll.layoutParams = (scroll.layoutParams as LinearLayout.LayoutParams).apply {
-                height = minOf(card.s(250), widgets.sumOf { card.s(36) + it.hosts.requested.size * card.s(56) })
-            }
-        }
-        card.buttons(card.button(getString(R.string.cd_close), true) { card.dialog.dismiss() })
-        card.show(cancelable = true)
-    }
-
-    /** All notices on or off, and each app that has sent one. */
-    /**
-     * The iPhone's notifications, laid out as the quick actions are: headed groups in one list that
-     * scrolls with the fade and chevron, and the close button below.
-     */
-    private fun showPhoneNotices() {
-        val card = MuseCard(680)
-        card.body.setPadding(card.s(36), card.s(22), card.s(36), card.s(20))
-        card.text(getString(R.string.settings_row_phone_notices), 24, bold = true)
-        val cl = CardList(card)
-        val list = cl.list
-        fun heading(text: String) = cl.heading(text)
-        fun note(text: String) = cl.note(text)
-        fun entry(title: String, detail: String, trailing: View, trailingW: Int, leading: View? = null) =
-            cl.entry(title, detail, trailing, trailingW, leading)
-        val apps = PhoneNotices.apps.value
-        val appRows = mutableListOf<View>()
-
-        heading(getString(R.string.dialog_phone_notices_heading_show))
-        val allSwitch = museSwitch(getString(R.string.dialog_phone_notices_all)) { on ->
-            PhoneNotices.setEnabled(on)
-            appRows.forEach { it.alpha = if (on) 1f else 0.4f }
-        }
-        allSwitch.isChecked = PhoneNotices.enabled.value
-        entry(getString(R.string.dialog_phone_notices_all), "", allSwitch, card.s(90))
-
-        heading(getString(R.string.dialog_phone_notices_heading_apps))
-        if (apps.isEmpty()) {
-            // The hint about sharing only until the iPhone has shared once.
-            note(getString(if (PhoneNotices.everShared()) R.string.dialog_phone_notices_none_yet else R.string.dialog_phone_notices_none))
-        } else {
-            note(getString(R.string.dialog_phone_notices_lead))
-            val icons = PhoneNotices.icons.value
-            val badges = mutableMapOf<String, FrameLayout>()
-            apps.forEach { app ->
-                val sw = museSwitch(app.name) { on -> PhoneNotices.setAppOn(app.id, on) }
-                sw.isChecked = app.on
-                val badge = appBadge(app.id, app.name, icons[app.id], 18, card.s(8).toFloat())
-                badges[app.id] = badge
-                entry(app.name, "", sw, card.s(90), badge)
-                appRows += list.getChildAt(list.childCount - 1)
-            }
-            // Icons that arrive while the list is open take their place.
-            val watch = uiScope.launch {
-                PhoneNotices.icons.collect { got ->
-                    badges.forEach { (id, b) ->
-                        val bmp = got[id] ?: return@forEach
-                        b.findViewWithTag<ImageView>(NOTICE_ICON)?.let { if (it.drawable == null) showNoticeIcon(it, bmp) }
-                    }
-                }
-            }
-            card.dialog.setOnDismissListener { watch.cancel() }
-            PhoneNotices.loadIcons(apps.map { it.id })
-            appRows.forEach { it.alpha = if (allSwitch.isChecked) 1f else 0.4f }
-        }
-
-        val chevron = ImageView(this).apply { setImageResource(R.drawable.ic_chevron_down) }
-        card.body.addView(scrollWithHints(list, card, chevron), LinearLayout.LayoutParams(MATCH_PARENT, card.s(314)).apply { topMargin = card.s(4) })
-        card.buttons(card.button(getString(R.string.cd_close), true) { card.dialog.dismiss() }, centre = chevron, top = 10)
-        card.show(cancelable = true)
-    }
-
-    /** Leads someone through saying the wake word a number of times. */
-    private inner class VoiceCard {
-        private var card: MuseCard? = null
-        private lateinit var phrase: TextView
-        private lateinit var lead: TextView
-        private lateinit var count: TextView
-        private lateinit var hint: TextView
-
-        fun follow(session: VoiceEnrollment.Session?) {
-            if (session == null) { card?.dialog?.dismiss(); return }
-            lastInteractionMs = SystemClock.elapsedRealtime()
-            if (card == null) open()
-            phrase.text = getString(R.string.voice_phrase, session.phrase)
-            val near = session.place == VoiceEnrollment.Place.NEAR
-            lead.text = getString(if (session.varied) { if (near) R.string.voice_varied else R.string.voice_varied_across } else if (near) R.string.voice_near else R.string.voice_across)
-            count.text = getString(R.string.voice_count, session.done, session.needed)
-            hint.text = getString(if (session.finished) R.string.voice_done else when (session.hint) {
-                VoiceEnrollment.Hint.SAY_IT -> R.string.voice_say_it
-                VoiceEnrollment.Hint.HEARD -> if (session.changed) R.string.voice_heard_next else R.string.voice_heard
-                VoiceEnrollment.Hint.SHORT -> R.string.voice_short
-                VoiceEnrollment.Hint.LONG -> R.string.voice_long
-                VoiceEnrollment.Hint.TOO_LOUD -> R.string.voice_too_loud
-            })
-            val good = session.finished || session.hint == VoiceEnrollment.Hint.HEARD
-            hint.setTextColor(if (good) mint else 0xD9FFFFFF.toInt())
-            if (session.finished) uiScope.launch { delay(2_500); if (VoiceRecorder.enrollment.session.value == session) VoiceRecorder.enrollment.end() }
-        }
-
-        private fun open() {
-            val c = MuseCard(680)
-            card = c
-            c.text(getString(R.string.voice_title), 22, 0xB3FFFFFF.toInt(), bold = true)
-            phrase = c.text("", 34, bold = true, top = 14)
-            lead = c.text("", 20, 0xD9FFFFFF.toInt(), top = 10)
-            val row = LinearLayout(this@MainActivity).apply { gravity = Gravity.CENTER_VERTICAL }
-            count = label("", c.s(26), true)
-            hint = label("", c.s(20)).apply { gravity = Gravity.START }
-            row.addView(count, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-            row.addView(hint, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = c.s(20) })
-            c.body.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = c.s(20) })
-            c.buttons(c.button(getString(R.string.dialog_cancel), false) { c.dialog.dismiss() })
-            // However the card goes, the recording ends with it.
-            c.dialog.setOnDismissListener { card = null; VoiceRecorder.enrollment.end() }
-            c.show(cancelable = false)
-        }
-    }
-
-    private val voiceCard = VoiceCard()
-
-    private var wakeAskDialog: android.app.Dialog? = null
-
-    /** The owner's voice goes to Muse, or their own wake word comes into use, only with a press here. */
-    private fun askWakeWord(question: WakeAsk.Question?) {
-        wakeAskDialog?.dismiss()
-        wakeAskDialog = null
-        if (question == null) return
-        val send = question.what == WakeAsk.What.SEND
-        val card = MuseCard(680)
-        wakeAskDialog = card.dialog
-        var pressed = false
-        // Whatever takes the card away is a no, unless the button was pressed: then the PIN may still be asked for.
-        card.dialog.setOnDismissListener { if (!pressed) WakeAsk.answer(question, false) }
-        card.text(getString(if (send) R.string.wake_send_title else R.string.wake_use_title, question.phrase), 26, bold = true)
-        card.text(getString(if (send) R.string.wake_send_lead else R.string.wake_use_lead, question.phrase), 20, 0xD9FFFFFF.toInt(), top = 14)
-        card.buttons(card.button(getString(R.string.dialog_cancel), false) { card.dialog.dismiss() },
-            card.button(getString(if (send) R.string.wake_send_yes else R.string.wake_use_yes), true) {
-                pressed = true
-                card.dialog.dismiss()
-                withOwner { WakeAsk.answer(question, true) }
-            })
-        card.show(cancelable = false)
-        wakeForQuestion()
-    }
-
-    private var recordCallsDialog: android.app.Dialog? = null
-
-    /** Recording touches the other person too: said before it is turned on. */
-    private fun askRecordCalls() {
-        if (recordCallsDialog?.isShowing == true) return
-        val card = MuseCard(680)
-        recordCallsDialog = card.dialog
-        var pressed = false
-        // Whatever takes the card away is a no, unless the button was pressed: then the PIN may still be asked for.
-        card.dialog.setOnDismissListener { if (!pressed) RecordAsk.question.value?.let { RecordAsk.answer(it, false) } }
-        card.text(getString(R.string.dialog_record_calls_title), 26, bold = true)
-        card.text(getString(R.string.dialog_record_calls_lead), 20, 0xD9FFFFFF.toInt(), top = 14)
-        card.buttons(card.button(getString(R.string.dialog_cancel), false) { card.dialog.dismiss() },
-            card.button(getString(R.string.dialog_record_calls_on), true) {
-                // Muse's question sets it itself.
-                val question = RecordAsk.question.value
-                pressed = true
-                card.dialog.dismiss()
-                withOwner(question, onCancel = { question?.let { RecordAsk.answer(it, false) } }) {
-                    if (question != null) RecordAsk.answer(question, true) else MuseRoomsRuntime.setRecordCalls(true)
-                }
-            })
-        card.show(cancelable = true)
-        wakeForQuestion()
-    }
-
-    /** What of the iPhone Muse may see: each asked about when Muse wants it; "from now on" can be taken back here. */
-    private fun showMuseAccess() {
-        val card = MuseCard(680)
-        card.body.setPadding(card.s(36), card.s(22), card.s(36), card.s(20))
-        card.text(getString(R.string.settings_row_muse_access), 24, bold = true)
-        val cl = CardList(card)
-        cl.note(getString(R.string.dialog_muse_access_lead))
-        fun access(what: MuseReads, title: Int) {
-            val always = what in MuseReadGate.always.value
-            val undo = if (always) cl.pill(getString(R.string.dialog_muse_access_undo)) else View(this)
-            val state = cl.entry(getString(title), getString(if (always) R.string.dialog_muse_access_always else R.string.dialog_muse_access_ask),
-                undo, if (always) card.s(110) else 0)
-            undo.setOnClickListener {
-                MuseReadGate.setAlways(what, false)
-                state?.text = getString(R.string.dialog_muse_access_ask)
-                undo.visibility = View.INVISIBLE
-            }
-        }
-        access(MuseReads.NOTICES, R.string.dialog_muse_access_notices)
-        access(MuseReads.CALLS, R.string.dialog_muse_access_calls)
-        // Only an Echo Show set up to take the phone's calls has its contacts.
-        if (ContactList(this).allowed) access(MuseReads.CONTACTS, R.string.dialog_muse_access_contacts)
-        access(MuseReads.NEARBY, R.string.dialog_muse_access_nearby)
-        access(MuseReads.LIGHT, R.string.dialog_muse_access_light)
-        if (MuseRoomsRuntime.echoPhone != null) access(MuseReads.RECORDINGS, R.string.dialog_muse_access_recordings)
-
-        cl.heading(getString(R.string.dialog_muse_access_heading_kept))
-        // Clearing asks twice, in place: the button itself turns into the question.
-        fun kept(title: Int, counted: Int, count: Int, clear: () -> Unit) {
-            fun words(n: Int) = resources.getQuantityString(counted, n, n)
-            var asked = false
-            var state: TextView? = null
-            val forget = cl.pill(getString(R.string.dialog_muse_access_forget)).apply { setPadding(card.s(18), 0, card.s(18), 0) }
-            fun done() { forget.isEnabled = false; forget.alpha = 0.4f }
-            forget.setOnClickListener {
-                lastInteractionMs = SystemClock.elapsedRealtime()
-                if (!asked) {
-                    asked = true
-                    forget.text = getString(R.string.dialog_muse_access_forget_confirm)
-                } else {
-                    clear()
-                    forget.text = getString(R.string.dialog_muse_access_forgotten)
-                    done()
-                    state?.text = words(0)
-                }
-            }
-            if (count == 0) done()
-            state = cl.entry(getString(title), words(count), forget, WRAP_CONTENT)
-        }
-        kept(R.string.dialog_muse_access_kept, R.plurals.dialog_muse_access_kept_count, PhoneNotices.logSize(), PhoneNotices::forgetLog)
-        if (MuseRoomsRuntime.echoPhone != null) CallSummary.recordings(this).let { r ->
-            kept(R.string.dialog_muse_access_recordings, R.plurals.dialog_muse_access_recordings_count, r.list().size, r::clear)
-        }
-
-        val chevron = ImageView(this).apply { setImageResource(R.drawable.ic_chevron_down) }
-        card.body.addView(scrollWithHints(cl.list, card, chevron), LinearLayout.LayoutParams(MATCH_PARENT, card.s(314)).apply { topMargin = card.s(4) })
-        card.buttons(card.button(getString(R.string.cd_close), true) { card.dialog.dismiss() }, centre = chevron, top = 10)
-        card.show(cancelable = true)
-    }
-
-    private fun AlertDialog.Builder.showChatDialog() {
-        chatDialog = show().apply {
-            getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(mint)
-            getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(Color.WHITE)
-            getButton(AlertDialog.BUTTON_NEUTRAL).setTextColor(mint)
-            setOnDismissListener { if (chatDialog === it) chatDialog = null }
-        }
-    }
-
-    private fun showChatPicker() {
-        val state = MuseRoomsRuntime.state.value
-        val chats = state.chats ?: return
-        val keys = listOf(ChatTargets.MAIN) + chats.threads.keys
-        val mainLabel = getString(R.string.chat_main)
-        val labels = (listOf(mainLabel) + chats.threads.keys.map {
-            if (it == mainLabel) "$it (${getString(R.string.chat_side_label)})" else it
-        }).toTypedArray()
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(getString(R.string.dialog_chat_picker_title))
-            .setSingleChoiceItems(labels, keys.indexOf(chats.selected)) { dialog, index ->
-                dialog.dismiss()
-                applyChat(state.pairedOwnerKey, keys[index])
-            }
-            .setNeutralButton(getString(R.string.dialog_chat_new_button)) { _, _ -> showNewChat(state.pairedOwnerKey) }
-            .setNegativeButton(getString(R.string.dialog_cancel), null)
-            .showChatDialog()
-    }
-
-    /** [text] on a button that opens a list. */
-    private fun dropdown(text: String): String = getString(R.string.dropdown_label, text)
-
-    /** What changed in each version, for the owner. */
-    private fun showWhatsNew() {
-        val card = MuseCard(680)
-        card.body.setPadding(card.s(36), card.s(22), card.s(36), card.s(20))
-        card.text(getString(R.string.settings_row_whats_new), 24, bold = true)
-        val cl = CardList(card)
-        io.github.muserooms.service.WhatsNew.run { forPeople(read(this@MainActivity)) }.forEach { v ->
-            cl.heading(if (v.released) versionAndDay(v.name, v.date) else v.name)
-            v.changes.forEach { cl.point(it.text) }
-        }
-        val chevron = ImageView(this).apply { setImageResource(R.drawable.ic_chevron_down) }
-        card.body.addView(scrollWithHints(cl.list, card, chevron), LinearLayout.LayoutParams(MATCH_PARENT, card.s(314)).apply { topMargin = card.s(4) })
-        card.buttons(card.button(getString(R.string.cd_close), true) { card.dialog.dismiss() }, centre = chevron, top = 10)
-        card.show(cancelable = true)
-    }
-
     private fun updateNotice(): String =
         AppUpdater.available.value?.let { getString(R.string.standby_update_available, it.version) } ?: ""
-
-    /** "v1.0.0 (2026/12/28)" in the screen's language; the version alone without a day. */
-    private fun versionAndDay(version: String, day: String): String {
-        val date = runCatching { java.time.LocalDate.parse(day) }.getOrNull() ?: return "v$version"
-        val text = date.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
-            .withLocale(resources.configuration.locales[0]))
-        return getString(R.string.settings_version_day, version, text)
-    }
-
-    private val renderUpdateAgain = Runnable { renderUpdate() }
-
-    private fun renderUpdate() {
-        if (!::updateStatus.isInitialized) return
-        val u = AppUpdater
-        val found = u.available.value
-        updateStatus.text = when {
-            u.working.value -> getString(R.string.settings_update_checking)
-            found != null -> getString(R.string.settings_update_available, versionAndDay(found.version, found.date))
-            else -> getString(R.string.settings_update_latest,
-                versionAndDay(io.github.muserooms.BuildConfig.VERSION_NAME, io.github.muserooms.BuildConfig.BUILD_DATE))
-        }
-        updateStatus.setTextColor(if (found != null) Color.WHITE else 0xFFB4C1DF.toInt())
-        // Check whenever nothing runs; Update only with a newer version and where it can install
-        // (a release build as the device owner).
-        val idle = !u.working.value
-        // Once a minute at most: the button comes back by itself.
-        val wait = u.checkAgainInMs()
-        checkButton.removeCallbacks(renderUpdateAgain)
-        if (wait > 0) checkButton.postDelayed(renderUpdateAgain, wait)
-        val mayCheck = idle && wait == 0L
-        checkButton.isEnabled = mayCheck
-        checkButton.alpha = if (mayCheck) 1f else 0.45f
-        val usable = idle && found != null && u.canUpdate()
-        updateButton.isEnabled = usable
-        updateButton.alpha = if (usable) 1f else 0.45f
-        val on = u.autoOn.value
-        autoRepeatButton.text = dropdown(getString(if (on) R.string.settings_auto_update_daily else R.string.settings_auto_update_off))
-        autoUpdateButton.text = dropdown(getString(R.string.settings_auto_update_at, u.autoHour.value))
-        // A build that cannot install by itself (built here, or not the device owner) offers neither;
-        // the hour matters only while it is on.
-        val can = u.canUpdate()
-        autoRepeatButton.isEnabled = can
-        autoRepeatButton.alpha = if (can) 1f else 0.45f
-        autoUpdateButton.isEnabled = can && on
-        autoUpdateButton.alpha = if (can && on) 1f else 0.45f
-    }
-
-    private fun onUpdateButton() {
-        val found = AppUpdater.available.value ?: return
-        if (!AppUpdater.canUpdate()) { showCommandResult(getString(R.string.settings_update_cannot)); return }
-        showCommandResult(getString(R.string.settings_update_started, found.version))
-        MuseRoomsRuntime.updateAppAsync()
-    }
-
-    private fun onCheckButton() {
-        val u = AppUpdater
-        uiScope.launch {
-            val r = runCatching { withContext(Dispatchers.IO) { u.check() } }
-            showCommandResult(when {
-                r.isFailure -> getString(R.string.settings_update_failed)
-                r.getOrNull() == null -> getString(R.string.settings_update_none)
-                else -> r.getOrNull()!!.let { getString(R.string.settings_update_available, versionAndDay(it.version, it.date)) }
-            })
-        }
-    }
-
-    /** What wakes Muse: "Hey Muse", or the word learned from the owner's voice. */
-    private fun showWakeWordPicker() {
-        val words = WakeWords.state.value
-        val labels = listOfNotNull(WakeWords.HEY_MUSE, words.own).map { getString(R.string.settings_wake_quoted, it) }.toTypedArray()
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(getString(R.string.settings_row_wake_word))
-            .setSingleChoiceItems(labels, if (words.useOwn) 1 else 0) { dialog, index ->
-                dialog.dismiss()
-                MuseRoomsRuntime.useOwnWakeWord(index == 1)
-            }
-            .setNegativeButton(getString(R.string.dialog_cancel), null)
-            .showChatDialog()
-    }
-
-    /** Off or daily: whether a newer version installs by itself at the set hour. */
-    private fun showAutoRepeatPicker() {
-        val labels = arrayOf(getString(R.string.settings_auto_update_off), getString(R.string.settings_auto_update_daily))
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(getString(R.string.settings_row_auto_update))
-            .setSingleChoiceItems(labels, if (AppUpdater.autoOn.value) 1 else 0) { dialog, index ->
-                dialog.dismiss()
-                AppUpdater.setAutoOn(index == 1)
-                renderUpdate()
-            }
-            .setNegativeButton(getString(R.string.dialog_cancel), null)
-            .showChatDialog()
-    }
-
-    /** The hour of the day a newer version installs by itself (not during a call). */
-    private fun showAutoUpdatePicker() {
-        val u = AppUpdater
-        val hours = (0..23).toList()
-        val labels = hours.map { getString(R.string.settings_auto_update_at, it) }.toTypedArray()
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(getString(R.string.dialog_auto_update_title))
-            .setSingleChoiceItems(labels, hours.indexOf(u.autoHour.value).coerceAtLeast(0)) { dialog, index ->
-                dialog.dismiss()
-                u.setAutoHour(hours[index])
-                renderUpdate()
-            }
-            .setNegativeButton(getString(R.string.dialog_cancel), null)
-            .showChatDialog()
-    }
-
-    /** A settings switch: Muse blue with a white knob when on, a dim grey track when off. */
-    private fun museSwitch(description: String, onChange: (Boolean) -> Unit) = android.widget.Switch(this).apply {
-        contentDescription = description
-        // On reads at a glance: Muse blue with a white knob; off is a dim grey track.
-        thumbTintList = android.content.res.ColorStateList(
-            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(Color.WHITE, 0xFFB0B6C0.toInt()))
-        // The stock track is see-through, which sinks any tint; a solid pill of our own instead.
-        fun pill(color: Int) = android.graphics.drawable.GradientDrawable().apply {
-            setColor(color)
-            cornerRadius = 17f
-            setSize(76, 34)
-        }
-        trackDrawable = android.graphics.drawable.StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_checked), pill(MUSE_BLUE))
-            addState(intArrayOf(), pill(0x40FFFFFF))
-        }
-        switchMinWidth = 76
-        setOnClickListener { onChange(isChecked) }
-    }
-
-    /** Picks the device the switch waits for; [turnOn] also turns the switch on once one is picked. */
-    private fun showPhonePicker(turnOn: Boolean) {
-        val phones = MuseRoomsRuntime.bondedPhones()
-        val current = MuseRoomsRuntime.phoneAddress()
-        val labels = phones.map { it.name }.toTypedArray()
-        val checked = phones.indexOfFirst { it.address.equals(current, ignoreCase = true) }
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(getString(R.string.dialog_phone_title))
-            .apply { if (phones.isEmpty()) setMessage(getString(R.string.dialog_phone_empty)) }
-            .setSingleChoiceItems(labels, checked) { dialog, index ->
-                dialog.dismiss()
-                MuseRoomsRuntime.setPhone(phones[index])
-                if (turnOn) MuseRoomsRuntime.setPhoneRequired(true)
-            }
-            // Pair a phone first in the Bluetooth settings; it then shows in this list.
-            .setNeutralButton(getString(R.string.dialog_phone_bluetooth_settings)) { _, _ ->
-                startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-            }
-            .setNegativeButton(getString(R.string.dialog_cancel), null)
-            .showChatDialog()
-    }
-
-    private fun showNewChat(owner: String) {
-        val input = EditText(this).apply {
-            hint = getString(R.string.dialog_new_chat_hint)
-            setSingleLine()
-        }
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(getString(R.string.dialog_new_chat_title))
-            .setMessage(getString(R.string.dialog_new_chat_message, getString(R.string.chat_first_message)))
-            .setView(FrameLayout(this).apply {
-                setPadding(24, 8, 24, 0)
-                addView(input, MATCH_PARENT, WRAP_CONTENT)
-            })
-            .setPositiveButton(getString(R.string.dialog_new_chat_confirm)) { _, _ -> applyChat(owner, input.text.toString(), ChatAction.CREATE_AND_SELECT) }
-            .setNegativeButton(getString(R.string.dialog_cancel), null)
-            .showChatDialog()
-    }
-
-    private fun applyChat(owner: String, name: String, action: ChatAction = ChatAction.SELECT) {
-        uiScope.launch {
-            try {
-                MuseRoomsRuntime.changeChat(owner, name, action)
-            } catch (e: CommandFailure) {
-                Toast.makeText(this@MainActivity, e.message, Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-
-    private fun showTokenInputDialog() {
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(10), dp(18), dp(6))
-        }
-        val counterText = TextView(this).apply {
-            text = getString(R.string.dialog_token_counter_initial)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            setTextColor(0xFF94A3B8.toInt())
-        }
-        val input = EditText(this).apply {
-            hint = "mgst_..."
-            setText("mgst_")
-            setSelection(text.length)
-            typeface = Typeface.MONOSPACE
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            // Hidden like a password, and kept out of the keyboard's learning.
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-            setSingleLine(true)
-            addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-                override fun afterTextChanged(s: Editable?) {
-                    val str = s?.toString()?.trim() ?: ""
-                    val ok = GadgetStateStore.isValidSdkToken(str)
-                    counterText.text = getString(
-                        if (ok) R.string.dialog_token_counter_valid else R.string.dialog_token_counter_progress,
-                        str.length,
-                    )
-                    counterText.setTextColor(if (ok) 0xFF34D399.toInt() else 0xFF94A3B8.toInt())
-                }
-            })
-        }
-        container.addView(counterText)
-        container.addView(input)
-
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(getString(R.string.dialog_token_title))
-            .setView(container)
-            .setPositiveButton(getString(R.string.dialog_save)) { _, _ ->
-                val res = MuseRoomsRuntime.setSdkToken(input.text.toString())
-                if (res.isFailure) {
-                    val errMsg = when (val ex = res.exceptionOrNull()) {
-                        is IllegalArgumentException, null -> getString(R.string.dialog_token_error_fallback)
-                        else -> ex.message ?: getString(R.string.dialog_token_error_fallback)
-                    }
-                    AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                        .setTitle(getString(R.string.dialog_token_error_title))
-                        .setMessage(errMsg)
-                        .setPositiveButton(getString(R.string.dialog_retry_input)) { _, _ -> showTokenInputDialog() }
-                        .setNegativeButton(getString(R.string.dialog_cancel), null)
-                        .show()
-                }
-            }
-            .setNegativeButton(getString(R.string.dialog_cancel), null)
-            .show()
-    }
 
     private fun updateClockText() {
         if (!::clockTextView.isInitialized) return
@@ -5083,10 +3738,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     private var errorFrameSinceMs = 0L
 
     // Auto night mode: dim after the standby screen has been idle for a while.
-    private lateinit var autoDimChoice: SegmentedChoice
-    private lateinit var silenceChoice: SegmentedChoice
-    private lateinit var sceneSizeChoice: SegmentedChoice
-    private val displayPrefs by lazy { getSharedPreferences("display", MODE_PRIVATE) }
     private var lastInteractionMs = SystemClock.elapsedRealtime()
     private var autoDimmed = false
     /** The notices on screen, so only a new one wakes the screen. */
@@ -5143,11 +3794,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     }
     private var swallowTouch = false
 
-    private fun autoDimEnabled() = displayPrefs.getBoolean(PREF_AUTO_DIM_ENABLED, true)
-    private fun autoDimMinutes() = displayPrefs.getInt(PREF_AUTO_DIM_MINUTES, AUTO_DIM_DEFAULT_MINUTES)
-
     /** The settings, the passcode pad or a question covers the home screen. */
-    private fun covered() = settingsOverlay.visibility == View.VISIBLE || pinOverlay != null || shownCards.any { it.isShowing }
+    private fun covered() = settingsOverlay.visibility == View.VISIBLE || pinPad.isOpen || cards.anyShowing
 
     /**
      * A page in the browser plays with sound. The phone's music plays there too as far as Android tells, so
@@ -5170,7 +3818,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             if (autoDimmed) restoreFromAutoDim()
             return
         }
-        val restMs = if (autoDimEnabled() && !st.resting && !autoDimmed && st.callFace == null) autoDimMinutes() * 60_000L else null
+        val restMs = if (restTime.enabled && !st.resting && !autoDimmed && st.callFace == null) restTime.minutes * 60_000L else null
         when (IdleScreen.step(now - lastInteractionMs, restMs, musePanel.isOpen, pagePlays(), covered())) {
             IdleScreen.Step.NONE -> Unit
             IdleScreen.Step.CLOSE_PAGE -> SpaceControls.close()
@@ -5181,7 +3829,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             IdleScreen.Step.REST -> {
                 // After a while untouched Muse goes to sleep, as with the top button, but still hears its name.
                 autoDimmed = true
-                android.util.Log.i("MuseRoomsRest", "resting after ${autoDimMinutes()} idle minutes")
+                android.util.Log.i("MuseRoomsRest", "resting after ${restTime.minutes} idle minutes")
                 MuseRoomsRuntime.setResting(true, listens = true)
             }
         }
@@ -5252,7 +3900,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         }
         val callShown = stage == ScreenStage.CALL && callEngaged
         val homeLook = stage == ScreenStage.STANDBY || (stage == ScreenStage.CALL && !callEngaged)
-        if (stage != ScreenStage.STANDBY || !st.isPaired) chatDialog?.dismiss()
+        if (stage != ScreenStage.STANDBY || !st.isPaired) pickers.dismiss()
         if (stage != lastRenderedStage) {
             lastRenderedStage = stage
             applyImmersiveFullscreen()
@@ -5401,7 +4049,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             ScreenStage.CALL -> renderCall(st)
             ScreenStage.SETUP -> renderSetup(st)
         }
-        if (settingsOverlay.visibility == View.VISIBLE) renderSettings(st) else ownerUnlocked = false
+        if (settingsOverlay.visibility == View.VISIBLE) settings.render(st) else owner.unlocked = false
         renderNotices()
         if (musicHold.follow(st.phoneCalls.busy)) rootFrame.postDelayed({ updateWidget(); renderState(MuseRoomsRuntime.state.value) }, MusicHold.SETTLED_MS + 50)
         renderCallCard(st)
@@ -5488,20 +4136,9 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 // The track on the notice line: its card comes up, to play from the screen.
                 musicNotice -> { bringNowPlaying(); updateWidget() }
                 // A newer version: the settings, at the update row (behind the passcode, as always).
-                updateShown -> withOwner {
-                    ownerUnlocked = true
-                    renderSettings(MuseRoomsRuntime.state.value)
-                    setSettingsShown(true)
-                    settingsSelect?.invoke(settingsDevicePage)
-                    settingsScroll?.post { updateRow?.let { settingsScroll?.smoothScrollTo(0, it.top - 120) } }
-                }
+                updateShown -> openSettings { settings.showUpdate() }
                 // The settings, where the wake word is chosen.
-                wakeShown -> withOwner {
-                    ownerUnlocked = true
-                    renderSettings(MuseRoomsRuntime.state.value)
-                    setSettingsShown(true)
-                    settingsSelect?.invoke(0)
-                }
+                wakeShown -> openSettings { settings.showWakeWord() }
                 st.errorSeverity == ErrorSeverity.AUTH_REQUIRED -> MuseRoomsRuntime.openSetupStep(2)
                 outage || st.errorSeverity == ErrorSeverity.NETWORK_WARNING -> MuseRoomsRuntime.reconnectNow()
                 // Refused while the device is away; the refusal flashes the edge red.
@@ -5601,10 +4238,10 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 if (st.hasSdkToken) {
                     setupStatus.text = getString(R.string.setup_token_done, st.sdkTokenMasked)
                     primary(getString(R.string.setup_next)) { MuseRoomsRuntime.openSetupStep(2) }
-                    secondary(getString(R.string.setup_token_again)) { showTokenInputDialog() }
+                    secondary(getString(R.string.setup_token_again)) { tokenDialog.show() }
                 } else {
                     setupStatus.text = getString(R.string.setup_token_lead)
-                    primary(getString(R.string.setup_token_enter)) { showTokenInputDialog() }
+                    primary(getString(R.string.setup_token_enter)) { tokenDialog.show() }
                     secondary(null)
                 }
                 setupHelpTitle.text = getString(R.string.setup_token_help_title)
@@ -5634,10 +4271,10 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 if (ownerPin.isSet) {
                     setupStatus.text = getString(R.string.setup_pin_done)
                     primary(getString(R.string.setup_next)) { MuseRoomsRuntime.openSetupStep(4) }
-                    secondary(getString(R.string.setup_pin_again)) { setNewPin { renderSetup(MuseRoomsRuntime.state.value) } }
+                    secondary(getString(R.string.setup_pin_again)) { owner.setNewPin { renderSetup(MuseRoomsRuntime.state.value) } }
                 } else {
                     setupStatus.text = getString(R.string.setup_pin_lead)
-                    primary(getString(R.string.setup_pin_set)) { setNewPin { MuseRoomsRuntime.openSetupStep(4) } }
+                    primary(getString(R.string.setup_pin_set)) { owner.setNewPin { MuseRoomsRuntime.openSetupStep(4) } }
                     secondary(getString(R.string.setup_later)) { MuseRoomsRuntime.openSetupStep(4) }
                 }
                 setupHelpTitle.text = getString(R.string.setup_pin_help_title)
@@ -5653,45 +4290,6 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 setupHelp.text = getText(R.string.setup_done_help)
             }
         }
-    }
-
-    /** Marks a settings button as the chosen one of its row, or not. */
-    private fun renderSettings(st: MuseRoomsUiState) {
-        renderWakeWord(WakeWords.state.value)
-        val selectedChat = st.chats?.selected
-        chatButton.text = when (selectedChat) {
-            null -> getString(R.string.settings_chat_load_error)
-            ChatTargets.MAIN -> dropdown(getString(R.string.chat_main))
-            else -> dropdown(selectedChat)
-        }
-        chatButton.isEnabled = st.isPaired && st.chats != null
-        phoneButton.text = dropdown(when {
-            st.phoneName.isEmpty() -> getString(R.string.settings_phone_none)
-            st.phoneConnected -> getString(R.string.settings_phone_connected, st.phoneName)
-            else -> getString(R.string.settings_phone_away, st.phoneName)
-        })
-        phoneRequiredSwitch.isChecked = st.phoneRequired
-        phoneAutoSwitch.isChecked = st.phoneAutoConnect
-        recordCallsSwitch.isChecked = st.recordCalls
-        sensorLogSwitch.isChecked = Sensors.logging.value
-        quickSwitch.isChecked = QuickActions.enabled.value
-        renderUpdate()
-        phoneAutoSwitch.alpha = if (st.phoneCanReach) 1f else 0.45f
-        sensitivityChoice.choose(SENSITIVITIES.indexOf(st.wakeSensitivity))
-        modeChoice.choose(if (st.videoCallEnabled) 1 else 0)
-        silenceChoice.choose(st.silenceLength)
-        val halfScene = io.github.muserooms.service.SceneSize.half.value
-        sceneSizeChoice.choose(if (halfScene) 1 else 0)
-        val sleepMinutes = if (autoDimEnabled()) autoDimMinutes() else 0
-        autoDimChoice.choose((listOf(0) + AUTO_DIM_CHOICES).indexOf(sleepMinutes))
-        val pinSet = ownerPin.isSet
-        pinStatus.text = getString(if (pinSet) R.string.settings_pin_set else R.string.settings_pin_unset)
-        pinStatus.setTextColor(if (pinSet) 0xFFB4C1DF.toInt() else 0xFFFFB4A8.toInt())
-        pinButton.text = getString(if (pinSet) R.string.settings_action_change else R.string.settings_action_pin_set)
-        pinClearButton.visibility = if (pinSet) View.VISIBLE else View.GONE
-        tokenStatus.text = if (st.hasSdkToken) getString(R.string.settings_token_registered) else getString(R.string.settings_token_unregistered)
-        pairStatus.text = getString(R.string.settings_pair_status, st.bleName,
-            if (st.isPaired) st.linkStatusText else getString(R.string.settings_pair_disconnected))
     }
 
     private fun stillCacheKey(assets: AvatarAssets): String? {
@@ -5748,19 +4346,4 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
         }
     }
-
-    private fun roundedBg(
-        fillColor: Int,
-        radiusPx: Float,
-        strokeColor: Int = 0,
-        strokeWidthPx: Int = 0,
-    ): GradientDrawable = GradientDrawable().apply {
-        shape = GradientDrawable.RECTANGLE
-        cornerRadius = radiusPx
-        setColor(fillColor)
-        if (strokeWidthPx > 0) setStroke(strokeWidthPx, strokeColor)
-    }
-
-    private fun dp(v: Int): Int =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
 }
