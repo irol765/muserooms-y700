@@ -93,6 +93,8 @@ All notable changes to this fork are recorded here. The format follows
   message did not go out.
 - An app's icon that could not be fetched for lack of a connection is asked for again after 5 minutes. It was noted as missing for a day, as if the App Store did not have the app.
 - An `http://` address or link opens over https. Android opens nothing unencrypted here, so it showed an error page. A site without https still does.
+- On Android 14 and later the app no longer stops at its first start and after a boot. Its service named the microphone before it was allowed, which Android refuses from 14 on. It starts as
+  `specialUse` and takes the microphone once it may (`MuseRoomsService.toForeground`).
 
 ## [0.5.0] - 2026-12-30
 

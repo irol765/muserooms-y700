@@ -8,8 +8,11 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
 import android.content.res.Configuration
+import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import io.github.muserooms.R
 import io.github.muserooms.ui.MainActivity
 
@@ -34,14 +37,30 @@ class MuseRoomsService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        startForeground(NOTIFICATION_ID, buildNotification())
+        toForeground()
         MuseRoomsRuntime.initialize(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Started again once the microphone is allowed or the screen is open: it may be used from then on.
+        toForeground()
         MuseRoomsRuntime.initialize(this)
         MuseRoomsRuntime.refreshPermissions()
         return START_STICKY
+    }
+
+    /**
+     * From Android 14 on, a service that names the microphone stops the app when the microphone is not allowed yet,
+     * or when nothing of the app is on the screen, as after a boot.
+     */
+    private fun toForeground() {
+        val notification = buildNotification()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return startForeground(NOTIFICATION_ID, notification)
+        val special = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        val allowed = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (allowed && runCatching { startForeground(NOTIFICATION_ID, notification, special or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) }
+                .onFailure { Log.i("MuseRooms", "the service waits for the microphone: ${it.javaClass.simpleName}") }.isSuccess) return
+        startForeground(NOTIFICATION_ID, notification, special)
     }
 
     override fun onDestroy() {

@@ -48,6 +48,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - When a check for a new version or an automatic update fails, it is tried again soon, not the next day.
 - App icons that could not be loaded because of the connection appear sooner.
 - Web addresses and links that start with "http://" now open, over https.
+- On Android 14 and later, the app no longer stops when it is opened for the first time, before the microphone is allowed.
 
 ## 0.5.0 - 2026-12-30
 
