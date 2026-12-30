@@ -2,7 +2,6 @@ package io.github.muserooms.service
 
 import android.content.Context
 import android.content.SharedPreferences
-import io.github.muserooms.muse.protocol.HttpStatusException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -100,14 +99,6 @@ internal object LastCallDiag {
             atMs = p.getLong(KEY_AT, 0L),
         )
     }
-
-    /**
-     * The head of the refusal body an [HttpStatusException] carries, decoded and kept whole:
-     * the server's reason (a Live Voice refusal, say) is in that body, and nothing else reads
-     * it. At most the first 500 characters; a shorter body stands entire.
-     */
-    internal fun httpBodyHead(e: Throwable): String? =
-        (e as? HttpStatusException)?.let { String(it.body, Charsets.UTF_8).take(500) }
 
     /** The one settings line, whole: the end stands raw, nothing in it is cut. */
     internal fun lineFor(stage: String, admission: String, end: String, server: String, atMs: Long): String {
