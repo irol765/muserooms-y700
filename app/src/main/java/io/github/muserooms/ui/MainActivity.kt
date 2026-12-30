@@ -3529,6 +3529,14 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         actions.addView(setupPrimaryBtn, WRAP_CONTENT, 56)
         // Under the help text (274 + 100), not at the canvas bottom: see ScreenGeometry.setupActionsY.
         place(actions, 48, geo.setupActionsY(274 + 100), geo.designW - 96, 56)
+        // TEMP-WK424-DENSITY: a readout of this screen's real size and density, so the owner
+        // can photograph it on the Y700 and the density-dependent fixes can be sized from the
+        // truth. Deliberately its own commit; must be reverted before any final build.
+        val dm = resources.displayMetrics
+        val densityReadout = text(12, 0xFF8FA3CC.toInt())
+        densityReadout.text = "TEMP " + dm.widthPixels + "x" + dm.heightPixels +
+            " density " + dm.density + " " + dm.densityDpi + "dpi"
+        place(densityReadout, 48, geo.designH - 30, geo.designW - 96, 20)
         // The owner's Muse in a round frame on the done screen.
         setupAvatarImage = ImageView(context).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
