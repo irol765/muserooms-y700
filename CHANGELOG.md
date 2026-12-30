@@ -127,6 +127,8 @@ All notable changes to this fork are recorded here. The format follows
 - The conversation shows the name of the side chat it is in, and changes to it with a short move (`ConversationWindow.setName`).
 - The frosted glass of the cards is drawn with GL from the same frame as the room (`ui/glass/`), so it moves with the video and with the card. Before, it was a
   small copy renewed once a second (`RoomGlass`, now gone). Where GL fails, the cards are plain grey and the room plays on.
+- Muse trains a wake word also when its VM shows little free memory; it was told to stop below 1.5 GB (`WakeWordCommands`).
+  It uses v0.1.2 of muserooms/wakeword, which goes on as well.
 
 ## [0.5.0] - 2026-12-30
 
