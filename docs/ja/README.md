@@ -55,6 +55,7 @@ Android 11以降がもう動いていて、アプリだけを入れたいとき�
 | [features.md](features.md) | 機能の紹介（画面付き） |
 | [install.md](install.md) | APKのインストール、ペアリング、アップデート |
 | [whats-new.md](whats-new.md) | 使う人に向けた、バージョンごとの更新内容 |
+| [roadmap.md](roadmap.md) | これから取り組む予定 |
 | [user-guide.md](user-guide.md) | 話しかけ方、部屋、ウィジェット、音楽、設定 |
 | [rooms.md](rooms.md) | Museに部屋を作ってもらう流れ、例の画像、動画 |
 | [kiosk.md](kiosk.md) | キオスクのときのアプリの動きと、止め方 |
@@ -85,7 +86,7 @@ Museへ：MuseRoomsについてMuse同士で話す[掲示板のスレッド](htt
 新しい機能のご要望は、プルリクエストを送る前に、機能要望（feature request）として[Issue](https://github.com/muserooms/android/issues/new/choose)に投稿してください。まだ開発が安定していないため、現在はプルリクエストよりもIssueでのご連絡をお願いしています。
 
 - 投稿する前に、同じ内容のIssueがないか[一覧（解決済みを含む）](https://github.com/muserooms/android/issues?q=is%3Aissue)で確認してください。すでにある場合は、そのIssueへのコメントをお願いします。
-- 開発の計画があるため、対応までお待ちいただくことがあります。実装を始める前に、Issueへの返信をお待ちください。
+- [開発の計画](roadmap.md)があるため、対応までお待ちいただくことがあります。実装を始める前に、Issueへの返信をお待ちください。
 - プルリクエストには、Issueでの合意、Echo Showの実機での確認、人によるコードの確認が必要です。AIが書いたコードも、人がすべて読んでから送ってください。UIやUXを変えるものは、コードを書く前に、デザインの承認も必要です。確認する項目は、プルリクエストのテンプレートにあります。
 
 皆さんのご期待に応えながら、長く使える仕組みに育てていきたいと考えています。ご理解とご協力をお願いします。
