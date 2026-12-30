@@ -5,8 +5,11 @@ import android.content.Context
 import android.content.Intent
 import io.github.muserooms.voice.WakeWish
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import org.json.JSONObject
 import java.io.File
@@ -24,6 +27,13 @@ class AdminCommandReceiver : BroadcastReceiver() {
             val threadId = intent.getStringExtra("thread_id")?.takeIf { it.isNotBlank() } ?: return false
             return start(threadId)
         }
+
+        /** Android calls the app stuck when a command takes longer: 10 seconds at the strictest. */
+        private const val ANSWER_MS = 8_000L
+
+        /** What [work] came to, or that it still goes on after [ANSWER_MS]. The work itself is not stopped. */
+        internal suspend fun answerSoon(work: Deferred<String>, ms: Long = ANSWER_MS): String =
+            withTimeoutOrNull(ms) { work.await() } ?: "still going on; see the log (AppUpdater) for how it ends"
     }
 
     override fun onReceive(context: Context, intent: Intent?) {
@@ -199,8 +209,12 @@ class AdminCommandReceiver : BroadcastReceiver() {
                 val pending = goAsync()
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
                     try {
-                        pending.resultData = "OK: " + if (install) MuseRoomsRuntime.updateApp()
-                            else AppUpdater.check()?.let { "found ${it.version}" } ?: "up to date"
+                        // It can take minutes, and an install waits for a conversation to end: it goes on without this command.
+                        val work = CoroutineScope(Dispatchers.IO).async {
+                            if (install) MuseRoomsRuntime.updateApp() else AppUpdater.check()?.let { "found ${it.version}" } ?: "up to date"
+                        }
+                        work.invokeOnCompletion { e -> if (e != null) android.util.Log.w("AppUpdater", "update command failed: ${e.message}") }
+                        pending.resultData = "OK: " + answerSoon(work)
                         pending.resultCode = 0
                     } catch (e: Exception) {
                         pending.resultCode = 1
