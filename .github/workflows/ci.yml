@@ -3,7 +3,14 @@ name: CI
 on:
   push:
     branches: [main]
+    # Pages and their pictures need no build. What's new does: the app shows it, and tests read it.
+    paths: &code
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - '**/whats-new.md'
   pull_request:
+    paths: *code
   workflow_dispatch:
 
 permissions:
