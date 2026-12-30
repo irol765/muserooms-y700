@@ -1,10 +1,13 @@
-package io.github.muserooms.service
+package io.github.muserooms.room
 
 import io.github.muserooms.FakeContext
 import io.github.muserooms.assertRefused
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.run
+import io.github.muserooms.service.MuseRoomsRuntime
+import java.io.File
+import java.io.IOException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,8 +17,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
-import java.io.IOException
 
 /** The scene and clips Muse made: a remake costs its owner a lot, so none may be lost by accident. */
 class RoomCommandsTest {

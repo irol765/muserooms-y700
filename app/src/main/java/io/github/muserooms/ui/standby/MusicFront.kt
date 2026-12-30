@@ -2,8 +2,8 @@ package io.github.muserooms.ui.standby
 
 import io.github.muserooms.music.BluetoothMusicModel
 import io.github.muserooms.music.BluetoothMusicState
+import io.github.muserooms.room.Widget
 import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.Widget
 import io.github.muserooms.ui.MusicHold
 import java.io.File
 import kotlinx.coroutines.CoroutineScope

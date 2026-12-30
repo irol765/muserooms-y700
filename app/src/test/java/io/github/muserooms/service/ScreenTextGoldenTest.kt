@@ -6,6 +6,8 @@ import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.notice.NoticeControls
+import io.github.muserooms.room.RoomControls
+import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.ScreenGeometry
 import org.junit.After
 import org.junit.Assert.assertEquals

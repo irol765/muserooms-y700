@@ -12,9 +12,9 @@ import io.github.muserooms.command.MuseReadGate
 import io.github.muserooms.command.MuseReads
 import io.github.muserooms.command.OwnerAsk
 import io.github.muserooms.phone.CallOut
+import io.github.muserooms.room.Sensors
+import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.service.MuseRoomsRuntime
-import io.github.muserooms.service.Sensors
-import io.github.muserooms.service.WidgetControls
 import io.github.muserooms.ui.label
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

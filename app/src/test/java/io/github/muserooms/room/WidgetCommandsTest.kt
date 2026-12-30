@@ -1,9 +1,13 @@
-package io.github.muserooms.service
+package io.github.muserooms.room
 
 import io.github.muserooms.assertRefused
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.run
+import io.github.muserooms.service.MuseRoomsRuntime
+import java.io.File
+import java.io.IOException
+import java.time.LocalTime
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -16,9 +20,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
-import java.io.IOException
-import java.time.LocalTime
 
 /** What Muse can do with the widgets, and which one the screen shows. */
 class WidgetCommandsTest {

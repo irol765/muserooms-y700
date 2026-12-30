@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.room
 
 import android.content.Context
 import android.provider.Settings
@@ -9,6 +9,8 @@ import io.github.muserooms.command.oneRound
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.phone.PhoneCommands
 import io.github.muserooms.phone.PhoneNearby
+import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.service.SealedFile
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

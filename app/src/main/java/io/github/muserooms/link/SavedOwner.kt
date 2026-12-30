@@ -4,10 +4,10 @@ import io.github.muserooms.R
 import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.muse.protocol.AvatarSync
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.service.AppTexts
 import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.PinnedNotes
 import io.github.muserooms.talk.ChatTargets
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow

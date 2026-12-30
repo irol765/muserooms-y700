@@ -11,9 +11,9 @@ import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.ImageView
 import io.github.muserooms.music.BluetoothMusic
+import io.github.muserooms.room.Widget
+import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.service.Widget
-import io.github.muserooms.service.WidgetControls
 import io.github.muserooms.ui.Fades
 import io.github.muserooms.ui.standby.CARD_RADIUS
 import io.github.muserooms.ui.standby.CardGlass

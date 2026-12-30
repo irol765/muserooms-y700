@@ -6,24 +6,24 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Message
+import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.text.InputType
-import android.widget.EditText
-import io.github.muserooms.R
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
-import io.github.muserooms.service.SpaceControls
-import io.github.muserooms.service.BrowserControls
 import android.webkit.WebViewClient
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.TextView
+import io.github.muserooms.R
+import io.github.muserooms.room.BrowserControls
+import io.github.muserooms.room.SpaceControls
 import io.github.muserooms.screen.ScreenGeometry
 
 /**

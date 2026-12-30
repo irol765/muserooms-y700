@@ -4,7 +4,7 @@ import android.content.Context
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
-import io.github.muserooms.service.Sensors
+import io.github.muserooms.room.Sensors
 import io.github.muserooms.ui.Fades
 
 /** The dark of a resting screen: the panel's brightness, a [scrim] over everything and a [shade] over the room. */

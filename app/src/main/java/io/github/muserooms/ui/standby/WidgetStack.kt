@@ -1,6 +1,6 @@
 package io.github.muserooms.ui.standby
 
-import io.github.muserooms.service.Widget
+import io.github.muserooms.room.Widget
 import java.time.LocalTime
 
 /** Which widget the home screen shows, and which ones a swipe on it goes through. */

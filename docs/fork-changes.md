@@ -22,10 +22,10 @@ The changes that the upstream repository does not have are listed below by categ
 
 | Change | Location |
 | --- | --- |
-| The standby screen shows the room video that Muse made. It uses a day video and a night video, a 1440×480 panorama that moves slowly sideways, and short videos for each call state | `ui/RoomView.kt`, `ui/room/`, `service/RoomControls.kt` |
-| The app uses the generated video as it is. It does not cut the character out and composite it onto a background. The instructions given to Muse also state this rule | `service/RoomControls.kt` |
-| The instructions tell Muse to decide what to make together with the user before it generates a video. Muse asks "does this look OK?" and starts only after the user agrees. The same applies when Muse remakes a video | `service/RoomControls.kt` |
-| The instructions start with three conditions that come before everything else: the character's size, a matching framing of the full background, and a matching character design. A video that misses any one of them is made again. For the body's size, a difference from the reference of up to about 6% of its height (24 px on this screen) counts as the same, and a clip is remade at most twice, so it does not use too many tokens | `service/RoomControls.kt` |
+| The standby screen shows the room video that Muse made. It uses a day video and a night video, a 1440×480 panorama that moves slowly sideways, and short videos for each call state | `ui/RoomView.kt`, `ui/room/`, `room/RoomControls.kt` |
+| The app uses the generated video as it is. It does not cut the character out and composite it onto a background. The instructions given to Muse also state this rule | `room/RoomControls.kt` |
+| The instructions tell Muse to decide what to make together with the user before it generates a video. Muse asks "does this look OK?" and starts only after the user agrees. The same applies when Muse remakes a video | `room/RoomControls.kt` |
+| The instructions start with three conditions that come before everything else: the character's size, a matching framing of the full background, and a matching character design. A video that misses any one of them is made again. For the body's size, a difference from the reference of up to about 6% of its height (24 px on this screen) counts as the same, and a clip is remade at most twice, so it does not use too many tokens | `room/RoomControls.kt` |
 | Removed the upstream standby motion (`StandbyMotion.kt`) | — |
 | The Muse mark at the top left shows connected, disconnected and suspended. While Muse uses a device command, and while it listens, the color inside the mark moves | `ui/mark/MarkState.kt`, `ui/mark/MuseMark.kt`, `service/MuseBusy.kt` |
 | When Muse's VM is suspended, the app shows a video of Muse sleeping and a quiet notice. The reconnect loop does not wake the VM | `ui/rest/SuspendedScreen.kt`, `service/MuseRoomsRuntime.kt` |
@@ -35,10 +35,10 @@ The changes that the upstream repository does not have are listed below by categ
 
 | Change | Location |
 | --- | --- |
-| Small panels (widgets) that Muse made are shown on the left and right of the standby screen. They can be stacked. Muse can send several files together in a zip, or update only the data ([widgets.md](widgets.md)) | `service/WidgetControls.kt` |
-| Notes from `display.card` are shown as cards inside the widget stack | `service/WidgetControls.kt` |
+| Small panels (widgets) that Muse made are shown on the left and right of the standby screen. They can be stacked. Muse can send several files together in a zip, or update only the data ([widgets.md](widgets.md)) | `room/WidgetControls.kt` |
+| Notes from `display.card` are shown as cards inside the widget stack | `room/WidgetControls.kt` |
 | Notices. Muse remakes a widget at a set time ([notices.md](notices.md)) | `notice/NoticeControls.kt` |
-| When asked, the app opens a browser inside the app (WebView) in full screen. Besides muse.ai spaces, it can open any site, and the address bar can navigate and search. Muse can also read the page, click, type, scroll and go back. The user can switch between letting Muse operate it and operating it themselves | `service/SpaceControls.kt`, `service/BrowserControls.kt`, `ui/MuseWebPanel.kt` |
+| When asked, the app opens a browser inside the app (WebView) in full screen. Besides muse.ai spaces, it can open any site, and the address bar can navigate and search. Muse can also read the page, click, type, scroll and go back. The user can switch between letting Muse operate it and operating it themselves | `room/SpaceControls.kt`, `room/BrowserControls.kt`, `ui/MuseWebPanel.kt` |
 
 ## Calls
 
@@ -74,7 +74,7 @@ For details, see [top-button.md](top-button.md).
 | A short press of the top button puts the screen to rest. A long press turns the microphone off | `ui/input/TopButton.kt`, `ui/rest/RestKeeper.kt`, `wake/AudioCaptureLoop.kt` |
 | The app reads the microphone switch state from sysfs. Right after the microphone is turned off, the screen edge glows red | `wake/AudioCaptureLoop.kt` |
 | On an error, the red screen edge is shown only for 8 seconds after the error. The message stays | `ui/EdgeLight.kt` |
-| Widgets, the now-playing card and the last-conversation card now have the same frosted glass (a blurred room video) behind them as the conversation card. Muse is told to make widget page backgrounds transparent or lightly tinted | `ui/glass/`, `service/WidgetControls.kt` |
+| Widgets, the now-playing card and the last-conversation card now have the same frosted glass (a blurred room video) behind them as the conversation card. Muse is told to make widget page backgrounds transparent or lightly tinted | `ui/glass/`, `room/WidgetControls.kt` |
 | The last-conversation card and the conversation card share one window (frosted glass and frame). Tapping the last-conversation card keeps the window and changes only its content to the conversation | `ui/call/CardWindow.kt` |
 | The time until a call ends in silence is counted from when Muse's reply has finished playing. When the conversation reaches its limit while Muse is still speaking, the app waits until Muse finishes (up to 2 minutes). SDK v0.6.5 | `gradle/libs.versions.toml` |
 | The conversation limit changed from 5 minutes to 30 minutes. A silent conversation still ends after the silence time, as before | `talk/CallTalk.kt` |
