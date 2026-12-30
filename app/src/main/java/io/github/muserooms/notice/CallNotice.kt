@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.notice
 
 /**
  * Tells the notifications that are about a phone call, so that Muse gets them only with the call history. Some

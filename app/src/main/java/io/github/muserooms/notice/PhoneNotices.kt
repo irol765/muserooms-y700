@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.notice
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -10,6 +10,19 @@ import android.util.Log
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.phone.CallRecord
 import io.github.muserooms.phone.PastCall
+import io.github.muserooms.service.AppStores
+import io.github.muserooms.service.CallThread
+import io.github.muserooms.service.MuseReadGate
+import io.github.muserooms.service.MuseReads
+import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.service.SameWords
+import io.github.muserooms.service.SealedFile
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.Locale
+import java.util.TimeZone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,12 +32,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONObject
-import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
-import java.util.Locale
-import java.util.TimeZone
 
 /** The notices on screen, newest first, and what the owner chose about them. Pure; [PhoneNotices] holds one. */
 internal class NoticeShelf(private val max: Int = 2) {

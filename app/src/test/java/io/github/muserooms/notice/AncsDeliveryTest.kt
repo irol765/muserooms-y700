@@ -1,5 +1,7 @@
-package io.github.muserooms.service
+package io.github.muserooms.notice
 
+import io.github.muserooms.service.PhoneCaller
+import io.github.muserooms.service.PhoneCalls
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

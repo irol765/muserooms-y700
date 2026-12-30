@@ -35,7 +35,7 @@
 | --- | --- |
 | Museが作った小さなパネル（ウィジェット）を待機画面の左右に表示する。重ねて表示できる。zipで複数のファイルをまとめて送ることも、データだけを更新することもできる（[widgets.md](widgets.md)） | `service/WidgetControls.kt` |
 | `display.card`のメモを、ウィジェットのスタックの中にカードとして表示する | `service/WidgetControls.kt` |
-| お知らせ。決まった時刻にMuseがウィジェットを作り直す（[notices.md](notices.md)） | `service/NoticeControls.kt` |
+| お知らせ。決まった時刻にMuseがウィジェットを作り直す（[notices.md](notices.md)） | `notice/NoticeControls.kt` |
 | 頼まれると、アプリの中のブラウザ（WebView）を全画面で開く。muse.aiのスペースのほか、どのサイトでも開け、アドレス欄で移動と検索ができる。Museもページを読み、クリック、入力、スクロール、戻るができる。Museに任せるか自分で操作するかを切り替えられる | `service/SpaceControls.kt`、`service/BrowserControls.kt`、`ui/MuseWebPanel.kt` |
 
 ## 通話

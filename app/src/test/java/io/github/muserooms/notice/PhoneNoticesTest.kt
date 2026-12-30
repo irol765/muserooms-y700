@@ -1,6 +1,10 @@
-package io.github.muserooms.service
+package io.github.muserooms.notice
 
 import io.github.muserooms.FakeContext
+import io.github.muserooms.service.MuseReadGate
+import io.github.muserooms.service.MuseReads
+import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -8,8 +12,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.File
-import java.nio.file.Files
 
 /** The iPhone's notices: what the owner turned off is neither shown nor kept for Muse. */
 class PhoneNoticesTest {
