@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.link
 
 import io.github.muserooms.FakeContext
 import io.github.muserooms.FakePrefs
@@ -6,6 +6,10 @@ import io.github.muserooms.FakeSealer
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.phone.CallRecordings
 import io.github.muserooms.phone.CallSummary
+import io.github.muserooms.service.MuseReadGate
+import io.github.muserooms.service.MuseReads
+import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.service.PinnedNotes
 import io.github.muserooms.voice.wakeFile
 import io.github.muserooms.wake.WakeWords
 import java.io.File

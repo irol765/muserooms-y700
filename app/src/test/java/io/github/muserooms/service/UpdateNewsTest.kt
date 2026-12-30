@@ -2,6 +2,7 @@ package io.github.muserooms.service
 
 import io.github.muserooms.BuildConfig
 import io.github.muserooms.FakeContext
+import io.github.muserooms.link.closedSession
 import io.github.muserooms.notice.NoticeControls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

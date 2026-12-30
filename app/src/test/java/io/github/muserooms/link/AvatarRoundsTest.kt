@@ -1,6 +1,7 @@
-package io.github.muserooms.service
+package io.github.muserooms.link
 
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.service.MuseRoomsUiState
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher

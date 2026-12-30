@@ -3,9 +3,9 @@ package io.github.muserooms.talk
 import android.content.Context
 import io.github.muserooms.FakeContext
 import io.github.muserooms.assertRefused
+import io.github.muserooms.link.closedSession
 import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.closedSession
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow

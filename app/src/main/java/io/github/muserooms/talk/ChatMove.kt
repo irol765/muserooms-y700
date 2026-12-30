@@ -1,7 +1,7 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.link.LinkCoordinator
 import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.LinkCoordinator
 import io.github.muserooms.service.MuseRoomsUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay

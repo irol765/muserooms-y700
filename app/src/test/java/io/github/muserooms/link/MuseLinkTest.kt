@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.link
 
 import io.github.muserooms.muse.protocol.GadgetService
 import io.github.muserooms.muse.protocol.GadgetStateStore
@@ -6,6 +6,11 @@ import io.github.muserooms.muse.protocol.LinkOutcome
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.ServiceEvent
 import io.github.muserooms.muse.protocol.WaitReason
+import io.github.muserooms.service.AppTexts
+import io.github.muserooms.service.ErrorSeverity
+import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.service.ServiceEventsTest
 import io.github.muserooms.talk.EndCallSender
 import io.github.muserooms.wake.WakeCallGuard
 import kotlinx.coroutines.CoroutineScope

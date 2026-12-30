@@ -1,7 +1,8 @@
-package io.github.muserooms.service
+package io.github.muserooms.link
 
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.SavedPairing
+import io.github.muserooms.service.MuseRoomsRuntime
 
 /** A pairing with the owner [id]. Its tokens are made up. */
 internal fun testPairing(id: String) =

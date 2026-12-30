@@ -2,6 +2,8 @@ package io.github.muserooms.service
 
 import io.github.muserooms.FakeContext
 import io.github.muserooms.assertRefused
+import io.github.muserooms.link.closedSession
+import io.github.muserooms.link.testPairing
 import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.GadgetStateStore
