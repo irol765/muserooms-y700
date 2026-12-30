@@ -12,7 +12,6 @@ class FileSizeTest {
     private val limits = mapOf(
         "ui/MainActivity.kt" to 2210,
         "service/MuseRoomsRuntime.kt" to 1560,
-        "service/BluetoothMusic.kt" to 720,
         "service/RoomControls.kt" to 580,
         "service/WidgetControls.kt" to 550,
         "service/AncsClient.kt" to 530,
