@@ -12,17 +12,24 @@ import java.io.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+/** Plays one recorded message at a time. */
+internal interface RecordedVoice {
+    val playing: Boolean
+    suspend fun play(mp3: ByteArray, limitMs: Int, onEnd: () -> Unit): Int
+    fun stop()
+}
+
 /**
  * Muse's recorded voice (`sound.speak`, the message of `muserooms.call`) on the call's voice
  * stream, as Muse's voice in a conversation, so the phone's music can go down under it.
  */
-internal object MuseVoice {
+internal object MuseVoice : RecordedVoice {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var player: MediaPlayer? = null
     /** Moves on at every play and stop, so a stop while a clip prepares keeps it from starting. */
     private val turn = java.util.concurrent.atomic.AtomicInteger()
 
-    val playing: Boolean get() = player != null
+    override val playing: Boolean get() = player != null
 
     private class Clip(private val bytes: ByteArray) : MediaDataSource() {
         override fun getSize() = bytes.size.toLong()
@@ -40,7 +47,7 @@ internal object MuseVoice {
      * Starts [mp3], up to [limitMs]; returns its length once it plays, or 0 when [stop] came while
      * it prepared. [onEnd] runs when it ends by itself.
      */
-    suspend fun play(mp3: ByteArray, limitMs: Int, onEnd: () -> Unit): Int = withContext(Dispatchers.Main.immediate) {
+    override suspend fun play(mp3: ByteArray, limitMs: Int, onEnd: () -> Unit): Int = withContext(Dispatchers.Main.immediate) {
         stop()
         val mine = turn.get()
         val p = MediaPlayer()
@@ -79,7 +86,7 @@ internal object MuseVoice {
     }
 
     /** Stops it at once; [play]'s onEnd does not run. */
-    fun stop() {
+    override fun stop() {
         turn.incrementAndGet()
         val p = player ?: return
         player = null

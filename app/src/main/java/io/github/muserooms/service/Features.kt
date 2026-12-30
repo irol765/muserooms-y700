@@ -93,7 +93,7 @@ private object QuickActionFeature : Feature {
     override fun forgetOwner(context: Context) = QuickActions.forget()
 }
 
-/** The phone itself is followed from [MuseRoomsRuntime.initialize]; here is what Muse may ask of it. */
+/** The phone itself is [OwnerPhone]; here is what Muse may ask of it. */
 private object PhoneFeature : Feature {
     override val topic = "phone"
     override fun guide() = PhoneCommands.GUIDE
