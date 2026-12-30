@@ -102,6 +102,7 @@ All notable changes to this fork are recorded here. The format follows
   worked while it lasted.
 - The microphone is opened anew when another app stops recording and when the device's own mute ends (`MicSharing.cameBack`).
 - An answer said at the end of the 15 seconds of Muse's call is waited for, up to 6 seconds more (`AnswerWait`), and an answer that comes together with the end of the time counts once.
+- `ACTION_CHECK_UPDATE` answers within 8 seconds; a check or an install that takes longer goes on without it.
 
 ## [0.5.0] - 2026-12-30
 
