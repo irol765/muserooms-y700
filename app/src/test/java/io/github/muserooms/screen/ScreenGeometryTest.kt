@@ -59,6 +59,13 @@ class ScreenGeometryTest {
         assertEquals(50, scaling.initialScalePercent)
     }
 
+    @Test fun setupActionsStayUnderTheHelpText() {
+        // The help text's bottom is 374 on every screen; the buttons are at 388 on both
+        // the Echo Show 5 and the taller Y700 canvas, not sunk to the bottom (508 there).
+        assertEquals(388, ScreenGeometry(960, 480).setupActionsY(374))
+        assertEquals(388, ScreenGeometry(2560, 1600).setupActionsY(374))
+    }
+
     @Test fun landscapeTurnsAPortraitReading() {
         val g = ScreenGeometry.landscape(800, 1280, 2f)
         assertEquals(1280, g.widthPx)

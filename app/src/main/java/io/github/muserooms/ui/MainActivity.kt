@@ -3527,7 +3527,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         actions.addView(setupSecondaryBtn, LinearLayout.LayoutParams(WRAP_CONTENT, 56).apply { marginEnd = 14 })
         setupPrimaryBtn = label("", 20, true).apply { setPadding(32, 0, 32, 0) }
         actions.addView(setupPrimaryBtn, WRAP_CONTENT, 56)
-        place(actions, 48, geo.designH - 92, geo.designW - 96, 56)
+        // Under the help text (274 + 100), not at the canvas bottom: see ScreenGeometry.setupActionsY.
+        place(actions, 48, geo.setupActionsY(274 + 100), geo.designW - 96, 56)
         // The owner's Muse in a round frame on the done screen.
         setupAvatarImage = ImageView(context).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP

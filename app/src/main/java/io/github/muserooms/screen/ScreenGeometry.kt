@@ -125,6 +125,14 @@ class ScreenGeometry(
         loadWithOverviewMode = true,
         initialScalePercent = (ECHO_SHOW_5_DENSITY / density * 100).roundToInt().coerceAtLeast(1),
     )
+
+    /**
+     * The setup screen's action buttons stand under the help text, 14 units below its
+     * bottom, instead of pinned to the bottom of the canvas: on a taller canvas (the
+     * Y700's is 600 units) the pinned row sank far away from the text it belongs to.
+     * Under the help text the row is where it is on the Echo Show 5 (388) on any screen.
+     */
+    fun setupActionsY(helpBottom: Int): Int = helpBottom + 14
     /** Half the width Muse stays within on the scene (x 550-890 of 1440x480). */
     val characterHalf: Float get() = 170f * sceneScale
     /** Where the scene's left edge is off the screen's, in scene px, when the scene has slid by [shiftPx]. */
