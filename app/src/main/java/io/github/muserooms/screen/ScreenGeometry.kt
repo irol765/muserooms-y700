@@ -157,6 +157,17 @@ class ScreenGeometry(
         const val MARK_ROOM = 62
         /** Android's density on the Echo Show 5 (195 dpi). */
         const val ECHO_SHOW_5_DENSITY = 1.21875f
+
+        /**
+         * Pixels for a stage visualizer size. The visualizer draws raw pixels inside a
+         * box the geometry has already scaled, and its bars and dots were tuned in
+         * Echo Show 5 dp; multiplying by the panel's own density as well blew them up
+         * a second time (on the Y700, density 2.5 against the Echo's 1.21875, they came
+         * out about twice too fat). Pin the factor to the Echo reference so the pixel
+         * sizes, and so the proportions, are the Echo ones on any panel. This fork is
+         * built for the Y700, where the pinned factor replaces the panel's 2.5.
+         */
+        fun stageDp(value: Float): Float = value * ECHO_SHOW_5_DENSITY
         val ECHO_SHOW_5 = ScreenGeometry(DESIGN_W, DESIGN_H)
 
         /** This device's screen, set once the app has read it; the Echo Show 5 until then. */

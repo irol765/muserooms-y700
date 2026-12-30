@@ -4,8 +4,8 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.util.TypedValue
 import android.view.View
+import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.service.CallPhase
 import kotlin.math.sin
 
@@ -70,6 +70,6 @@ class StageVisualizerView(context: android.content.Context) : View(context) {
         }
     }
 
-    private fun dp(v: Float): Float =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
+    // Pinned to the Echo Show 5's density, not this panel's: see ScreenGeometry.stageDp.
+    private fun dp(v: Float): Float = ScreenGeometry.stageDp(v)
 }

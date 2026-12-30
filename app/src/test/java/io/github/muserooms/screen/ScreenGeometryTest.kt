@@ -69,6 +69,16 @@ class ScreenGeometryTest {
         assertEquals(218, ScreenGeometry(2560, 1600).widgetBox(full = true).y)
     }
 
+    @Test fun stageVisualizerSizesStayAtTheEchoDensity() {
+        // The visualizer's bars and dots were tuned in Echo Show 5 dp. Its dp factor is
+        // pinned to the Echo reference (1.21875), so the pixel sizes are the Echo ones
+        // even on the Y700, whose own density is 2.5 and made them about twice too fat.
+        assertEquals(9f * 1.21875f, ScreenGeometry.stageDp(9f), 0.001f)
+        assertEquals(24f * 1.21875f, ScreenGeometry.stageDp(24f), 0.001f)
+        assertEquals(112f * ScreenGeometry.ECHO_SHOW_5_DENSITY, ScreenGeometry.stageDp(112f), 0.001f)
+        assertEquals(0f, ScreenGeometry.stageDp(0f), 0.001f)
+    }
+
     @Test fun setupActionsStayUnderTheHelpText() {
         // The help text's bottom is 374 on every screen; the buttons are at 388 on both
         // the Echo Show 5 and the taller Y700 canvas, not sunk to the bottom (508 there).
