@@ -8,12 +8,19 @@ All notable changes to this fork are recorded here. The format follows
 
 ## [Unreleased]
 
-- Push-to-talk conversation style (on the `ptt-mode` branch, not yet in a build): a settings
+## [0.5.0-y700.4] - 2026-12-31
+
+A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not an upstream release.
+
+- Push-to-talk conversation style, merged from the `ptt-mode` branch: a settings
   choice next to the call mode — live call, or push to talk. In push-to-talk the standby tap
   and the wake word open a note page instead of starting a call; holding its button records a
   voice note that goes over the chat (`LinkSession.sendAndWait` with `ChatMessage.Voice`, no
   call admission), and Muse's reply is shown on the page and spoken through the voice
   service's TTS stream. The choice is kept across restarts. No SDK change.
+- First check on a real device, not yet verified: the note is recorded and sent as a 24 kHz WAV,
+  this app's capture rate. Whether the voice service takes that rate is untested — the gadget
+  board sends 16 kHz. If it refuses the note, a 24 to 16 kHz resample follows in a patch build.
 
 ## [0.5.0-y700.3] - 2026-12-31
 

@@ -4,6 +4,10 @@
 
 What changed in MuseRooms, for the people who use it. The same list is under "What's new" in "System" in the settings, and you can ask Muse "What's new?" or "What came with 0.3.0?". Developers find every change in [CHANGELOG.md](../CHANGELOG.md).
 
+## 0.5.0-y700.4 - 2026-12-31
+
+- Settings now let you choose how to talk to Muse: a live call as before, or push to talk — hold the button, speak, and let go to send what you said as a voice note.
+
 ## 0.5.0-y700.3 - 2026-12-31
 
 - On the standby screen, the card stays right under the clock instead of sinking to the bottom of this taller screen.
