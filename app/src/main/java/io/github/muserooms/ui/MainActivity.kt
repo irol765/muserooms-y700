@@ -872,6 +872,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyFullPanelWindow()
         geo = readScreenGeometry(this)
         ensureScreenUnlockedAndAwake()
 
@@ -1232,6 +1233,22 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         chatDialog?.dismiss()
         uiScope.cancel()
         super.onDestroy()
+    }
+
+    /**
+     * The window itself takes the whole panel, under where the system bars sit. Hiding the
+     * bars is not enough on its own: at this targetSdk the window otherwise keeps the
+     * status bar's strip at the top even with the bars hidden (seen on the Y700: a dark
+     * band above the room, and a window shorter than the geometry's 1599 px, which leaves
+     * the scene too little sideways room and shows its edge colour at the rest shifts).
+     * Drawing under the bars makes the real window the size [readScreenGeometry] assumes.
+     * On the Echo Show 5 the window already fills its panel, so nothing changes there.
+     */
+    private fun applyFullPanelWindow() {
+        window.setDecorFitsSystemWindows(false)
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
     }
 
     private fun applyImmersiveFullscreen() {
