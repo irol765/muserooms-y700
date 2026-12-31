@@ -229,6 +229,7 @@
     <string name="ptt_sending">送信しました。Museの返事を待っています…</string>
     <string name="ptt_failed">Museに接続していません。少し待ってからもう一度どうぞ。</string>
     <string name="ptt_no_reply">Museから言葉のない返事が届きました。</string>
+    <string name="ptt_voice_note">音声メッセージ</string>
     <string name="settings_row_wake">「<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>」で会話を開始</string>
     <string name="settings_row_wake_word">ウェイクワード</string>
     <string name="settings_wake_quoted">「<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>」</string>

@@ -235,6 +235,7 @@
     <string name="ptt_sending">Sent. Waiting for Muse…</string>
     <string name="ptt_failed">Not connected to Muse. Try again in a moment.</string>
     <string name="ptt_no_reply">Muse answered without words.</string>
+    <string name="ptt_voice_note">Voice message</string>
     <string name="settings_row_wake">Start conversations with “<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>”</string>
     <string name="settings_row_wake_word">Wake word</string>
     <string name="settings_wake_quoted">“<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>”</string>

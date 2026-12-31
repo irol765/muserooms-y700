@@ -126,6 +126,13 @@ data class MuseRoomsUiState(
     val pttStatus: String = "",
     /** Muse's last reply, in the talk card's push-to-talk reply area. */
     val pttReply: String = "",
+    /**
+     * The push-to-talk exchanges on the talk card, oldest first: the owner's words and
+     * Muse's reply, a question over its answer. Kept while the app runs — the card
+     * folding away and coming back keeps them; a fresh start begins empty, as [pttReply]
+     * always did. At most [MAX_PTT_TURNS]; a note whose send failed never joins them.
+     */
+    val pttTurns: List<PttTurn> = emptyList(),
     val avatarAssets: AvatarAssets = AvatarAssets(),
     /** Muse's avatar is being fetched and none is on the device yet (right after pairing). */
     val avatarLoading: Boolean = false,

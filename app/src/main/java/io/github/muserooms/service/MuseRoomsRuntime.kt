@@ -60,6 +60,7 @@ import io.github.muserooms.muse.protocol.sendChat
 import io.github.muserooms.muse.protocol.ChatMessage
 import io.github.muserooms.muse.protocol.sendAndWait
 import io.github.muserooms.muse.protocol.streamTts
+import io.github.muserooms.muse.protocol.subscribeChat
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.muse.protocol.AvatarSync
@@ -345,6 +346,8 @@ object MuseRoomsRuntime {
 
     private const val SPEAK_MAX_BYTES = 512 * 1024
     private const val SPEAK_MAX_MS = 30_000
+    /** How long a delivered note's transcript may lag behind its reply before the card settles for a stand-in line. */
+    private const val TRANSCRIPT_GRACE_MS = 1_500L
 
     private fun isMediaMuted(): Boolean {
         val audio = appContext?.getSystemService(AudioManager::class.java) ?: return false
@@ -865,8 +868,9 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
 
     /**
      * Sends one voice note over the chat — the gadget board's way: no call, no admission —
-     * and waits for the reply on the same subscription. The reply is shown on the talk card
-     * and, when the voice service offers it, spoken in Muse's voice.
+     * and waits for the reply on the same subscription. The exchange joins the talk card's
+     * list of turns, the owner's words over Muse's reply, and the reply is also spoken
+     * in Muse's voice when the voice service offers it.
      */
     private fun deliverPttNote(wav: ByteArray) {
         if (!pttSending.compareAndSet(false, true)) return
@@ -878,25 +882,48 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     _state.update { it.copy(pttStatus = s(R.string.ptt_failed, "Not connected to Muse. Try again in a moment.")) }
                     return@launch
                 }
+                val sessionId = _state.value.chats?.threadId
+                // The note's own words never come back in the result (see PttTranscriptTap),
+                // so a second subscription on the same chat watches for them while the
+                // reply is on its way. It only watches — it never sends — and it ends
+                // with this delivery either way.
+                val tap = PttTranscriptTap()
+                val tapJob = scope.launch {
+                    runCatching { session.subscribeChat(sessionId) { event -> tap.feed(event) } }
+                }
                 val result = try {
                     session.sendAndWait(
                         ChatMessage.Voice(wav, voice = true),
-                        sessionId = _state.value.chats?.threadId,
+                        sessionId = sessionId,
                     )
                 } catch (e: CancellationException) {
+                    tapJob.cancel()
                     throw e
                 } catch (_: Exception) {
                     null
                 }
+                // The transcript can ride a beat behind the reply on the stream; give the
+                // tap a short grace to catch it before the watch closes.
+                val receipt = result?.receipt
+                if (receipt != null && tap.questionFor(receipt) == null) {
+                    withTimeoutOrNull(TRANSCRIPT_GRACE_MS) {
+                        while (tap.questionFor(receipt) == null) delay(100)
+                    }
+                }
+                tapJob.cancel()
                 val reply = result?.reply
                 if (result == null || (result.problem != null && reply == null)) {
                     _state.update { it.copy(pttStatus = s(R.string.ptt_failed, "Not connected to Muse. Try again in a moment.")) }
                     return@launch
                 }
+                // No transcript on the stream: the turn still shows, with a stand-in line
+                // where the owner's words would be.
+                val question = tap.questionFor(receipt) ?: s(R.string.ptt_voice_note, "Voice message")
                 _state.update {
                     it.copy(
                         pttStatus = if (reply.isNullOrEmpty()) s(R.string.ptt_no_reply, "Muse answered without words.") else "",
                         pttReply = reply.orEmpty(),
+                        pttTurns = appendPttTurn(it.pttTurns, PttTurn(question, reply.orEmpty())),
                     )
                 }
                 // Speak the reply: the voice service reads a reply message back as MP3.

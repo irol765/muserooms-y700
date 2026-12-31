@@ -96,6 +96,7 @@ import io.github.muserooms.service.PhoneCaller
 import io.github.muserooms.service.PhoneNotices
 import io.github.muserooms.service.MuseRoomsService
 import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.service.PttTurn
 import io.github.muserooms.service.RoomControls
 import io.github.muserooms.service.SpaceControls
 import io.github.muserooms.service.Widget
@@ -645,7 +646,8 @@ class MainActivity : Activity() {
     private lateinit var modeChoice: SegmentedChoice
     private lateinit var pttModeChoice: SegmentedChoice
     private lateinit var talkPttStatus: TextView
-    private lateinit var talkPttReply: TextView
+    private lateinit var talkPttScroll: ScrollView
+    private lateinit var talkPttList: LinearLayout
     private lateinit var talkPttHold: TextView
     private lateinit var talkPttHoldBg: GradientDrawable
     /** The talk card's push-to-talk area is laid out (push-to-talk mode), or not. */
@@ -654,6 +656,8 @@ class MainActivity : Activity() {
     private var lastPttStatus = ""
     private var lastPttReply = ""
     private var lastPttRecording = false
+    /** The push-to-talk turns as last rendered on the card. */
+    private var lastPttTurns: List<PttTurn> = emptyList()
     private var renderWakeWord: (WakeWords.State) -> Unit = {}
     private lateinit var sensitivityChoice: SegmentedChoice
 
@@ -685,8 +689,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val SUSPENDED_TIP_MS = 5_000L
-        /** The talk text's bottom margin while the talk card carries its push-to-talk area. */
-        private const val TALK_PTT_BOTTOM = 292
         private const val PTT_IDLE_COLOR = 0xD93E7CB1.toInt()
         private const val PTT_RECORDING_COLOR = 0xD9F2555A.toInt()
         /** How quickly the captions catch up with a new line (about 90% in 2.3 of these). */
@@ -1689,8 +1691,9 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
 
     /**
      * The talk card's push-to-talk area, rendered from the service's state: in push-to-talk
-     * mode the card carries a reply area, a status line and the hold-to-talk pill in place of
-     * its hint, and the conversation text ends above them. The wake word arms push-to-talk in
+     * mode the card carries the exchanges — the owner's words over Muse's reply, turn
+     * under turn — with a status line and the hold-to-talk pill in place of its hint, and
+     * the conversation text makes way for them. The wake word arms push-to-talk in
      * the service; the card comes up for it here.
      */
     private fun renderTalkPtt(st: MuseRoomsUiState) {
@@ -1699,15 +1702,17 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         if (st.pttMode != talkPttShown) {
             talkPttShown = st.pttMode
             val v = if (talkPttShown) View.VISIBLE else View.GONE
-            talkPttReply.visibility = v
+            talkPttScroll.visibility = v
             talkPttStatus.visibility = v
             talkPttHold.visibility = v
             talkHint.visibility = if (talkPttShown) View.GONE else View.VISIBLE
-            val lp = talkText.layoutParams as FrameLayout.LayoutParams
-            lp.bottomMargin = if (talkPttShown) TALK_PTT_BOTTOM else 76
-            talkText.layoutParams = lp
+            talkText.visibility = if (talkPttShown) View.GONE else View.VISIBLE
         }
         if (!talkPttShown) return
+        if (st.pttTurns != lastPttTurns) {
+            lastPttTurns = st.pttTurns
+            showPttTurns(st.pttTurns)
+        }
         // The exchange moving on counts as using the card, so its minute starts over: a
         // recording starting, a note going out and a reply landing each hold the card up,
         // and [MuseRoomsUiState.pttBusy] holds it while the exchange is under way.
@@ -1718,9 +1723,35 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             lastInteractionMs = SystemClock.elapsedRealtime()
         }
         talkPttStatus.text = st.pttStatus
-        talkPttReply.text = st.pttReply
         talkPttHold.text = getString(if (st.pttRecording) R.string.ptt_recording else R.string.ptt_hold)
         talkPttHoldBg.setColor(if (st.pttRecording) PTT_RECORDING_COLOR else PTT_IDLE_COLOR)
+    }
+
+    /** The turns on the talk card: each question a quiet bubble on the right, its answer in the open under it. */
+    private fun showPttTurns(turns: List<PttTurn>) {
+        talkPttList.removeAllViews()
+        for (turn in turns) {
+            val bubble = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 24f
+                setColor(0x2EFFFFFF)
+            }
+            talkPttList.addView(label(turn.question, 20).apply {
+                background = bubble
+                gravity = Gravity.START
+                setPadding(18, 10, 18, 10)
+            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+                gravity = Gravity.END
+                setMargins(48, 16, 0, 0)
+            })
+            if (turn.reply.isNotBlank()) {
+                talkPttList.addView(label(turn.reply, 22).apply {
+                    gravity = Gravity.START
+                    setLineSpacing(0f, 1.25f)
+                }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(0, 8, 24, 0) })
+            }
+        }
+        talkPttScroll.post { talkPttScroll.fullScroll(View.FOCUS_DOWN) }
     }
 
     /** With Muse's own sleeping clip the room alone says it: no lake, no words, just the faint mark. */
@@ -1828,12 +1859,19 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             setTextColor(0xD9FFFFFF.toInt())
         }
         talkCard.addView(talkHint, FrameLayout.LayoutParams(MATCH_PARENT, 52, Gravity.BOTTOM).apply { setMargins(24, 0, 24, 14) })
-        // In push-to-talk mode the card carries the exchange itself, in place of the hint:
-        // Muse's reply, a status line, and the button the owner holds to talk — all in the
-        // card's own window, so nothing pops up over Muse. Bottom-anchored like the hint,
-        // so the stack sits the same on either pane height.
-        talkPttReply = label("", 22).apply { maxLines = 5; visibility = View.GONE }
-        talkCard.addView(talkPttReply, FrameLayout.LayoutParams(MATCH_PARENT, 136, Gravity.BOTTOM).apply { setMargins(24, 0, 24, 150) })
+        // In push-to-talk mode the card carries the exchanges themselves, in place of the
+        // hint: the owner's words over Muse's reply, turn under turn in a list that
+        // scrolls when it outgrows the card — with a status line and the button the owner
+        // holds to talk under it, all in the card's own window, so nothing pops up over
+        // Muse. The list rests on the card's bottom line, like the hint does, so a short
+        // exchange sits the same on either pane height.
+        talkPttList = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        talkPttScroll = ScrollView(context).apply {
+            visibility = View.GONE
+            isVerticalScrollBarEnabled = false
+            addView(talkPttList, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { gravity = Gravity.BOTTOM })
+        }
+        talkCard.addView(talkPttScroll, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT).apply { setMargins(24, 18, 24, 150) })
         talkPttStatus = label("", 20).apply { alpha = 0.75f; visibility = View.GONE }
         talkCard.addView(talkPttStatus, FrameLayout.LayoutParams(MATCH_PARENT, 32, Gravity.BOTTOM).apply { setMargins(24, 0, 24, 110) })
         talkPttHoldBg = GradientDrawable().apply {
