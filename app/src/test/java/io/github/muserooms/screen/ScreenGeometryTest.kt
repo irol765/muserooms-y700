@@ -164,4 +164,20 @@ class ScreenGeometryTest {
         assertEquals(563, small.designH)
         assertEquals(1536, small.sceneW)
     }
+
+    @Test fun counterScaleUndoesTheCanvasScale() {
+        // At the Echo's scale of 1 the counter-scale changes nothing.
+        assertEquals(1f, ScreenGeometry(960, 480).counterScale)
+        // The Y700: 2560x1599 at density 2.5. A view laid out at px() of its canvas size
+        // and shrunk by the counter-scale lands back at exactly its canvas size.
+        val g = ScreenGeometry(2560, 1599, 2.5f)
+        assertEquals(8f / 3f, g.scale, 1e-6f)
+        assertEquals(0.375f, g.counterScale, 1e-6f)
+        assertEquals(960, g.designW)
+        assertEquals(600, g.designH)
+        assertEquals(1195, g.px(448))
+        assertEquals(448f, g.px(448) * g.counterScale, 1f)
+        assertEquals(747, g.px(280))
+        assertEquals(280f, g.px(280) * g.counterScale, 1f)
+    }
 }

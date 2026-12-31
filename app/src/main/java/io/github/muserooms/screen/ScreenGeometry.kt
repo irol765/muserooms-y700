@@ -58,6 +58,12 @@ class ScreenGeometry(
     fun px(d: Float): Int = (d * scale).roundToInt()
     /** Design units to screen px, unrounded (for movements and text sizes). */
     fun pxF(d: Float): Float = d * scale
+    /**
+     * The scale that undoes [scale] for a single view inside the scaled canvas: a view
+     * laid out at [px] of its canvas size and shrunk by this much keeps its place and
+     * size, and is drawn at the panel's real resolution.
+     */
+    val counterScale: Float get() = 1f / scale
 
     // The two panes. In a call the conversation card is the right pane and Muse stands in the
     // middle of the left one; a widget takes a side's pane. 22 units from the outer edges

@@ -2994,6 +2994,33 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         bindNowPlaying()
     }
 
+    /**
+     * A widget page is laid out at its card's size in CSS px (see [withViewport]) inside a
+     * layer the canvas scale then enlarges — on the Y700 by 2.67 — so the page is
+     * rasterized small and stretched, and its text goes soft. Lay the WebView out at the
+     * card's real pixels instead and shrink the view itself back by the counter-scale:
+     * the page keeps its CSS size and its place, and Chromium rasterizes it at the
+     * panel's own resolution. At the Echo Show 5's scale of 1 the two cancel out and
+     * nothing changes. The card's size is read once it has been laid out; a bind before
+     * that leaves the view as it is, and the next bind sets it right.
+     */
+    private fun applyWidgetRasterSize(card: FrameLayout, web: android.webkit.WebView) {
+        val s = geo.scale
+        if (s <= 1f || card.width <= 0 || card.height <= 0) return
+        val lp = web.layoutParams as? FrameLayout.LayoutParams ?: return
+        val w = geo.px(card.width)
+        val h = geo.px(card.height)
+        if (lp.width != w || lp.height != h) {
+            lp.width = w
+            lp.height = h
+            web.layoutParams = lp
+        }
+        web.pivotX = 0f
+        web.pivotY = 0f
+        web.scaleX = geo.counterScale
+        web.scaleY = geo.counterScale
+    }
+
     /** Shows [w] in [card]: HTML in a WebView made on first use (returned), a picture in [image]. */
     @android.annotation.SuppressLint("SetJavaScriptEnabled")
     private fun bindWidget(card: FrameLayout, image: ImageView, existing: android.webkit.WebView?, w: Widget): android.webkit.WebView? {
@@ -3053,6 +3080,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             }
             card.addView(v, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         }
+        applyWidgetRasterSize(card, web)
         image.tag = null
         val host = widgetHost(w.name)
         if (w.bundle) {
