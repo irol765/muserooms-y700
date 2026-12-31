@@ -480,7 +480,7 @@ object MuseRoomsRuntime {
         },
         { micSharing?.taken() == true },
         { generation ->
-            // Push-to-talk: the wake word opens the note page and records, no call is started.
+            // Push-to-talk: the wake word arms the talk card and records, no call is started.
             if (_state.value.pttMode) openPtt(auto = true)
             else if (!startVoiceCall(wakeGeneration = generation)) {
                 Log.i(TAG, "Wake word heard, no call started")
@@ -817,13 +817,12 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
     private val pttSending = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /**
-     * Opens the push-to-talk page. With [auto] (the wake word) a recording starts at once and
-     * ends when the speech does; without it the owner holds the page's button.
+     * Arms push-to-talk on the talk card. With [auto] (the wake word) a recording starts at
+     * once and ends when the speech does; without it the owner holds the card's button.
      */
     fun openPtt(auto: Boolean) {
         val st = _state.value
         if (!st.isPaired || !st.hasMicPermission || isCallActive || st.callPhase != CallPhase.IDLE) return
-        PttCapture.onAutoStop = { wav -> onPttStopped(wav) }
         _state.update {
             it.copy(pttOpen = true, pttReply = "", pttStatus = s(R.string.ptt_hint, "Hold the button, talk, and let go to send."))
         }
@@ -832,10 +831,13 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
 
     fun beginPttRecording(auto: Boolean) {
         val st = _state.value
-        if (!st.pttOpen || st.pttRecording || isCallActive) return
+        // No page has to be open first: the talk card's button arms as it starts. The guards
+        // are the conversation's own — paired, mic allowed, and no call under way.
+        if (!st.isPaired || !st.hasMicPermission || isCallActive || st.callPhase != CallPhase.IDLE || st.pttRecording) return
+        PttCapture.onAutoStop = { wav -> onPttStopped(wav) }
         PttCapture.start(auto)
         EarconPlayer.playWakeChime()
-        _state.update { it.copy(pttRecording = true, pttStatus = s(R.string.ptt_recording, "Recording…")) }
+        _state.update { it.copy(pttOpen = true, pttRecording = true, pttStatus = s(R.string.ptt_recording, "Recording…")) }
     }
 
     /** The owner let go of the button: stop and send what was said. */
@@ -863,14 +865,14 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
 
     /**
      * Sends one voice note over the chat — the gadget board's way: no call, no admission —
-     * and waits for the reply on the same subscription. The reply is shown on the page and,
-     * when the voice service offers it, spoken in Muse's voice.
+     * and waits for the reply on the same subscription. The reply is shown on the talk card
+     * and, when the voice service offers it, spoken in Muse's voice.
      */
     private fun deliverPttNote(wav: ByteArray) {
         if (!pttSending.compareAndSet(false, true)) return
         scope.launch {
             try {
-                _state.update { it.copy(pttStatus = s(R.string.ptt_sending, "Sent. Waiting for Muse…")) }
+                _state.update { it.copy(pttSending = true, pttStatus = s(R.string.ptt_sending, "Sent. Waiting for Muse…")) }
                 val session = activeControlLink.get()?.session
                 if (session == null) {
                     _state.update { it.copy(pttStatus = s(R.string.ptt_failed, "Not connected to Muse. Try again in a moment.")) }
@@ -916,6 +918,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 }
             } finally {
                 pttSending.set(false)
+                _state.update { it.copy(pttSending = false) }
             }
         }
     }

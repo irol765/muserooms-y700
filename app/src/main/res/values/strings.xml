@@ -229,8 +229,6 @@
     <string name="settings_row_ptt_mode">Call type</string>
     <string name="settings_ptt_realtime">Live call</string>
     <string name="settings_ptt_push">Push to talk</string>
-    <string name="ptt_title">Push to talk</string>
-    <string name="ptt_close">Close</string>
     <string name="ptt_hold">Hold to talk</string>
     <string name="ptt_recording">Recording…</string>
     <string name="ptt_hint">Hold the button, talk, and let go to send.</string>

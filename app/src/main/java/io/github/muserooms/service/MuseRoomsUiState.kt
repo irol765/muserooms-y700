@@ -116,13 +116,15 @@ data class MuseRoomsUiState(
      * setting, kept across restarts by [PttMode].
      */
     val pttMode: Boolean = false,
-    /** The push-to-talk page is up over the room. */
+    /** Push-to-talk is armed on the talk card: its button, status line and reply area are live. */
     val pttOpen: Boolean = false,
     /** A push-to-talk recording is being taken now. */
     val pttRecording: Boolean = false,
-    /** What the push-to-talk page says: hold to talk, recording, sending, or what went wrong. */
+    /** A push-to-talk note has been sent and its reply is still on its way. */
+    val pttSending: Boolean = false,
+    /** What the talk card's push-to-talk line says: hold to talk, recording, sending, or what went wrong. */
     val pttStatus: String = "",
-    /** Muse's last reply, on the push-to-talk page. */
+    /** Muse's last reply, in the talk card's push-to-talk reply area. */
     val pttReply: String = "",
     val avatarAssets: AvatarAssets = AvatarAssets(),
     /** Muse's avatar is being fetched and none is on the device yet (right after pairing). */
@@ -136,6 +138,13 @@ data class MuseRoomsUiState(
     val setupOverrideStep: Int? = null,
     val postHangupGuardUntilElapsedMs: Long = 0L,
 ) {
+    /**
+     * A push-to-talk exchange is under way on the talk card: a recording is being taken, a
+     * sent note is waiting for its reply, or the reply is being read aloud. While it lasts
+     * the card stays up; it only folds away once the exchange is over and untouched a while.
+     */
+    val pttBusy: Boolean get() = pttOpen && (pttRecording || pttSending || museSpeaking)
+
     internal fun observeVm(owner: String, vmId: String, suspended: Boolean): MuseRoomsUiState {
         if (!isPaired || pairedOwnerKey != owner || linkConnected) return this
         // Keep the notice until the control link registers, even if the VM is already starting.

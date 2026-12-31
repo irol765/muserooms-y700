@@ -223,8 +223,6 @@
     <string name="settings_row_ptt_mode">通话方式</string>
     <string name="settings_ptt_realtime">实时通话</string>
     <string name="settings_ptt_push">按键发言</string>
-    <string name="ptt_title">按键发言</string>
-    <string name="ptt_close">关闭</string>
     <string name="ptt_hold">按住说话</string>
     <string name="ptt_recording">录音中…</string>
     <string name="ptt_hint">按住按钮说话，松开就发送。</string>

@@ -223,8 +223,6 @@
     <string name="settings_row_ptt_mode">通話のしかた</string>
     <string name="settings_ptt_realtime">ライブ通話</string>
     <string name="settings_ptt_push">押して話す</string>
-    <string name="ptt_title">押して話す</string>
-    <string name="ptt_close">閉じる</string>
     <string name="ptt_hold">長押しで話す</string>
     <string name="ptt_recording">録音中…</string>
     <string name="ptt_hint">ボタンを押して話し、離すと送信されます。</string>
