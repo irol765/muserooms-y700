@@ -8,6 +8,23 @@ All notable changes to this fork are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0-y700.7] - 2026-12-31
+
+A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not an upstream release.
+
+- Push to talk reads as a chat. Muse's reply now sits in a bubble of the same make as
+  the question's, on the left against the owner's on the right, where it lay in the
+  open before: a pair of bubbles to an exchange, turn under turn. And the question's
+  words are cleaned before they show — the transcript the stream carries can bring the
+  platform's attachment reference with it (`[file:audio/wav workspace/…/voice_note-….wav]`),
+  machine text that is not anything the owner said; the known attachment shapes (file,
+  image, audio, video) come out, and a question with no words left takes the "Voice
+  message" stand-in. The transcript tap's subscription and receipt matching are
+  untouched, and the turns' twenty-keep and scrolling are as they were. Nothing else
+  changes: the full-panel window and the widgets' real-resolution drawing of the last
+  build stand as they were.
+
+
 ## [0.5.0-y700.6] - 2026-12-31
 
 A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not an upstream release.
