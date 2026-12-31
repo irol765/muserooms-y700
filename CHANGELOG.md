@@ -8,6 +8,46 @@ All notable changes to this fork are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0-y700.6] - 2026-12-31
+
+A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not an upstream release.
+
+- The room fills the whole panel. The app hid the system bars but had never opted into
+  drawing under them, so on the Y700 the window stopped below the status bar's strip:
+  a dark band at the top, and a window some 90 px shorter than the 1599 px the geometry
+  reads from the maximum window metrics. Shorter by that much, the scene's sideways
+  room fell below the standby and talk rest shifts, and the shifted scene showed the
+  room view's edge colour at the sides. The window now takes the full panel
+  (`setDecorFitsSystemWindows(false)`, the cutout at the short edges). No pan target,
+  rest shift or geometry formula changed; on the Echo Show 5 the window already filled
+  its panel, so nothing changes there.
+- Push to talk reads as a conversation. The talk card keeps the exchanges as turns —
+  the owner's words in a quiet bubble on the right, Muse's reply in the open under it,
+  turn under turn in a list that scrolls when it outgrows the card — where a lone reply
+  floated before. The owner's words never come back in the chat result (`ChatResult`
+  holds only Muse's replies, and the turn machinery drops the user's rows), so a
+  second subscription on the same chat watches the raw stream for them — the note's
+  own message, and the transcript riding with later events — and the delivery matches
+  what it caught against the send's receipt; a note whose words never show gets a
+  "Voice message" line (`ptt_voice_note`, four languages) instead of an empty question.
+  At most twenty turns are kept, in memory only: the card folding away and coming back
+  keeps them, a fresh start begins empty, and a note whose send failed never joins
+  them. The status line and the hold-to-talk pill are unchanged. No SDK change.
+- Widget pages are drawn at the panel's real resolution. A widget page is made for its
+  card's 448 CSS px, but the card sits in a layer the canvas scale enlarges — 2.67
+  times on this screen — so the page was rasterized at some 448 px across and stretched
+  over the 1195 px the card really takes, and its text went soft. `bindWidget` now lays
+  the WebView out at the card's real pixels and shrinks the view itself back by the new
+  `ScreenGeometry.counterScale`: the page's CSS size and the view's place are unchanged,
+  only the raster grows to the panel's own. At the Echo Show 5's scale of 1 nothing
+  changes. `ScreenGeometryTest`, `PttTurnsTest` and `PttTranscriptTest` cover the new
+  geometry and the turn keeping. One CI fix is in with them: the transcript tap first
+  read `ChatReceipt.userIds`, which is internal to the SDK, and now builds the set from
+  the receipt's two public ids.
+- Checked by CI (unit tests, lint, build) only so far: this build's acceptance frames —
+  the room filling the panel on standby, a few push-to-talk turns in the card, a widget
+  up close — need the tablet itself and are still to come from the owner.
+
 ## [0.5.0-y700.5] - 2026-12-31
 
 A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not an upstream release.
