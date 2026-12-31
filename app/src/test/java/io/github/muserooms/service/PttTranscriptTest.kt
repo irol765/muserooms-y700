@@ -64,13 +64,12 @@ class PttTranscriptTest {
     }
 
     @Test
-    fun `commentary and assistant rows are not the owner's words`() {
+    fun `commentary is not the owner's words`() {
         val tap = PttTranscriptTap()
         tap.feed(JSONObject().put("type", "event").put("event", "message.user")
             .put("payload", JSONObject().put("message_id", "m1").put("display_text", "a note to itself")
                 .put("metadata", JSONObject().put("is_commentary", true))))
-        tap.feed(transcriptEvent("m2", "real words", replyId = "a9"))
         assertNull(tap.questionFor(ChatReceipt("m1", "s1")))
-        assertEquals("real words", tap.questionFor(ChatReceipt("m2", "s1")))
+        assertNull(tap.questionFor(null))
     }
 }

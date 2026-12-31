@@ -44,7 +44,9 @@ internal class PttTranscriptTap {
      */
     fun questionFor(receipt: ChatReceipt?): String? = synchronized(lock) {
         if (receipt != null) {
-            val wanted = receipt.userIds.flatMap { listOf(it, it.bare()) }.toSet()
+            // ChatReceipt's own id set is internal to the SDK; its two ids are public.
+            val wanted = listOfNotNull(receipt.messageId, receipt.replyToMessageId)
+                .flatMap { listOf(it, it.bare()) }.toSet()
             candidates.lastOrNull { c -> c.ids.any { it in wanted } }?.let { return it.text }
         }
         if (candidates.size == 1) candidates[0].text else null
