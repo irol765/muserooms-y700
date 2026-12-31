@@ -220,6 +220,17 @@
     <string name="settings_row_call_mode">對話方式</string>
     <string name="settings_mode_voice">語音</string>
     <string name="settings_mode_video">視訊</string>
+    <string name="settings_row_ptt_mode">通話方式</string>
+    <string name="settings_ptt_realtime">即時通話</string>
+    <string name="settings_ptt_push">按鍵發言</string>
+    <string name="ptt_title">按鍵發言</string>
+    <string name="ptt_close">關閉</string>
+    <string name="ptt_hold">按住說話</string>
+    <string name="ptt_recording">錄音中…</string>
+    <string name="ptt_hint">按住按鈕說話，放開就送出。</string>
+    <string name="ptt_sending">已送出，正在等 Muse 回覆…</string>
+    <string name="ptt_failed">還沒連上 Muse，稍等一下再試。</string>
+    <string name="ptt_no_reply">Muse 回覆了，但沒有文字。</string>
     <string name="settings_row_wake">「<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>」語音喚醒</string>
     <string name="settings_row_wake_word">喚醒詞</string>
     <string name="settings_wake_quoted">「<xliff:g id="phrase" example="Hey Muse">%1$s</xliff:g>」</string>

@@ -14,6 +14,7 @@ import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.BroadcastReceiver
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -643,6 +644,12 @@ class MainActivity : Activity() {
     private var settingsDevicePage = 0
     private var chatDialog: AlertDialog? = null
     private lateinit var modeChoice: SegmentedChoice
+    private lateinit var pttModeChoice: SegmentedChoice
+    private lateinit var pttPage: FrameLayout
+    private lateinit var pttStatusText: TextView
+    private lateinit var pttReplyText: TextView
+    private lateinit var pttHoldButton: TextView
+    private lateinit var pttHoldBg: GradientDrawable
     private var renderWakeWord: (WakeWords.State) -> Unit = {}
     private lateinit var sensitivityChoice: SegmentedChoice
 
@@ -674,6 +681,11 @@ class MainActivity : Activity() {
 
     companion object {
         private const val SUSPENDED_TIP_MS = 5_000L
+        /** The push-to-talk card, in design units: wider than the talk card, room for a reply. */
+        private const val PTT_CARD_W = 760
+        private const val PTT_CARD_H = 400
+        private const val PTT_IDLE_COLOR = 0xD93E7CB1.toInt()
+        private const val PTT_RECORDING_COLOR = 0xD9F2555A.toInt()
         /** How quickly the captions catch up with a new line (about 90% in 2.3 of these). */
         private const val CAPTION_FOLLOW_TAU_MS = 90f
         /** Height of the soft fades that show there are more captions above or below: about a line and a half. */
@@ -1254,13 +1266,14 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         rootFrame = FrameLayout(this).apply {
             setBackgroundColor(0xFF11172E.toInt())
         }
-        // Tapping anywhere on the scene (outside the buttons) starts a call.
+        // Tapping anywhere on the scene (outside the buttons) starts a call — or, in
+        // push-to-talk mode, opens the note page instead.
         room = RoomView(this, geo).apply {
             setOnClickListener {
                 val st = MuseRoomsRuntime.state.value
                 if (st.effectiveStage == ScreenStage.STANDBY && st.errorSeverity == ErrorSeverity.NONE &&
                     !st.hardwareMicMuted) {
-                    MuseRoomsRuntime.startVoiceCall()
+                    if (st.pttMode) MuseRoomsRuntime.openPtt(auto = false) else MuseRoomsRuntime.startVoiceCall()
                 }
                 if (st.effectiveStage == ScreenStage.STANDBY && st.hardwareMicMuted) flashMicHint()
             }
@@ -1295,6 +1308,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         callContainer = buildCallLayout()
         setupContainer = buildSetupLayout()
         suspendedPanel = buildSuspendedLayout()
+        pttPage = buildPttLayout()
         settingsOverlay = buildSettingsOverlay()
 
         perimeterView = PerimeterFrameView(this).apply {
@@ -1328,6 +1342,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         rootFrame.placeScaled(hangupBtn, glassX + glassW - 76, glassY + glassH - 76, 60, 60)
         rootFrame.addView(setupContainer, canvasParams(setupContainer))
         rootFrame.addView(suspendedPanel, canvasParams(suspendedPanel))
+        rootFrame.addView(pttPage, canvasParams(pttPage))
         musePanel = MuseWebPanel(this, geo) { SpaceControls.close() }.apply { visibility = View.GONE }
         // Muse reads and uses the page shown; each step counts as use, so the browser stays open.
         io.github.muserooms.service.BrowserControls.bridge = object : io.github.muserooms.service.BrowserControls.Bridge {
@@ -1651,6 +1666,59 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         }
     }
 
+    /**
+     * The push-to-talk page: a frosted card over a veiled room, in design units like the other
+     * layers. The owner holds the pill to record; letting go sends the note. Muse's reply
+     * lands on the card, in words and (when the voice service offers it) out loud.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun buildPttLayout() = FrameLayout(this).apply {
+        visibility = View.GONE
+        // The veil takes the taps, so the room under the page stays out of it.
+        addView(View(context).apply { setBackgroundColor(0xB309152D.toInt()); isClickable = true }, MATCH_PARENT, MATCH_PARENT)
+        val mid = (geo.designH - ScreenGeometry.DESIGN_H) / 2
+        val card = FrameLayout(context).frosted(30f, 0x8C10162A.toInt())
+        val title = label(getString(R.string.ptt_title), 30, true).apply { gravity = Gravity.CENTER }
+        card.place(title, 0, 22, PTT_CARD_W, 44)
+        val close = label(getString(R.string.ptt_close), 20).apply {
+            gravity = Gravity.CENTER
+            setOnClickListener { MuseRoomsRuntime.closePtt() }
+        }
+        card.place(close, PTT_CARD_W - 120, 16, 104, 44)
+        pttStatusText = label("", 20).apply { gravity = Gravity.CENTER; alpha = 0.75f }
+        card.place(pttStatusText, 40, 76, PTT_CARD_W - 80, 32)
+        pttReplyText = label("", 22).apply { gravity = Gravity.CENTER; maxLines = 5 }
+        card.place(pttReplyText, 40, 118, PTT_CARD_W - 80, 130)
+        pttHoldBg = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 44f
+            setColor(PTT_IDLE_COLOR)
+        }
+        pttHoldButton = label(getString(R.string.ptt_hold), 24, true).apply {
+            gravity = Gravity.CENTER
+            background = pttHoldBg
+            setOnTouchListener { v, e ->
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> { MuseRoomsRuntime.beginPttRecording(auto = false); true }
+                    MotionEvent.ACTION_UP -> { v.performClick(); MuseRoomsRuntime.finishPttRecording(); true }
+                    MotionEvent.ACTION_CANCEL -> { MuseRoomsRuntime.finishPttRecording(); true }
+                    else -> false
+                }
+            }
+        }
+        card.place(pttHoldButton, (PTT_CARD_W - 360) / 2, 268, 360, 88)
+        place(card, (geo.designW - PTT_CARD_W) / 2, mid + 40, PTT_CARD_W, PTT_CARD_H)
+    }
+
+    private fun renderPtt(st: MuseRoomsUiState) {
+        pttPage.visibility = if (st.pttOpen) View.VISIBLE else View.GONE
+        if (!st.pttOpen) return
+        pttStatusText.text = st.pttStatus
+        pttReplyText.text = st.pttReply
+        pttHoldButton.text = getString(if (st.pttRecording) R.string.ptt_recording else R.string.ptt_hold)
+        pttHoldBg.setColor(if (st.pttRecording) PTT_RECORDING_COLOR else PTT_IDLE_COLOR)
+    }
+
     /** With Muse's own sleeping clip the room alone says it: no lake, no words, just the faint mark. */
     private fun setSleepLook(on: Boolean) {
         if (on == sleepLook) return
@@ -1722,6 +1790,10 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             visibility = View.GONE
             setOnClickListener {
                 val st = MuseRoomsRuntime.state.value
+                if (st.effectiveStage == ScreenStage.STANDBY && st.errorSeverity == ErrorSeverity.NONE && !st.hardwareMicMuted && st.pttMode) {
+                    MuseRoomsRuntime.openPtt(auto = false)
+                    return@setOnClickListener
+                }
                 if (st.effectiveStage == ScreenStage.STANDBY && st.errorSeverity == ErrorSeverity.NONE && !st.hardwareMicMuted) {
                     val wasEngaged = callEngaged
                     val wasFromTalk = callFromTalkMs
@@ -3673,6 +3745,11 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         modeChoice = modes.choice(listOf(R.string.settings_mode_voice, R.string.settings_mode_video).map(::getString)) {
             if (MuseRoomsRuntime.state.value.videoCallEnabled != (it == 1)) MuseRoomsRuntime.toggleVideoCallMode()
         }
+        // The board's way or the call: voice notes over the chat need no call admission.
+        val pttModes = row(getString(R.string.settings_row_ptt_mode))
+        pttModeChoice = pttModes.choice(listOf(R.string.settings_ptt_realtime, R.string.settings_ptt_push).map(::getString)) {
+            if (MuseRoomsRuntime.state.value.pttMode != (it == 1)) MuseRoomsRuntime.setPttMode(it == 1)
+        }
         // How long a call waits through silence before it hangs up.
         val silence = row(getString(R.string.settings_row_silence))
         silenceChoice = silence.choice(listOf(R.string.settings_silence_short, R.string.settings_silence_standard, R.string.settings_silence_long).map(::getString)) {
@@ -5256,6 +5333,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         renderNotices()
         if (musicHold.follow(st.phoneCalls.busy)) rootFrame.postDelayed({ updateWidget(); renderState(MuseRoomsRuntime.state.value) }, MusicHold.SETTLED_MS + 50)
         renderCallCard(st)
+        renderPtt(st)
         if (resumed) offerNewSetup(st)
     }
 
@@ -5525,6 +5603,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         phoneAutoSwitch.alpha = if (st.phoneCanReach) 1f else 0.45f
         sensitivityChoice.choose(SENSITIVITIES.indexOf(st.wakeSensitivity))
         modeChoice.choose(if (st.videoCallEnabled) 1 else 0)
+        pttModeChoice.choose(if (st.pttMode) 1 else 0)
         silenceChoice.choose(st.silenceLength)
         val halfScene = io.github.muserooms.service.SceneSize.half.value
         sceneSizeChoice.choose(if (halfScene) 1 else 0)
