@@ -97,4 +97,4 @@ READMEのスクリーンショットは、`ACTION_PREVIEW_UI`の`clock`、`now_p
 
 署名の鍵は、リポジトリのSecretsの`RELEASE_KEYSTORE_BASE64`（キーストアをBase64でエンコードしたもの）と`RELEASE_KEY_PASSWORD`に入れています。ビルドは、そのキーストアにある1つの鍵で署名します。鍵はリポジトリに入れません。鍵をなくすと、次のリリースを上書きインストールできなくなるので、管理する人が保管しておきます。アプリの自動アップデートも、署名の証明書が同じAPKしか入れません。鍵を変えると、配布済みの端末には自動で届かなくなります。
 
-アプリが新しいバージョンを探すリポジトリは、`app/build.gradle.kts`の`UPDATE_REPOSITORY`（`muserooms/android`）です。フォークして自分で配るときは、ここを変えます。
+アプリが新しいバージョンを探すリポジトリは、`app/build.gradle.kts`の`UPDATE_REPOSITORY`（`irol765/muserooms-y700`、このフォーク自身のリポジトリ）です。フォークして自分で配るときは、ここを変えます。

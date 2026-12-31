@@ -8,7 +8,7 @@ All notable changes to this fork are recorded here. The format follows
 
 ## [Unreleased]
 
-## [0.5.0-y700.8] - 2027-01-01
+## [0.5.8] - 2027-01-01
 
 A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not an upstream release.
 
@@ -26,6 +26,15 @@ A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not a
   its volume set for it at the start. The volume keys, the on-screen volume, and the
   volume commands work as before, as the owner's own settings. Documents that described
   the old behaviour (bluetooth-music, user-guide, fork-changes) are corrected with it.
+- Updates come from this fork's own releases now. `UPDATE_REPOSITORY` in
+  `app/build.gradle.kts` names `irol765/muserooms-y700` instead of the upstream
+  `muserooms/android`, so the in-app updater looks for, downloads and verifies the
+  releases this fork itself publishes.
+- The fork's version numbers are plain three-part numbers from this release on.
+  The `-y700.N` suffix is gone: the updater reads a version as three numbers and
+  could make nothing of `0.5.0-y700.8`, so no update could ever have been found.
+  The volume change above was first built and tagged as 0.5.0-y700.8; that build
+  was not delivered on its own, and this release supersedes it.
 
 ## [0.5.0-y700.7] - 2026-12-31
 

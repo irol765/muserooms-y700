@@ -99,4 +99,4 @@ What the person making the release does:
 
 The signing key is in the repository's Secrets: `RELEASE_KEYSTORE_BASE64` (the keystore, Base64-encoded) and `RELEASE_KEY_PASSWORD`. The build signs with the only key in that keystore. The key is never put in the repository. If the key is lost, the next release cannot be installed over the current one, so the person who manages it keeps it safe. The app's automatic update also installs only an APK signed with the same certificate. If the key changes, devices already out there stop getting updates by themselves.
 
-The repository where the app looks for new versions is `UPDATE_REPOSITORY` in `app/build.gradle.kts` (`muserooms/android`). Change it if you fork the app and ship it yourself.
+The repository where the app looks for new versions is `UPDATE_REPOSITORY` in `app/build.gradle.kts` (`irol765/muserooms-y700`, this fork's own repository). Change it if you fork the app and ship it yourself.

@@ -4,9 +4,10 @@
 
 What changed in MuseRooms, for the people who use it. The same list is under "What's new" in "System" in the settings, and you can ask Muse "What's new?" or "What came with 0.3.0?". Developers find every change in [CHANGELOG.md](../CHANGELOG.md).
 
-## 0.5.0-y700.8 - 2027-01-01
+## 0.5.8 - 2027-01-01
 
 - The volume is yours now: the app no longer turns Muse's voice up or the music down for a conversation — everything plays at the volume you set.
+- App updates now come from this fork's own releases, so when a newer version is out, the app can find it and install it as usual.
 
 ## 0.5.0-y700.7 - 2026-12-31
 
