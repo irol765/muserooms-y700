@@ -4,6 +4,10 @@
 
 What changed in MuseRooms, for the people who use it. The same list is under "What's new" in "System" in the settings, and you can ask Muse "What's new?" or "What came with 0.3.0?". Developers find every change in [CHANGELOG.md](../CHANGELOG.md).
 
+## 0.5.0-y700.8 - 2027-01-01
+
+- The volume is yours now: the app no longer turns Muse's voice up or the music down for a conversation — everything plays at the volume you set.
+
 ## 0.5.0-y700.7 - 2026-12-31
 
 - Push to talk now looks like a chat: your words in a bubble on the right, Muse's answer in a bubble on the left, one exchange after another — and the bubbles hold only the words, nothing else.

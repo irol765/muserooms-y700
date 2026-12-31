@@ -8,6 +8,25 @@ All notable changes to this fork are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0-y700.8] - 2027-01-01
+
+A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not an upstream release.
+
+- The volume is the owner's again. The app's automatic volume management is taken out
+  whole: nothing raises the voice call stream to follow the music (`syncVoice`), nothing
+  turns the music down while Muse talks or speaks (`duck`/`restore`), nothing takes a
+  step off the music for the voice (`makeRoom`, the `top` cap), and Muse's voice is no
+  longer turned up to a song's loudness (`LoudVoice` and its learned lift are gone, with
+  the trims that fed the recorded voice's player volume and the chimes' volume).
+  Muse's voice, the recorded voice and the chimes play on their stream at the level set
+  for it, and the music keeps its level through a conversation. `CallVolume` keeps only
+  the music's own level for the controls that set or show it, the music's fade-out, and
+  the phone-call mute marker. On the phone, the caller's loudness now reads the voice
+  stream as it is and the volume keys move that stream directly; a call no longer has
+  its volume set for it at the start. The volume keys, the on-screen volume, and the
+  volume commands work as before, as the owner's own settings. Documents that described
+  the old behaviour (bluetooth-music, user-guide, fork-changes) are corrected with it.
+
 ## [0.5.0-y700.7] - 2026-12-31
 
 A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not an upstream release.

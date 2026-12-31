@@ -19,8 +19,8 @@ android {
         applicationId = "io.github.muserooms"
         minSdk = 30
         targetSdk = 34
-        versionCode = 22
-        versionName = "0.5.0-y700.7"
+        versionCode = 23
+        versionName = "0.5.0-y700.8"
         buildConfigField("String", "MUSE_GADGET_SDK_VERSION", "\"$museGadgetSdkVersion\"")
         // Where the app looks for new versions (GitHub Releases).
         buildConfigField("String", "UPDATE_REPOSITORY", "\"muserooms/android\"")
