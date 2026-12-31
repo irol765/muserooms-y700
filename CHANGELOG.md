@@ -8,6 +8,28 @@ All notable changes to this fork are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0-y700.5] - 2026-12-31
+
+A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not an upstream release.
+
+- Push-to-talk moves into the talk card. The full-screen note page — a 760x400 card over a
+  veil in the middle of the screen — is gone: the standby tap, a tap on the card and the
+  wake word now bring up the talk card on the right, which carries a reply area of its own,
+  a status line and the hold-to-talk pill; Muse's reply is shown there and spoken as
+  before. The reply area is push-to-talk's own: the reply is not merged into the call
+  transcript the captions scroll in.
+- The talk card stays up while an exchange is under way: recording, waiting for the reply
+  and the reply being read aloud each hold it past its usual minute of quiet, each step of
+  the exchange starts that minute over, and the card going away closes push-to-talk with
+  it, as the page's close button did.
+- `beginPttRecording` is no longer gated on a page being open — the card's button arms as
+  it starts — and a sent note shows in the UI state (`pttSending`) while its reply is on
+  its way. The page's `ptt_title` and `ptt_close` strings are removed in all four
+  languages. No SDK change.
+- Checked by CI (unit tests, lint, build) only so far: this change's acceptance frames —
+  standby, the swipe to the card, talking in the card, the reply in the card — need the
+  tablet itself and are still to come from the owner.
+
 ## [0.5.0-y700.4] - 2026-12-31
 
 A build of this fork for the Lenovo Legion Y700 (TB320FC, 2560x1600) only; not an upstream release.
