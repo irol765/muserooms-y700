@@ -110,6 +110,20 @@ data class MuseRoomsUiState(
     /** What Muse is calling about, for the ring card. */
     val museCallTopic: String = "",
     val videoCallEnabled: Boolean = false,
+    /**
+     * Push-to-talk instead of a realtime call: the owner records a voice note, it goes over
+     * the chat (no call admission), and Muse's reply is shown and spoken. The owner's
+     * setting, kept across restarts by [PttMode].
+     */
+    val pttMode: Boolean = false,
+    /** The push-to-talk page is up over the room. */
+    val pttOpen: Boolean = false,
+    /** A push-to-talk recording is being taken now. */
+    val pttRecording: Boolean = false,
+    /** What the push-to-talk page says: hold to talk, recording, sending, or what went wrong. */
+    val pttStatus: String = "",
+    /** Muse's last reply, on the push-to-talk page. */
+    val pttReply: String = "",
     val avatarAssets: AvatarAssets = AvatarAssets(),
     /** Muse's avatar is being fetched and none is on the device yet (right after pairing). */
     val avatarLoading: Boolean = false,
