@@ -48,7 +48,7 @@
 | 通話中は画面を左右に分け、Museが表示したウィジェットを片側に出す | `ui/MainActivity.kt` |
 | 終話ボタンを右下に表示する。通話が終わる数秒前から、色で知らせる | `ui/MainActivity.kt` |
 | 「さようなら」などの終わりの言葉だけを言うと、通話を終える | `service/EndWords.kt` |
-| `sound.speak`で、通話の外でもMuseの読み上げの声のMP3を流し、その間は部屋を話している動画（`speak`）にする。声は会話のときと同じ通話の音量で鳴らし、その間はスマホの音楽を小さくする。作っていたものができたときなど、伝えるだけのときに使う（会話は`muserooms.call`）。SDKではなくアプリのコマンド | `service/MuseRoomsRuntime.kt`、`ui/MainActivity.kt` |
+| `sound.speak`で、通話の外でもMuseの読み上げの声のMP3を流し、その間は部屋を話している動画（`speak`）にする。声は会話のときと同じ通話の音量で鳴らす。作っていたものができたときなど、伝えるだけのときに使う（会話は`muserooms.call`）。SDKではなくアプリのコマンド | `service/MuseRoomsRuntime.kt`、`ui/MainActivity.kt` |
 | `muserooms.call`で、Museから持ち主に電話をかけられる（続けて話したいとき用）。着信カードにアバターの名前と用件を出し、Museが作った録音（用件を簡潔に入れ、はいかいいえで答えられる声がけのMP3）を流す。Museは同じ言葉を先にチャットにも書き、チャットのログが声がけから始まるようにする。録音が終わると、着信カードを出したままマイクを15秒開いて返事を聞く。最初の言葉が「いいよ」（うん、はい、どうぞ）で、待って・忙しい・あとでのような先延ばしの言葉がなければ（「いいよ、どうした？」も可）、その通話のまま会話にする（セッションは1つ）。断る言葉、ほかの言葉、無言なら切る。応答のボタンでは、返事なしですぐ会話にする。録音の間は部屋の音はMuseに届かない | `service/MuseRoomsRuntime.kt`、`service/CallCoordinator.kt`、`service/OwnerAsk.kt`、`ui/MainActivity.kt` |
 | 「Hey Muse、次の曲」「天気予報を表示して」のように決まった言葉だけを言うと、会話の画面を開かずに操作して通話を終える。言葉はMuseに頼んで登録もできる（[quick-actions.md](quick-actions.md)） | `service/QuickActions.kt`、`service/QuickMusic.kt` |
 | 送信できなかった通話終了の通知を、あとで再送する（フォーク元のPR #39から） | `service/PendingEndCalls.kt` |
@@ -59,7 +59,7 @@
 | 持ち主の声に反応する、自分専用のウェイクワード。Echo Showで録音し、Museが[muserooms/wakeword](https://github.com/muserooms/wakeword)で学習して登録する | `voice/`、`service/WakeWords.kt`、`service/WakeWordSetup.kt`、`service/WakeWordCommands.kt` |
 | 設定した端末がBluetoothで接続している間だけ話せるように、スイッチで切り替えられる（[phone-gate.md](phone-gate.md)） | `service/PhoneGate.kt` |
 | 端末からBluetoothで流す音楽を再生中のカードに表示し、Museから操作と再生キューの確認ができる（[bluetooth-music.md](bluetooth-music.md)） | `service/BluetoothMusic.kt`、`service/BluetoothMusicModel.kt`、`service/MediaControls.kt` |
-| 会話の間は音楽の音量を下げ、Museの声と効果音は通話の音で同じ大きさに流す（[bluetooth-music.md](bluetooth-music.md)） | `service/CallVolume.kt` |
+| 会話のためにアプリがストリームの音量を変えることはなく、音楽はそのままの音量で、Museの声と効果音は通話の音に設定した音量で流れ、声を大きくする処理もない（フォーク元にあった自動の音量管理を外した）（[bluetooth-music.md](bluetooth-music.md)） | `service/CallVolume.kt` |
 | Bluetoothのジャケット写真（AVRCPのカバーアート）を有効にするオーバーレイ | [muserooms/echo](https://github.com/muserooms/echo) `overlays/bt-coverart/` |
 | 接続時と切断時の音を`res/raw`から鳴らす。音のファイルはMetaの著作物であることを明記して、リポジトリに入れている | `audio/AndroidAudioEngine.kt` |
 

@@ -1482,10 +1482,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     private val volumeChanged = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1) != AudioManager.STREAM_MUSIC) return
-            // The call turning the music down or back up is not shown; a change from the phone is,
-            // and Muse's voice follows it.
+            // A step of the music's own fade is not shown; a change from outside is.
             if (io.github.muserooms.service.CallVolume.selfChange()) return
-            if (!io.github.muserooms.service.CallVolume.ducked) io.github.muserooms.service.CallVolume.syncVoice(context)
             showVolumeHud()
         }
     }
@@ -1597,13 +1595,9 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         if (event.action == KeyEvent.ACTION_DOWN) {
             // On the phone the keys are the caller's volume.
             val phone = MuseRoomsRuntime.echoPhone?.takeIf { it.talking }
-            phone?.loudness?.step(up)
-            // While a call has the music down, the key moves the level it comes back to.
-            if (phone == null && !io.github.muserooms.service.CallVolume.step(this, up)) {
-                getSystemService(AudioManager::class.java)?.adjustStreamVolume(AudioManager.STREAM_MUSIC,
-                    if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
-                io.github.muserooms.service.CallVolume.syncVoice(this)
-            }
+            if (phone != null) phone.loudness.step(up)
+            else getSystemService(AudioManager::class.java)?.adjustStreamVolume(AudioManager.STREAM_MUSIC,
+                if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
             showVolumeHud()
         }
         return true

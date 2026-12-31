@@ -64,7 +64,6 @@ internal class DeviceCommandHandler(
                         ?: throw CommandFailure("unavailable", "The device's audio service is not ready. Try again shortly.")
                     if (audio.isVolumeFixed) throw CommandFailure("unsupported", "volume is fixed")
                     val max = CallVolume.top(audio)
-                    // During a call that has the music down, this is the level it comes back to.
                     CallVolume.setMusicIndex(ctx, MuseRoomsRuntime.levelForPercent(value.toInt(), max))
                     val actual = CallVolume.musicIndex(audio)
                     if (actual == 0) closeSoundPlayer()

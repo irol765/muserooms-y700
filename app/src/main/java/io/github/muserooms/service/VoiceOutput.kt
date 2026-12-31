@@ -7,8 +7,8 @@ import android.media.AudioManager
 
 /**
  * What Muse's voice and the chimes play as. On an Echo Show they have the voice call volume to
- * themselves, so that the music can go down while Muse talks ([CallVolume]). On a phone that sound
- * would come from the earpiece, so there Muse plays beside the music, from the speaker.
+ * themselves, apart from the music's. On a phone that sound would come from the earpiece, so
+ * there Muse plays beside the music, from the speaker.
  */
 internal object VoiceOutput {
     @Volatile var usage = AudioAttributes.USAGE_VOICE_COMMUNICATION

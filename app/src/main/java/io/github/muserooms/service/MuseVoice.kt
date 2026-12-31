@@ -14,7 +14,7 @@ import kotlin.coroutines.resumeWithException
 
 /**
  * Muse's recorded voice (`sound.speak`, the message of `muserooms.call`) on the call's voice
- * stream, as Muse's voice in a conversation, so the phone's music can go down under it.
+ * stream, as Muse's voice in a conversation, at the level the owner set for that stream.
  */
 internal object MuseVoice {
     private val main = Handler(Looper.getMainLooper())
@@ -61,7 +61,6 @@ internal object MuseVoice {
             runCatching { p.release() }
             return@withContext 0
         }
-        LoudVoice.clipVolume().let { p.setVolume(it, it) }
         player = p
         p.setOnCompletionListener { finish(p, onEnd) }
         p.setOnErrorListener { _, _, _ -> finish(p, onEnd); true }

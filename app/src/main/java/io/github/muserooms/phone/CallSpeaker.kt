@@ -4,7 +4,6 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import io.github.muserooms.audio.VoiceLift
-import io.github.muserooms.service.CallVolume
 import java.io.Closeable
 import kotlin.math.roundToInt
 
@@ -44,7 +43,7 @@ internal class EchoSpeaker : CallSpeaker {
     }
 
     override fun play(samples: ShortArray) {
-        val sound = converter.convert(lift.feed(samples, CallVolume.voiceTrimDb))
+        val sound = converter.convert(lift.feed(samples, 0f))
         if (room.follow(track.underrunCount)) {
             track.bufferSizeInFrames = room.frames
             track.write(ShortArray(STEP), 0, STEP, AudioTrack.WRITE_NON_BLOCKING)
@@ -52,7 +51,7 @@ internal class EchoSpeaker : CallSpeaker {
         track.write(sound, 0, sound.size, AudioTrack.WRITE_NON_BLOCKING)
     }
 
-    override val report get() = "speaker: ${room.frames * 1_000 / CallSound.SPEAKER_RATE} ms may wait, ${track.underrunCount} breaks, caller ${lift.speechDb?.roundToInt()} dB, up by ${lift.liftDb.roundToInt()} dB, trim ${CallVolume.voiceTrimDb.roundToInt()} dB"
+    override val report get() = "speaker: ${room.frames * 1_000 / CallSound.SPEAKER_RATE} ms may wait, ${track.underrunCount} breaks, caller ${lift.speechDb?.roundToInt()} dB, up by ${lift.liftDb.roundToInt()} dB"
 
     override fun close() {
         runCatching { track.pause(); track.flush() }

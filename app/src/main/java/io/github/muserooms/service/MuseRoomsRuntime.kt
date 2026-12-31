@@ -185,9 +185,6 @@ object MuseRoomsRuntime {
         // Muse's call answered or declined, or a conversation opened, while it downloaded: no message.
         if (onlyIf != null && (!onlyIf() || isCallActive)) return JSONObject().put("queued", false)
         if (isCallActive) throw CommandFailure("interrupted", "A conversation started")
-        // The phone's music goes down under Muse's voice, as in a conversation.
-        val music = BluetoothMusic.state.value.let { it.active && it.playback == "playing" }
-        if (music) CallVolume.duck(ctx) else CallVolume.syncVoice(ctx)
         _state.update { it.copy(museSpeaking = true) }
         val duration = try {
             MuseVoice.play(bytes, SPEAK_MAX_MS) { voiceEnded() }
@@ -332,10 +329,9 @@ object MuseRoomsRuntime {
     private const val MUSE_ANSWER_WAIT_MS = 15_000L
 
 
-    /** Muse's recorded voice ended or was stopped: Muse stops talking, and the music comes back up unless a call holds it down. */
+    /** Muse's recorded voice ended or was stopped: Muse stops talking. */
     private fun voiceEnded() {
         _state.update { it.copy(museSpeaking = false) }
-        if (!isCallActive) appContext?.let { CallVolume.restore(it) }
     }
 
     private fun stopVoice() {
@@ -615,30 +611,13 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 _state.update { it.copy(pttMode = PttMode.load(ctx)) }
                 VoiceOutput.choose(ctx)
                 CallVolume.recover(ctx)
-                CallVolume.makeRoom(ctx)
-                CallVolume.syncVoice(ctx)
                 watchNetwork(ctx)
                 // A call that starts while Muse rests (wake word, or Muse calling) wakes it.
                 scope.launch {
-                    var wasInCall = false
                     _state.collect {
                         if (it.resting && it.callPhase != CallPhase.IDLE) setResting(false)
-                        // The phone's music plays on, quieter, while Muse talks.
-                        val inCall = it.callPhase != CallPhase.IDLE
-                        if (inCall != wasInCall) {
-                            wasInCall = inCall
-                            val music = BluetoothMusic.state.value.let { m -> m.active && m.playback == "playing" }
-                            if (!inCall) CallVolume.restore(ctx) else if (music) CallVolume.duck(ctx) else CallVolume.syncVoice(ctx)
-                        }
                         // A Wi-Fi kick held back by a call runs once the call is over.
                         if (networkKickPending && it.callPhase == CallPhase.IDLE) tryNetworkKick()
-                    }
-                }
-                // Music started during the call (Muse played it, or the phone did) goes down too.
-                scope.launch {
-                    BluetoothMusic.state.collect { m ->
-                        val inCall = _state.value.callPhase != CallPhase.IDLE
-                        if (inCall && m.active && m.playback == "playing" && !CallVolume.ducked) CallVolume.duck(ctx)
                     }
                 }
                 val dir = File(ctx.filesDir, "musegadget")
@@ -1801,7 +1780,6 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 acquire(CALL_WAKE_LOCK_MS)
             }
             var track: AndroidPcm24kTrack? = null
-            var loudVoice: LoudVoice? = null
             var voiceLinkStop: CompletableDeferred<Unit>? = null
             val callStartMs = SystemClock.elapsedRealtime()
             try {
@@ -1931,7 +1909,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 }
 
                 if (!isCallGenActive(callGen)) return@launch
-                // Muse's voice on its own stream, so the music can go down while it talks.
+                // Muse's voice on its own stream, at the level the owner set for it.
                 val createdTrack = AndroidPcm24kTrack(usage = VoiceOutput.usage)
                 synchronized(callLock) {
                     if (!isCallGenActive(callGen)) {
@@ -1940,7 +1918,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     }
                     track = createdTrack
                 }
-                val louder = if (VoiceOutput.apart) LoudVoice(createdTrack).also { loudVoice = it } else createdTrack
+                val voiceSink = createdTrack
 
                 val pcmSource = CallInput(preRollBuffer, frameReady) { isCallGenActive(callGen) }
 
@@ -2024,7 +2002,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     }
                     val following = scope.launch { thread.follow(destination) }
                     val reason = try {
-                        call.run(pcmSource, VoiceLevel.Tap(louder))
+                        call.run(pcmSource, VoiceLevel.Tap(voiceSink))
                     } finally {
                         following.cancel()
                         admissionSent = call.admissionSent
@@ -2106,7 +2084,6 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                 voiceLinkStop?.complete(Unit)
                 try {
                     track?.close()
-                    loudVoice?.ended()
                 } catch (_: Exception) {
                 }
                 if (endedAsActiveCall) {
