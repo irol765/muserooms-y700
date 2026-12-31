@@ -916,9 +916,14 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
                     _state.update { it.copy(pttStatus = s(R.string.ptt_failed, "Not connected to Muse. Try again in a moment.")) }
                     return@launch
                 }
-                // No transcript on the stream: the turn still shows, with a stand-in line
-                // where the owner's words would be.
-                val question = tap.questionFor(receipt) ?: s(R.string.ptt_voice_note, "Voice message")
+                // The stream's words can carry the platform's attachment references
+                // with them; the card shows the words only. No words left — or none on
+                // the stream at all: the turn still shows, with a stand-in line where
+                // the owner's words would be.
+                val question = tap.questionFor(receipt)
+                    ?.let { PttTextClean.clean(it) }
+                    ?.takeIf { it.isNotEmpty() }
+                    ?: s(R.string.ptt_voice_note, "Voice message")
                 _state.update {
                     it.copy(
                         pttStatus = if (reply.isNullOrEmpty()) s(R.string.ptt_no_reply, "Muse answered without words.") else "",

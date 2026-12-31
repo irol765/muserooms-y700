@@ -1727,17 +1727,17 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         talkPttHoldBg.setColor(if (st.pttRecording) PTT_RECORDING_COLOR else PTT_IDLE_COLOR)
     }
 
-    /** The turns on the talk card: each question a quiet bubble on the right, its answer in the open under it. */
+    /** The turns on the talk card: a pair of bubbles to an exchange, the owner's on the right, Muse's on the left. */
     private fun showPttTurns(turns: List<PttTurn>) {
         talkPttList.removeAllViews()
+        fun bubble() = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 24f
+            setColor(0x2EFFFFFF)
+        }
         for (turn in turns) {
-            val bubble = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 24f
-                setColor(0x2EFFFFFF)
-            }
             talkPttList.addView(label(turn.question, 20).apply {
-                background = bubble
+                background = bubble()
                 gravity = Gravity.START
                 setPadding(18, 10, 18, 10)
             }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
@@ -1746,9 +1746,14 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             })
             if (turn.reply.isNotBlank()) {
                 talkPttList.addView(label(turn.reply, 22).apply {
+                    background = bubble()
                     gravity = Gravity.START
                     setLineSpacing(0f, 1.25f)
-                }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(0, 8, 24, 0) })
+                    setPadding(18, 10, 18, 10)
+                }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+                    gravity = Gravity.START
+                    setMargins(0, 8, 48, 0)
+                })
             }
         }
         talkPttScroll.post { talkPttScroll.fullScroll(View.FOCUS_DOWN) }
